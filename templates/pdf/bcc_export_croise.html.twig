@@ -27,8 +27,11 @@
 
         /* Méta-informations du document */
         .pdf-meta-bar {
-            border-bottom: 1.5px solid #cbd5e1;
-            padding-bottom: 6px;
+            background-color: #F8FAFC;
+            border: 1px solid #CBD5E1;
+            border-left: 4px solid var(--oreof-accent, #CC6600);
+            border-radius: 3px;
+            padding: 6px 10px;
             margin-bottom: 10px;
         }
 
@@ -46,7 +49,7 @@
         .pdf-formation-title {
             font-size: 10.5px;
             font-weight: 700;
-            color: #0f172a;
+            color: var(--oreof-primary, #1E1B4B);
         }
 
         .pdf-report-meta {
@@ -56,9 +59,9 @@
 
         .pdf-header-badge {
             display: inline-block;
-            background-color: #f1f5f9;
-            border: 1px solid #cbd5e1;
-            color: #334155;
+            background-color: #EEF2FF;
+            border: 1px solid #C7D2FE;
+            color: var(--oreof-primary, #1E1B4B);
             font-size: 7.5px;
             font-weight: 700;
             padding: 2px 6px;
@@ -85,7 +88,7 @@
         .pdf-kpi-val {
             font-size: 12px;
             font-weight: 800;
-            color: #0f172a;
+            color: var(--oreof-primary, #1E1B4B);
             line-height: 1.1;
         }
 
@@ -130,7 +133,7 @@
 
         /* En-tête de semestre */
         .pdf-semestre-header {
-            background-color: #0f172a;
+            background-color: var(--oreof-primary, #1E1B4B);
             color: #ffffff;
             padding: 5px 8px;
             border-radius: 4px 4px 0 0;
@@ -140,7 +143,7 @@
         }
 
         .pdf-semestre-badge {
-            background-color: #780016;
+            background-color: var(--oreof-accent, #CC6600);
             color: #ffffff;
             font-weight: 800;
             font-size: 8px;
@@ -193,7 +196,7 @@
 
         .table-croise-pdf th {
             background-color: #f1f5f9 !important;
-            color: #0f172a !important;
+            color: var(--oreof-primary, #1E1B4B) !important;
             font-weight: 700 !important;
             text-align: center !important;
         }
@@ -375,7 +378,8 @@
                                 {% for ac in niveaux[competence.id][semOrdre] %}
                                     <tr>
                                         <td style="padding: 2px 4px;">
-                                            <strong style="color: #780016;">{{ ac.code }}</strong> — {{ ac.libelle }}
+                                            <strong style="color: var(--oreof-primary, #1E1B4B);">{{ ac.code }}</strong>
+                                            — {{ ac.libelle }}
                                         </td>
                                         {% for fiche in fichesInSemestre %}
                                             <td style="text-align: center;">

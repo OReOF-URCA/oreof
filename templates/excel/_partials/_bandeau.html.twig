@@ -1,0 +1,77 @@
+{% if not (is_web_preview|default(false)) and xls_branding is defined %}
+    {% set _cols = nb_cols|default(5) %}
+    {% set _official = xls_branding.official ?? true %}
+    {% set _title = title|default(xls_branding.title|default('Export ORéOF')) %}
+    {% set _subtitle = subtitle|default(xls_branding.subtitle|default('')) %}
+    {% set _campagne = (campagne is defined and campagne is not null and campagne.libelle is defined) ? campagne.libelle|default('') : xls_branding.campagne|default(campagne|default('')) %}
+    {% set _date = date_generation|default(xls_branding.date_generation|default('now')) %}
+    {% set _urca = xls_branding.logo_urca_path|default('') %}
+    {% set _oreof = xls_branding.logo_oreof_path|default('') %}
+    {% set _primary = xls_branding.colors.primary|default('#1E1B4B') %}
+    {% set _showOreof = not _official and _oreof is not empty and _cols >= 3 %}
+
+    <tr data-xls-height="42">
+        {% if _cols >= 2 and _urca is not empty %}
+            <th data-xls-image="{{ _urca }}"
+                data-xls-img-height="34"
+                data-xls-bg-color="#F8FAFC"
+                data-xls-valign="center"></th>
+            {% if _showOreof %}
+                <th data-xls-image="{{ _oreof }}"
+                    data-xls-img-height="26"
+                    data-xls-bg-color="#F8FAFC"
+                    data-xls-valign="center"></th>
+                <th colspan="{{ _cols - 2 }}"
+                    data-xls-colspan="{{ _cols - 2 }}"
+                    data-xls-bg-color="#F8FAFC"
+                    data-xls-font-color="{{ _primary }}"
+                    data-xls-font-size="14"
+                    data-xls-font-bold="true"
+                    data-xls-align="left"
+                    data-xls-valign="center">{{ _title }}</th>
+            {% else %}
+                <th colspan="{{ _cols - 1 }}"
+                    data-xls-colspan="{{ _cols - 1 }}"
+                    data-xls-bg-color="#F8FAFC"
+                    data-xls-font-color="{{ _primary }}"
+                    data-xls-font-size="14"
+                    data-xls-font-bold="true"
+                    data-xls-align="left"
+                    data-xls-valign="center">{{ _title }}</th>
+            {% endif %}
+        {% else %}
+            <th colspan="{{ _cols }}"
+                data-xls-colspan="{{ _cols }}"
+                data-xls-bg-color="#F8FAFC"
+                data-xls-font-color="{{ _primary }}"
+                data-xls-font-size="14"
+                data-xls-font-bold="true"
+                data-xls-align="left"
+                data-xls-valign="center">{{ _title }}</th>
+        {% endif %}
+    </tr>
+    <tr data-xls-height="18">
+        <th colspan="{{ _cols }}"
+            data-xls-colspan="{{ _cols }}"
+            data-xls-bg-color="#F8FAFC"
+            data-xls-font-size="9"
+            data-xls-font-italic="true"
+            data-xls-font-color="#64748B"
+            data-xls-align="left"
+            data-xls-valign="center">
+            {%- if _official -%}
+                {{ xls_branding.institution_name|default('Université de Reims Champagne-Ardenne') }}
+                {%- if _campagne %} — Campagne {{ _campagne }}{% endif -%}
+                {{ ' — Document généré le ' ~ (_date|date('d/m/Y à H:i')) }}
+            {%- else -%}
+                {{ xls_branding.app_name|default('ORéOF') }} &bull; {{ xls_branding.institution_short|default('URCA') }}
+                {%- if _campagne %} &bull; Campagne {{ _campagne }}{% endif -%}
+                {%- if _subtitle %} &bull; {{ _subtitle }}{% endif -%}
+                {{ ' • Généré le ' ~ (_date|date('d/m/Y à H:i')) }}
+            {%- endif -%}
+        </th>
+    </tr>
+    <tr data-xls-height="8">
+        <th colspan="{{ _cols }}" data-xls-colspan="{{ _cols }}"></th>
+    </tr>
+{% endif %}

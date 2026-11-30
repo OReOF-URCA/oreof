@@ -7,10 +7,10 @@ namespace App\Service\Parcours;
 use App\Entity\CampagneCollecte;
 use App\Entity\Parcours;
 use App\Entity\Ville;
+use App\Service\Export\OreofSpreadsheetRenderer;
 use App\Utils\CleanTexte;
 use App\Utils\Tools;
 use DateTimeImmutable;
-use Davidannebicque\HtmlToSpreadsheetBundle\Spreadsheet\SpreadsheetRenderer;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -19,7 +19,7 @@ final class PilotageParcoursExcelExporter
     private const TEMPLATE = 'admin/pilotage/export_parcours_excel.html.twig';
 
     public function __construct(
-        private readonly SpreadsheetRenderer $spreadsheetRenderer,
+        private readonly OreofSpreadsheetRenderer $spreadsheetRenderer,
     )
     {
     }
@@ -32,6 +32,8 @@ final class PilotageParcoursExcelExporter
         return $this->export(
             parcoursList: $parcoursList,
             sheetTitle: 'Descriptifs parcours',
+            documentTitle: 'Descriptifs des parcours',
+            subtitle: 'Textes automatiques et manuels de présentation',
             filenamePrefix: 'export-descriptifs-parcours',
             extraHeaders: ['Texte automatique', 'Texte manuel'],
             extraColumnsResolver: fn(Parcours $parcours): array => [
@@ -50,6 +52,8 @@ final class PilotageParcoursExcelExporter
     private function export(
         array             $parcoursList,
         string            $sheetTitle,
+        string $documentTitle,
+        string $subtitle,
         string            $filenamePrefix,
         array             $extraHeaders,
         callable          $extraColumnsResolver,
@@ -86,6 +90,13 @@ final class PilotageParcoursExcelExporter
                 'rows' => $rows,
             ],
             $filename,
+            [
+                'official' => false,
+                'title' => $documentTitle,
+                'subtitle' => $subtitle,
+                'campagne' => $campagne,
+                'bannerBottomRow' => 2,
+            ],
         );
     }
 
@@ -156,6 +167,8 @@ final class PilotageParcoursExcelExporter
         return $this->export(
             parcoursList: $parcoursList,
             sheetTitle: 'Liens courts parcours',
+            documentTitle: 'Liens courts des parcours',
+            subtitle: 'URLs courtes générées pour les fiches parcours',
             filenamePrefix: 'export-liens-courts-parcours',
             extraHeaders: ['Lien court'],
             extraColumnsResolver: static fn(Parcours $parcours): array => [

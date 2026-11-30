@@ -1,16 +1,30 @@
 {% if not (is_web_preview|default(false)) and titre_annexe is defined and titre_annexe is not empty %}
-    <tr>
-        <th colspan="{{ nb_cols }}" data-xls-colspan="{{ nb_cols }}" data-xls-font-size="13" data-xls-font-bold="true" data-xls-align="left" data-xls-valign="center" data-xls-height="26">
-            {{ titre_annexe }}
-        </th>
-    </tr>
-    <tr>
-        <th colspan="{{ nb_cols }}" data-xls-colspan="{{ nb_cols }}" data-xls-font-size="9" data-xls-font-italic="true" data-xls-font-color="#555555" data-xls-align="left" data-xls-valign="center" data-xls-height="18">
-            Document généré le {{ date_generation ? date_generation|date('d/m/Y à H:i') : 'now'|date('d/m/Y à H:i') }} — ORéOF
-        </th>
-    </tr>
-    <tr data-xls-height="8">
-        <th colspan="{{ nb_cols }}" data-xls-colspan="{{ nb_cols }}"></th>
-    </tr>
+    {% if xls_branding is defined %}
+        {% include 'excel/_partials/_bandeau.html.twig' with {
+            nb_cols: nb_cols,
+            title: titre_annexe,
+            campagne: xls_branding.campagne|default(campagne is defined and campagne is not null ? campagne.libelle|default('') : ''),
+            date_generation: date_generation|default(null),
+            is_web_preview: is_web_preview|default(false)
+        } %}
+    {% else %}
+        <tr data-xls-height="28">
+            <th colspan="{{ nb_cols }}" data-xls-colspan="{{ nb_cols }}" data-xls-bg-color="#F8FAFC"
+                data-xls-font-color="#1E1B4B" data-xls-font-size="13" data-xls-font-bold="true" data-xls-align="left"
+                data-xls-valign="center">
+                {{ titre_annexe }}
+            </th>
+        </tr>
+        <tr data-xls-height="18">
+            <th colspan="{{ nb_cols }}" data-xls-colspan="{{ nb_cols }}" data-xls-bg-color="#F8FAFC"
+                data-xls-font-size="9" data-xls-font-italic="true" data-xls-font-color="#64748B" data-xls-align="left"
+                data-xls-valign="center">
+                {{ institution_name|default('Université de Reims Champagne-Ardenne') }} — Document généré
+                le {{ date_generation ? date_generation|date('d/m/Y à H:i') : 'now'|date('d/m/Y à H:i') }}
+            </th>
+        </tr>
+        <tr data-xls-height="8">
+            <th colspan="{{ nb_cols }}" data-xls-colspan="{{ nb_cols }}"></th>
+        </tr>
+    {% endif %}
 {% endif %}
-

@@ -58,6 +58,8 @@ app_document.description: "Documents utiles : guides de rédaction, tableaux MCC
 app_document.title: 'Documents et ressources'
 app_domaine_index.description: 'Gérer les domaines de formation.'
 app_domaine_index.title: 'Gestion des domaines'
+app_etablissement_branding.description: "Personnaliser le sigle, le logo et les couleurs utilisés dans les exports PDF et Excel."
+app_etablissement_branding.title: "Identité visuelle & Exports"
 app_etablissement_index.description: 'Gérer les établissements de référence.'
 app_etablissement_index.title: 'Gestion des établissements'
 app_export_composante_index.description: 'Exporter les données de formation de la composante.'

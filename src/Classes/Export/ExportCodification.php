@@ -94,7 +94,7 @@ class ExportCodification
 
 
         $fileName = Tools::FileName('Codification-OReOF' . (new DateTime())->format('d-m-Y-H-i'), 30);
-        return $this->excelWriter->genereFichier($fileName, true);
+        return $this->excelWriter->genereFichier($fileName, true, official: false);
     }
 
     public function exportParcours(Parcours $parcours): StreamedResponse
@@ -105,7 +105,7 @@ class ExportCodification
         $this->writeParcours($parcours);
 
         $fileName = Tools::FileName('Codification-Parcours-' . $parcours->getLibelle() . '-' . (new DateTime())->format('d-m-Y-H-i'));
-        return $this->excelWriter->genereFichier($fileName, true);
+        return $this->excelWriter->genereFichier($fileName, true, official: false);
     }
 
     private function writeParcours(Parcours $parcours): void
@@ -237,6 +237,6 @@ class ExportCodification
 
 
         $fileName = Tools::FileName('Codification-Formation-' . $formation->getDisplay() . '-' . (new DateTime())->format('d-m-Y-H-i'));
-        return $this->excelWriter->genereFichier($fileName, true);
+        return $this->excelWriter->genereFichier($fileName, true, official: false);
     }
 }

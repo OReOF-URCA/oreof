@@ -3,6 +3,8 @@
 namespace App\Classes\Excel;
 
 use App\DTO\DiffObject;
+use App\Service\Export\ExportBranding;
+use App\Service\ProjectDirProvider;
 use App\Utils\Tools;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -27,14 +29,19 @@ class ExcelWriter
     protected ?Spreadsheet $spreadsheet;
     protected ?Worksheet $sheet;
     protected string $dir;
+    protected bool $officialTemplate = false;
+    private readonly ExportBranding $branding;
 
-    public function __construct(KernelInterface $kernel)
+    public function __construct(KernelInterface $kernel, ?ExportBranding $branding = null)
     {
-        $this->dir = $kernel->getProjectDir() . '/public/modeles/';
+        $projectDir = $kernel->getProjectDir();
+        $this->dir = $projectDir . '/public/modeles/';
+        $this->branding = $branding ?? new ExportBranding(new ProjectDirProvider($projectDir));
     }
 
     public function nouveauFichier(string $libelle = ''): void
     {
+        $this->officialTemplate = false;
         $this->spreadsheet = new Spreadsheet();
         $this->spreadsheet->removeSheetByIndex(0);
         if ($libelle !== '') {
@@ -296,9 +303,10 @@ class ExcelWriter
         //       }
     }
 
-    public function genereFichier(string $name, bool $grid = false): StreamedResponse
+    public function genereFichier(string $name, bool $grid = false, bool $official = true, bool $withAboutSheet = true): StreamedResponse
     {
-        $this->pageSetup($name);
+        $isOfficial = $official || $this->officialTemplate;
+        $this->pageSetup($name, $isOfficial);
         foreach ($this->spreadsheet->getAllSheets() as $shh) {
             $sh = $this->spreadsheet->setActiveSheetIndex($this->spreadsheet->getIndex($shh));
             $sh->setShowGridlines($grid);
@@ -312,8 +320,15 @@ class ExcelWriter
             $sh->getPageMargins()->setLeft(0.75);
             $sh->getPageMargins()->setBottom(1);
         }
-        $this->setActiveSheetIndex(0);
-        $this->setSelectedCells('A1');
+
+        if (!$isOfficial && $withAboutSheet) {
+            $this->branding->appendAboutSheet($this->spreadsheet, $name);
+        }
+
+        if ($this->spreadsheet->getSheetCount() > 0) {
+            $this->setActiveSheetIndex(0);
+            $this->setSelectedCells('A1');
+        }
         $writer = new Xlsx($this->spreadsheet);
 
         return new StreamedResponse(
@@ -328,30 +343,37 @@ class ExcelWriter
         );
     }
 
-    public function saveFichier(string $name, string $dir): string
+    public function saveFichier(string $name, string $dir, bool $official = true, bool $withAboutSheet = true): string
     {
         $dir = Tools::formatDir($dir);
-        $this->pageSetup($name);
+        $isOfficial = $official || $this->officialTemplate;
+        $this->pageSetup($name, $isOfficial);
+        if (!$isOfficial && $withAboutSheet) {
+            $this->branding->appendAboutSheet($this->spreadsheet, $name);
+        }
+        if ($this->spreadsheet->getSheetCount() > 0) {
+            $this->setActiveSheetIndex(0);
+            $this->setSelectedCells('A1');
+        }
         $writer = new Xlsx($this->spreadsheet);
         $writer->save($dir . $name . '.xlsx');
 
         return $dir . $name . '.xlsx';
     }
 
-    public function pageSetup(string $name): void
+    public function pageSetup(string $name, bool $official = true): void
     {
-        $this->spreadsheet->getProperties()->setTitle($name);
-        $this->spreadsheet->getActiveSheet()->getPageSetup()->setOrientation(PageSetup::ORIENTATION_LANDSCAPE);
-        $this->spreadsheet->getActiveSheet()->setShowGridlines(true); //affichage de la grille
-        $this->spreadsheet->getActiveSheet()->setPrintGridlines(false); //affichage de la grille
-        $this->spreadsheet->getActiveSheet()->getHeaderFooter()
-            ->setOddHeader('&C&HDocument généré depuis ORéOF');
-        $this->spreadsheet->getActiveSheet()->getHeaderFooter()
-            ->setOddFooter('&L&B' . $this->spreadsheet->getProperties()->getTitle() . '&RPage &P sur &N');
-        $this->spreadsheet->getActiveSheet()->getHeaderFooter()
-            ->setEvenHeader('&C&HDocument généré depuis ORéOF');
-        $this->spreadsheet->getActiveSheet()->getHeaderFooter()
-            ->setEvenFooter('&L&B' . $this->spreadsheet->getProperties()->getTitle() . '&RPage &P sur &N');
+        $isOfficial = $official || $this->officialTemplate;
+        $this->branding->applyWorkbookMetadata($this->spreadsheet, $name, null, $isOfficial);
+
+        foreach ($this->spreadsheet->getAllSheets() as $sheet) {
+            $this->branding->applyPrintHeaderFooter($sheet, $name, $isOfficial, true);
+        }
+
+        $activeSheet = $this->spreadsheet->getActiveSheet();
+        $activeSheet->getPageSetup()->setOrientation(PageSetup::ORIENTATION_LANDSCAPE);
+        $activeSheet->setShowGridlines(true); //affichage de la grille
+        $activeSheet->setPrintGridlines(false); //affichage de la grille
     }
 
     public function setPaperSize(int $size): void
@@ -361,6 +383,7 @@ class ExcelWriter
 
     public function createFromTemplate(string $fichier): void
     {
+        $this->officialTemplate = str_contains($fichier, 'Annexe_MCCC');
         $inputFileType = 'Xlsx'; // Xlsx - Xml - Ods - Slk - Gnumeric - Csv
         $inputFileName = $this->dir . $fichier;
 

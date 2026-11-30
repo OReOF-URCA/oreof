@@ -1,0 +1,113 @@
+# Exports PDF & Excel — Signature et charte ORéOF
+
+Quand lire : créer ou modifier un export PDF (`MyGotenbergPdf`) ou Excel (`OreofSpreadsheetRenderer`, `ExcelWriter`), un
+bandeau, un en-tête/pied de page ou la feuille `À propos`.
+À mettre à jour si : `src/Service/Export/ExportBranding.php`, `src/Service/Export/OreofSpreadsheetRenderer.php`,
+`src/Classes/MyGotenbergPdf.php`, `src/Classes/Excel/ExcelWriter.php`, `src/Entity/Etablissement.php`
+(`options['sigle'|'logo'|'couleurPrimaire'|'couleurAccent']`), `src/Form/EtablissementBrandingType.php`,
+`templates/pdf/header.html.twig`, `templates/pdf/footer.html.twig`, `templates/pdf/base-pdf.html.twig`,
+`templates/pdf/_partials/_doc_banner.html.twig`, `templates/excel/_partials/_bandeau.html.twig`,
+`templates/offre_v2/export/_header_annexe.html.twig`, logos dans `public/images/`.
+
+## Architecture
+
+| Brique                 | Chemin                                                                                                                                              | Rôle                                                                                                                                                                                                                                                                                                                                                                                                       |
+|------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Charte & utilitaires   | `src/Service/Export/ExportBranding.php`                                                                                                             | Palette principale / accent / Slate (configurable via `Etablissement`), résolution dynamique de l'établissement (`Etablissement` : `libelle`, `options['sigle']`, `options['logo']`, `options['couleurPrimaire']`, `options['couleurAccent']` avec fallback URCA), chemins & data-URIs des logos, métadonnées classeur, en-têtes/pieds d'impression, bordure d'accent, génération de l'onglet `À propos`.  |
+| Moteur Excel Twig      | `src/Service/Export/OreofSpreadsheetRenderer.php`                                                                                                   | Encapsule `SpreadsheetRenderer` (`HtmlToSpreadsheetBundle`). Injecte `xls_branding`, uniformise le fond Slate `#F8FAFC` et la bordure basse du bandeau (`bannerBottomRow`), ajuste les largeurs de colonnes sous les logos (`postProcessDrawings()`), applique métadonnées + impression, ajoute l'onglet `À propos` (sauf `official: true` ou `withAboutSheet: false`), remet l'onglet actif à `0` (`A1`). |
+| Moteur Excel impératif | `src/Classes/Excel/ExcelWriter.php`                                                                                                                 | Exports historiques et modèles `.xlsx` (`public/modeles/`). Détecte `Annexe_MCCC*` via `$officialTemplate`, préserve les footers personnalisés (CFVU), applique métadonnées + impression et ajoute `À propos` sur les exports non officiels (`genereFichier()`, `saveFichier()`).                                                                                                                          |
+| Moteur PDF Gotenberg   | `src/Classes/MyGotenbergPdf.php`                                                                                                                    | Injecte `oreofBranding`, `logoUrcaUri`, `logoOreofUri`, `logoComposanteUri`, `oreofIconUri`, `institutionName`, `institutionShort`, `kicker`, `final`, `official`, `withTemplate` dans `pdf/header.html.twig`, `pdf/footer.html.twig` et le template de contenu.                                                                                                                                           |
+| Partiels & bases       | `templates/pdf/{base-pdf,header,footer}.html.twig`, `templates/pdf/_partials/_doc_banner.html.twig`, `templates/excel/_partials/_bandeau.html.twig` | Gabarits communs à réutiliser.                                                                                                                                                                                                                                                                                                                                                                             |
+
+## Trois profils de rendu
+
+| Profil                                           | Option / Contexte                                                                                                    | Logos & mentions                                                                                                                                                                       | Onglet `À propos` (Excel)                                                                 | Couleur d'accent                                     |
+|--------------------------------------------------|----------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------|------------------------------------------------------|
+| **Officiel** (défaut — MCCC, Annexes CA / Offre) | `official: true` **(défaut)** ou modèle `Annexe_MCCC*`                                                               | **Logo établissement uniquement**, aucune mention ni logo ORéOF                                                                                                                        | **Non** (jamais ajouté)                                                                   | Couleur principale uniquement (`#1E1B4B` par défaut) |
+| **Standard ORéOF** (travail / pilotage)          | `official: false`, `withTemplate: false` (`src/Classes/Export/` hors `ExportMccc`, `PilotageParcoursExcelExporter`…) | **Logo établissement en premier**, puis logo composante éventuel (PDF), puis **logo ORéOF** (`Logo_texte_fond_clair.svg` en PDF, `Logo_min.png` en Excel)                              | **Oui** (obligatoire, tab couleur d'accent `#CC6600` par défaut, orientation Portrait A4) | Principale + Accent                                  |
+| **Plaquette** (PDF uniquement)                   | `withTemplate: true`                                                                                                 | Charte composante/établissement prioritaire à 100 % (`headerPlaquette` / `footerPlaquette` ou fallback sans logo ORéOF) + mention discrète `Édité via ORéOF • <Sigle>` en pied de page | —                                                                                         | Charte composante (`#660800` / personnalisée)        |
+
+## Logos & identité établissement
+
+- Identité établissement résolue dynamiquement depuis l'entité `App\Entity\Etablissement` (table `etablissement`) et
+  éditable depuis le CRUD Établissement via l'entrée de liste **« Identité & Exports »** (`app_etablissement_branding`,
+  formulaire `EtablissementBrandingType`, contrôleur Stimulus `color-picker`) :
+    - Nom complet : `Etablissement::getLibelle()` (fallback : `Université de Reims Champagne-Ardenne`).
+    - Sigle / nom court : `Etablissement::getSigle()` stocké dans `options['sigle']` (fallback : `URCA` si le libellé
+      vaut URCA ou est vide, sinon `libelle`).
+    - Logo (toujours en 1re position) : `Etablissement::getLogo()` stocké dans `options['logo']` et téléversé via
+      `EtablissementType` / `EtablissementBrandingType` (`SecureUploadService` contexte `logos` →
+      `public/uploads/logos/`, PNG/JPG) ; fallback sur `public/images/logo_urca.png` (`600×367`, PNG).
+    - Couleurs `#RRGGBB` (colorpicker + code hexadécimal) : `options['couleurPrimaire']` (fallback `#1E1B4B`) et
+      `options['couleurAccent']` (fallback `#CC6600`), propagées dans les PDF (`--oreof-primary` / `--oreof-accent`,
+      `header.html.twig`, `footer.html.twig`) et Excel (`_bandeau.html.twig`, `OreofSpreadsheetRenderer`, onglet
+      `À propos`).
+- ORéOF PDF (en-tête) : `public/images/Logo/Logo_texte_fond_clair.svg` ; PDF (icône pied de page) :
+  `public/images/Logo/Logo.svg`.
+- ORéOF Excel (bandeau & onglet `À propos`) : `public/images/Logo/Logo_min.png` (`215×66`, PNG — PhpSpreadsheet requiert
+  un format bitmap).
+
+## Usage Excel (`OreofSpreadsheetRenderer`)
+
+```php
+return $this->spreadsheetRenderer->renderFromTemplate(
+    'admin/mon_export_excel.html.twig',
+    $context,
+    'mon-export.xlsx',
+    [
+        'official' => false, // requis pour un export de travail/pilotage ; défaut = true
+        'title' => 'Titre du tableau',
+        'subtitle' => 'Périmètre',
+        'campagne' => $campagne, // string ou objet avec getLibelle()
+        'bannerBottomRow' => 2, // lignes 1-2 du partiel _bandeau.html.twig
+    ],
+);
+```
+
+Dans le template Twig Excel (`<thead>` avant la ligne d'en-tête de colonnes) :
+
+```twig
+{% include 'excel/_partials/_bandeau.html.twig' with {nb_cols: 6} %}
+```
+
+- Adapter `data-xls-freeze` et `data-xls-autofilter` au décalage de 3 lignes du bandeau (lignes 1–2 bandeau, ligne 3
+  espaceur, ligne 4 en-têtes → `data-xls-freeze="A5"`, `data-xls-autofilter="A4:F4"`).
+- Les en-têtes de colonnes standards utilisent `data-xls-bg-color="#1E1B4B"` et `data-xls-font-color="#FFFFFF"`.
+- Les templates d'annexes officielles (`templates/offre_v2/export/plateforme_*.html.twig`) conservent `#1B365D` (lié au
+  CSS de prévisualisation web `preview.html.twig`) et incluent `offre_v2/export/_header_annexe.html.twig` qui délègue au
+  bandeau en mode `official: true` (défaut) tout en restant masqué si `is_web_preview` est vrai.
+
+## Usage Excel (`ExcelWriter`)
+
+- `nouveauFichier()` réinitialise `$officialTemplate = false`.
+- `createFromTemplate($fichier)` active automatiquement `$officialTemplate = true` lorsque `$fichier` contient
+  `Annexe_MCCC`.
+- `genereFichier($name, $grid = false, $official = true, $withAboutSheet = true)` et
+  `saveFichier($name, $dir, $official = true, $withAboutSheet = true)` appliquent `pageSetup()` (métadonnées +
+  en-têtes/pieds d'impression en préservant tout pied de page CFVU existant) et ajoutent l'onglet `À propos` uniquement
+  si `!$official && !$officialTemplate && $withAboutSheet`, puis réactivent l'onglet `0` (`A1`).
+- Les exports non officiels dans `src/Classes/Export/` (hors `ExportMccc`) passent explicitement `official: false`.
+
+## Usage PDF (`MyGotenbergPdf`)
+
+Options reconnues dans `$options` :
+
+- `'official' => bool` (défaut `true`) : profil institutionnel URCA sans logo ni mention ORéOF ; passer `false` pour les
+  exports de travail/pilotage (ex. `ExportFicheMatiere`, `ExportSyntheseModification`,
+  `SyntheseModificationsOffrePdfService`).
+- `'withTemplate' => bool` (défaut `false`) : active le gabarit plaquette composante.
+- `'campagne' => string|object|null` : alimente le kicker d'en-tête (`ORéOF • Campagne 2027-2028` ou
+  `URCA • Campagne ...`).
+- `'kicker' => ?string` : surcharge explicite du kicker.
+- `'final' => ?bool` : pilote le badge de pied de page (`Document validé` vs `Provisoire non validé`).
+
+Dans les templates de contenu héritant de `pdf/base-pdf.html.twig`, utiliser les variables CSS (`--oreof-primary`,
+`--oreof-accent`, etc.) et le partiel `pdf/_partials/_doc_banner.html.twig` (`kicker`, `title`, `subtitle`, `meta`,
+`badge_label`, `badge_tone`). Ne jamais toucher au style composante de `templates/pdf/formation_plaquette.html.twig`.
+
+## Vérification
+
+- Tests unitaires associés : `tests/Unit/Service/Export/ExportBrandingTest.php`,
+  `tests/Unit/Service/Export/OreofSpreadsheetRendererTest.php`, `tests/Unit/Classes/MyGotenbergPdfTest.php`,
+  `tests/Unit/Service/Parcours/PilotageParcoursExcelExporterTest.php`, `tests/Unit/Classes/Excel/ExcelWriterTest.php`.
+- Toujours tester les templates Twig d'export avec `strict_variables => true` (actif en environnement `test`).

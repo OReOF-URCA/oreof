@@ -1,27 +1,35 @@
+{% set _nb_cols = 5 + (extra_headers|default([]))|length %}
+{% set _primary = xls_branding.colors.primary|default('#1E1B4B') %}
 <table data-xls-sheet="{{ sheet_title|default('Export parcours') }}"
        data-xls-autosize="true"
-       data-xls-freeze="A2"
-       data-xls-autofilter="A1:{{ last_col|default('E') }}1">
+       data-xls-freeze="A5"
+       data-xls-autofilter="A4:{{ last_col|default('E') }}4">
     <thead>
-    <tr>
-        <th data-xls-bg-color="#1B365D" data-xls-font-color="#FFFFFF" data-xls-font-bold="true" data-xls-border="thin"
-            data-xls-align="left">Composante
+    {% include 'excel/_partials/_bandeau.html.twig' with {nb_cols: _nb_cols} %}
+    <tr data-xls-height="22">
+        <th data-xls-bg-color="{{ _primary }}" data-xls-font-color="#FFFFFF" data-xls-font-bold="true"
+            data-xls-border="thin"
+            data-xls-align="left" data-xls-valign="center">Composante
         </th>
-        <th data-xls-bg-color="#1B365D" data-xls-font-color="#FFFFFF" data-xls-font-bold="true" data-xls-border="thin"
-            data-xls-align="left">Type de diplôme
+        <th data-xls-bg-color="{{ _primary }}" data-xls-font-color="#FFFFFF" data-xls-font-bold="true"
+            data-xls-border="thin"
+            data-xls-align="left" data-xls-valign="center">Type de diplôme
         </th>
-        <th data-xls-bg-color="#1B365D" data-xls-font-color="#FFFFFF" data-xls-font-bold="true" data-xls-border="thin"
-            data-xls-align="left">Formation
+        <th data-xls-bg-color="{{ _primary }}" data-xls-font-color="#FFFFFF" data-xls-font-bold="true"
+            data-xls-border="thin"
+            data-xls-align="left" data-xls-valign="center">Formation
         </th>
-        <th data-xls-bg-color="#1B365D" data-xls-font-color="#FFFFFF" data-xls-font-bold="true" data-xls-border="thin"
-            data-xls-align="left">Parcours
+        <th data-xls-bg-color="{{ _primary }}" data-xls-font-color="#FFFFFF" data-xls-font-bold="true"
+            data-xls-border="thin"
+            data-xls-align="left" data-xls-valign="center">Parcours
         </th>
-        <th data-xls-bg-color="#1B365D" data-xls-font-color="#FFFFFF" data-xls-font-bold="true" data-xls-border="thin"
-            data-xls-align="left">Ville
+        <th data-xls-bg-color="{{ _primary }}" data-xls-font-color="#FFFFFF" data-xls-font-bold="true"
+            data-xls-border="thin"
+            data-xls-align="left" data-xls-valign="center">Ville
         </th>
         {% for header in extra_headers|default([]) %}
-            <th data-xls-bg-color="#1B365D" data-xls-font-color="#FFFFFF" data-xls-font-bold="true"
-                data-xls-border="thin" data-xls-align="left">{{ header }}</th>
+            <th data-xls-bg-color="{{ _primary }}" data-xls-font-color="#FFFFFF" data-xls-font-bold="true"
+                data-xls-border="thin" data-xls-align="left" data-xls-valign="center">{{ header }}</th>
         {% endfor %}
     </tr>
     </thead>

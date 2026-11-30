@@ -232,4 +232,77 @@ final class ExcelWriterTest extends TestCase
         self::assertSame(45.0, $sheet->getRowDimension(2)->getRowHeight());
         self::assertSame(45.0, $sheet->getRowDimension(3)->getRowHeight());
     }
+
+    public function testSaveFichierAppendsAboutSheetForStandardExportAndPreservesActiveSheet(): void
+    {
+        $writer = $this->createWriter();
+        $writer->writeCellXY('A', 1, 'Donnée');
+
+        $tmpDir = sys_get_temp_dir() . '/oreof_excel_writer_test_' . uniqid('', true) . '/';
+        mkdir($tmpDir, 0777, true);
+
+        try {
+            $path = $writer->saveFichier('export-standard', $tmpDir, official: false);
+            self::assertFileExists($path);
+
+            $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($path);
+            self::assertSame(0, $spreadsheet->getActiveSheetIndex());
+            self::assertNotNull($spreadsheet->getSheetByName(\App\Service\Export\ExportBranding::ABOUT_SHEET_TITLE));
+        } finally {
+            array_map('unlink', glob($tmpDir . '*') ?: []);
+            @rmdir($tmpDir);
+        }
+    }
+
+    public function testSaveFichierDefaultsToOfficialAndOmitsAboutSheet(): void
+    {
+        $writer = $this->createWriter();
+        $writer->writeCellXY('A', 1, 'Donnée officielle');
+
+        $tmpDir = sys_get_temp_dir() . '/oreof_excel_writer_default_test_' . uniqid('', true) . '/';
+        mkdir($tmpDir, 0777, true);
+
+        try {
+            $path = $writer->saveFichier('export-defaut', $tmpDir);
+            self::assertFileExists($path);
+
+            $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($path);
+            self::assertSame(0, $spreadsheet->getActiveSheetIndex());
+            self::assertNull($spreadsheet->getSheetByName(\App\Service\Export\ExportBranding::ABOUT_SHEET_TITLE));
+            self::assertStringStartsWith(
+                \App\Service\Export\ExportBranding::INSTITUTION_NAME,
+                $spreadsheet->getProperties()->getCreator()
+            );
+        } finally {
+            array_map('unlink', glob($tmpDir . '*') ?: []);
+            @rmdir($tmpDir);
+        }
+    }
+
+    public function testCreateFromOfficialMcccTemplateOmitsAboutSheetAndPreservesCustomFooter(): void
+    {
+        $kernel = $this->createStub(KernelInterface::class);
+        $kernel->method('getProjectDir')->willReturn(dirname(__DIR__, 4));
+
+        $writer = new ExcelWriter($kernel);
+        $writer->createFromTemplate('Annexe_MCCC.xlsx');
+
+        $sheet = $writer->getSpreadsheet()?->getSheet(0);
+        self::assertNotNull($sheet);
+        $sheet->getHeaderFooter()->setOddFooter('&L&BCFVU URCA&RPage &P');
+
+        $tmpDir = sys_get_temp_dir() . '/oreof_mccc_test_' . uniqid('', true) . '/';
+        mkdir($tmpDir, 0777, true);
+
+        try {
+            $path = $writer->saveFichier('annexe-mccc-test', $tmpDir);
+            $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($path);
+
+            self::assertNull($spreadsheet->getSheetByName(\App\Service\Export\ExportBranding::ABOUT_SHEET_TITLE));
+            self::assertSame('&L&BCFVU URCA&RPage &P', $spreadsheet->getSheet(0)->getHeaderFooter()->getOddFooter());
+        } finally {
+            array_map('unlink', glob($tmpDir . '*') ?: []);
+            @rmdir($tmpDir);
+        }
+    }
 }

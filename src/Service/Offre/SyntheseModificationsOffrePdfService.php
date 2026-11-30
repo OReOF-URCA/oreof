@@ -56,9 +56,11 @@ final class SyntheseModificationsOffrePdfService
             $context,
             $filename,
             [
+                'official' => false,
                 'attachment' => true,
                 'landscape' => false,
                 'paperSize' => 'A4',
+                'campagne' => $campagne,
             ]
         );
     }
@@ -214,7 +216,6 @@ final class SyntheseModificationsOffrePdfService
                     'libelle' => $formation->getDisplayLong(),
                     'typeDiplome' => $formation->getTypeDiplome()?->getLibelle(),
                     'mention' => $formation->getDisplay(false),
-                    'regimes' => $this->normalizeRegimes($formation->getRegimeInscriptionValues()),
                     'sigle' => $formation->getSigle(),
                     'justification' => ($demandesByFormation[$formation->getId()] ?? null)?->getArgumentaireDemande(),
                 ];
@@ -231,25 +232,9 @@ final class SyntheseModificationsOffrePdfService
                 if ($libelleChanged) {
                     $formationModifications[] = [
                         'type' => 'LIBELLE',
-                        'label' => 'Modification de l\'intitulé de mention / formation',
+                        'label' => 'Modification de l\'intitulé de la formation',
                         'ancien' => $formationOrigine->getDisplayLong(),
                         'nouveau' => $formation->getDisplayLong(),
-                        'justification' => ($demandesByFormation[$formation->getId()] ?? null)?->getArgumentaireDemande(),
-                    ];
-                }
-
-                // Vérifier modification des régimes d'inscription de formation
-                $oldRegimes = $this->normalizeRegimes($formationOrigine->getRegimeInscriptionValues());
-                $newRegimes = $this->normalizeRegimes($formation->getRegimeInscriptionValues());
-
-                if ($oldRegimes !== $newRegimes) {
-                    $formationModifications[] = [
-                        'type' => 'REGIMES',
-                        'label' => 'Modification des régimes d\'inscription de la formation',
-                        'anciens' => $oldRegimes,
-                        'nouveaux' => $newRegimes,
-                        'ajouts' => array_values(array_diff($newRegimes, $oldRegimes)),
-                        'suppressions' => array_values(array_diff($oldRegimes, $newRegimes)),
                         'justification' => ($demandesByFormation[$formation->getId()] ?? null)?->getArgumentaireDemande(),
                     ];
                 }
@@ -283,7 +268,7 @@ final class SyntheseModificationsOffrePdfService
                     $statsPerComposante[$compId]['parcours_crees']++;
                     $statsPerComposante[$compId]['total']++;
 
-                    // Récupérer régimes globaux et éventuelles spécialisations par année
+                    // Régimes d'inscription configurés par année uniquement
                     $anneesDetails = [];
                     foreach ($parcours->getAnnees() as $annee) {
                         $aRegs = $this->normalizeRegimes($annee->getRegimeInscriptionValues());
@@ -294,10 +279,10 @@ final class SyntheseModificationsOffrePdfService
                             ];
                         }
                     }
+                    usort($anneesDetails, static fn(array $a, array $b): int => ($a['ordre'] ?? 0) <=> ($b['ordre'] ?? 0));
 
                     $parcoursCreationDetails = [
                         'libelle' => $parcours->getLibelle() ?: $parcours->getDisplay(),
-                        'regimes' => $this->normalizeRegimes($parcours->getRegimeInscriptionValues()),
                         'annees' => $anneesDetails,
                         'justification' => $demandeJustification,
                     ];
@@ -317,39 +302,62 @@ final class SyntheseModificationsOffrePdfService
                         ];
                     }
 
-                    // Modification des régimes d'inscription du parcours
-                    $oldPRegimes = $this->normalizeRegimes($parcoursOrigine?->getRegimeInscriptionValues() ?? []);
-                    $newPRegimes = $this->normalizeRegimes($parcours->getRegimeInscriptionValues());
-
-                    $regimesParcoursChanged = ($oldPRegimes !== $newPRegimes);
-
-                    // Vérifier aussi les modifications par année
-                    $anneesModifs = [];
-                    foreach ($parcours->getAnnees() as $annee) {
-                        $anneeOrigine = $annee->getAnneeOrigineCopie();
-                        if ($anneeOrigine !== null) {
-                            $oldAReg = $this->normalizeRegimes($anneeOrigine->getRegimeInscriptionValues());
-                            $newAReg = $this->normalizeRegimes($annee->getRegimeInscriptionValues());
-                            if ($oldAReg !== $newAReg) {
-                                $anneesModifs[] = [
-                                    'ordre' => $annee->getOrdre(),
-                                    'anciens' => $oldAReg,
-                                    'nouveaux' => $newAReg,
-                                    'ajouts' => array_values(array_diff($newAReg, $oldAReg)),
-                                    'suppressions' => array_values(array_diff($oldAReg, $newAReg)),
-                                ];
-                            }
+                    // Modifications des régimes d'inscription uniquement à l'année
+                    $origineAnneesByOrdre = [];
+                    foreach ($parcoursOrigine?->getAnnees() ?? [] as $origAnnee) {
+                        if ($origAnnee->getOrdre() !== null) {
+                            $origineAnneesByOrdre[$origAnnee->getOrdre()] = $origAnnee;
                         }
                     }
 
-                    if ($regimesParcoursChanged || !empty($anneesModifs)) {
+                    $anneesModifs = [];
+                    foreach ($parcours->getAnnees() as $annee) {
+                        $ordre = $annee->getOrdre();
+                        $anneeOrigine = $annee->getAnneeOrigineCopie()
+                            ?? ($ordre !== null ? ($origineAnneesByOrdre[$ordre] ?? null) : null);
+
+                        $oldAReg = $anneeOrigine !== null
+                            ? $this->normalizeRegimes($anneeOrigine->getRegimeInscriptionValues())
+                            : [];
+                        $newAReg = $this->normalizeRegimes($annee->getRegimeInscriptionValues());
+
+                        if ($oldAReg !== $newAReg) {
+                            $anneesModifs[] = [
+                                'ordre' => $ordre,
+                                'ajouts' => array_values(array_diff($newAReg, $oldAReg)),
+                                'suppressions' => array_values(array_diff($oldAReg, $newAReg)),
+                            ];
+                        }
+                    }
+                    usort($anneesModifs, static fn(array $a, array $b): int => ($a['ordre'] ?? 0) <=> ($b['ordre'] ?? 0));
+
+                    if (!empty($anneesModifs)) {
+                        $allAjouts = [];
+                        $allSuppressions = [];
+                        foreach ($anneesModifs as $am) {
+                            foreach ($am['ajouts'] as $aj) {
+                                $allAjouts[$aj] = true;
+                            }
+                            foreach ($am['suppressions'] as $sup) {
+                                $allSuppressions[$sup] = true;
+                            }
+                        }
+
+                        if ($allAjouts !== [] && $allSuppressions === []) {
+                            $regimesLabel = count($allAjouts) === 1
+                                ? "Ajout d'un régime d'inscription"
+                                : "Ajout de régimes d'inscription";
+                        } elseif ($allAjouts === [] && $allSuppressions !== []) {
+                            $regimesLabel = count($allSuppressions) === 1
+                                ? "Suppression d'un régime d'inscription"
+                                : "Suppression de régimes d'inscription";
+                        } else {
+                            $regimesLabel = "Modification des régimes d'inscription";
+                        }
+
                         $parcoursModifications[] = [
                             'type' => 'REGIMES',
-                            'label' => 'Modification des régimes d\'inscription du parcours',
-                            'anciens' => $oldPRegimes,
-                            'nouveaux' => $newPRegimes,
-                            'ajouts' => array_values(array_diff($newPRegimes, $oldPRegimes)),
-                            'suppressions' => array_values(array_diff($oldPRegimes, $newPRegimes)),
+                            'label' => $regimesLabel,
                             'annees' => $anneesModifs,
                             'justification' => $demandeJustification,
                         ];

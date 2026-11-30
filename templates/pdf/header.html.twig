@@ -1,3 +1,4 @@
+{% set _useTemplateBanner = withTemplate is defined and withTemplate == true and image is defined and image is not empty %}
 <!doctype html>
 <html lang="fr">
 <head>
@@ -19,7 +20,7 @@
             print-color-adjust: exact;
         }
 
-        {% if withTemplate is defined and withTemplate == true %}
+        {% if _useTemplateBanner %}
         header {
             margin: 0;
             top: 0;
@@ -43,65 +44,138 @@
             object-fit: cover;
         }
         {% else %}
+        .header-wrapper {
+            width: 100%;
+            padding: 0 1.2cm;
+        }
+
         header {
             display: table;
             width: 100%;
             table-layout: fixed;
-            padding: 0 1.2cm 4px 1.2cm;
-            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 5px;
         }
 
         .header-logo-cell {
             display: table-cell;
-            width: 25%;
+            width: 46%;
             vertical-align: middle;
             text-align: left;
+            white-space: nowrap;
         }
 
-        .header-logo-cell img {
-            height: 0.9cm;
-            max-width: 100%;
+        .header-logos {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .header-logos img.logo-urca {
+            height: 0.88cm;
+            max-width: 90px;
             object-fit: contain;
+        }
+
+        .header-logos img.logo-composante {
+            height: 0.82cm;
+            max-width: 85px;
+            object-fit: contain;
+        }
+
+        .header-logos img.logo-oreof {
+            height: 0.62cm;
+            max-width: 105px;
+            object-fit: contain;
+        }
+
+        .logo-sep {
+            display: inline-block;
+            width: 1px;
+            height: 0.55cm;
+            background-color: #CBD5E1;
         }
 
         .header-title-cell {
             display: table-cell;
-            width: 75%;
+            width: 54%;
             vertical-align: middle;
             text-align: right;
             padding-left: 10px;
         }
 
+        .header-kicker {
+            font-size: 7px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: {{ (official ?? true) ? (branding.muted|default('#64748B')) : (branding.accent|default('#CC6600')) }};
+            margin-bottom: 1.5px;
+        }
+
         .header-title-cell h1 {
             font-size: 8.5px;
-            font-weight: 600;
-            color: #334155;
-            line-height: 1.35;
+            font-weight: 700;
+            color: {{ branding.primary|default('#1E1B4B') }};
+            line-height: 1.3;
             margin: 0;
+        }
+
+        .header-accent-bar {
+            width: 100%;
+            height: 2px;
+            background: {{ (official ?? true)
+                ? (branding.primary|default('#1E1B4B'))
+                : 'linear-gradient(90deg, ' ~ (branding.primary|default('#1E1B4B')) ~ ' 0%, ' ~ (branding.primary|default('#1E1B4B')) ~ ' 72%, ' ~ (branding.accent|default('#CC6600')) ~ ' 72%, ' ~ (branding.accent|default('#CC6600')) ~ ' 100%)' }};
         }
         {% endif %}
     </style>
 </head>
 <body>
-<header>
-    {% if withTemplate is defined and withTemplate == true and image is defined and image is not empty %}
+{% if _useTemplateBanner %}
+    <header>
         <div id="class_vague">
-            <img src="data:image/jpeg;base64,{{ image }}" alt="logo">
+            <img src="data:image/jpeg;base64,{{ image }}" alt="En-tête">
         </div>
-    {% else %}
-        <div class="header-logo-cell">
-            {% if logoComposante is defined and logoComposante is not empty %}
-                <img src="data:image/png;base64,{{ logoComposante }}" alt="Logo composante">
-            {% elseif image is defined and image is not empty %}
-                <img src="data:image/png;base64,{{ image }}" alt="URCA">
-            {% endif %}
-        </div>
-        <div class="header-title-cell">
-            <h1>{{ titre|raw }}</h1>
-        </div>
+    </header>
+{% else %}
+    <div class="header-wrapper">
+        <header>
+            <div class="header-logo-cell">
+                <div class="header-logos">
+                    {% if logoUrcaUri is defined and logoUrcaUri is not empty %}
+                        <img src="{{ logoUrcaUri }}"
+                             alt="{{ institutionName|default('Université de Reims Champagne-Ardenne') }}"
+                             class="logo-urca">
+                    {% elseif image is defined and image is not empty %}
+                        <img src="data:image/png;base64,{{ image }}"
+                             alt="{{ institutionName|default('Université de Reims Champagne-Ardenne') }}"
+                             class="logo-urca">
+                    {% endif %}
 
-    {% endif %}
-</header>
+                    {% if logoComposanteUri is defined and logoComposanteUri is not empty %}
+                        <span class="logo-sep"></span>
+                        <img src="{{ logoComposanteUri }}" alt="Logo composante" class="logo-composante">
+                    {% elseif logoComposante is defined and logoComposante is not empty %}
+                        <span class="logo-sep"></span>
+                        <img src="data:image/png;base64,{{ logoComposante }}" alt="Logo composante"
+                             class="logo-composante">
+                    {% endif %}
+
+                    {% if not (official ?? true) and logoOreofUri is defined and logoOreofUri is not empty %}
+                        <span class="logo-sep"></span>
+                        <img src="{{ logoOreofUri }}" alt="ORéOF" class="logo-oreof">
+                    {% endif %}
+                </div>
+            </div>
+            <div class="header-title-cell">
+                {% if kicker is defined and kicker is not empty %}
+                    <div class="header-kicker">{{ kicker }}</div>
+                {% endif %}
+                <h1>{{ titre|raw }}</h1>
+            </div>
+        </header>
+        <div class="header-accent-bar"></div>
+    </div>
+{% endif %}
 </body>
 </html>
-

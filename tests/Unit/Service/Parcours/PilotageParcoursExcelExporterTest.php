@@ -11,7 +11,10 @@ use App\Entity\Mention;
 use App\Entity\Parcours;
 use App\Entity\TypeDiplome;
 use App\Entity\Ville;
+use App\Service\Export\ExportBranding;
+use App\Service\Export\OreofSpreadsheetRenderer;
 use App\Service\Parcours\PilotageParcoursExcelExporter;
+use App\Service\ProjectDirProvider;
 use Davidannebicque\HtmlToSpreadsheetBundle\Html\AttributeValidator;
 use Davidannebicque\HtmlToSpreadsheetBundle\Html\HtmlTableInterpreter;
 use Davidannebicque\HtmlToSpreadsheetBundle\Spreadsheet\Response\ExcelResponseFactory;
@@ -19,6 +22,7 @@ use Davidannebicque\HtmlToSpreadsheetBundle\Spreadsheet\SpreadsheetRenderer;
 use Davidannebicque\HtmlToSpreadsheetBundle\Spreadsheet\Styler\SheetStyler;
 use Davidannebicque\HtmlToSpreadsheetBundle\Spreadsheet\Styler\StyleRegistry;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Twig\Environment;
@@ -61,7 +65,14 @@ class PilotageParcoursExcelExporterTest extends TestCase
         );
         $this->assertStringContainsString('export-descriptifs-parcours', (string)$response->headers->get('Content-Disposition'));
 
-        $rows = $this->readSpreadsheetRows($response->getCallback());
+        $spreadsheet = $this->loadSpreadsheet($response->getCallback());
+        $this->assertNotNull($spreadsheet->getSheetByName(ExportBranding::ABOUT_SHEET_TITLE));
+        $this->assertCount(2, $spreadsheet->getSheet(0)->getDrawingCollection());
+
+        $rows = $spreadsheet->getSheet(0)->toArray();
+        $this->assertSame('Descriptifs des parcours', $rows[0][2]);
+        $this->assertStringContainsString('Campagne 2027-2028', (string)$rows[1][0]);
+
         $this->assertSame([
             'Composante',
             'Type de diplôme',
@@ -70,7 +81,7 @@ class PilotageParcoursExcelExporterTest extends TestCase
             'Ville',
             'Texte automatique',
             'Texte manuel',
-        ], $rows[0]);
+        ], $rows[3]);
 
         // Sorted alphabetically by composante: IUT before UFR Sciences
         $this->assertSame([
@@ -81,7 +92,7 @@ class PilotageParcoursExcelExporterTest extends TestCase
             'Troyes',
             null,
             null,
-        ], $rows[1]);
+        ], $rows[4]);
 
         $this->assertSame([
             'UFR Sciences',
@@ -91,17 +102,26 @@ class PilotageParcoursExcelExporterTest extends TestCase
             'Reims',
             'Parcours non ouvert',
             'Accueil spécifique',
-        ], $rows[2]);
+        ], $rows[5]);
     }
 
     private function createExporter(): PilotageParcoursExcelExporter
     {
-        $twig = new Environment(new FilesystemLoader(dirname(__DIR__, 4) . '/templates'));
+        $projectDir = dirname(__DIR__, 4);
+        $twig = new Environment(new FilesystemLoader($projectDir . '/templates'), [
+            'strict_variables' => true,
+        ]);
         $interpreter = new HtmlTableInterpreter(
             new SheetStyler(new StyleRegistry()),
             new AttributeValidator(true),
         );
-        $renderer = new SpreadsheetRenderer($twig, $interpreter, new ExcelResponseFactory());
+        $responseFactory = new ExcelResponseFactory();
+        $baseRenderer = new SpreadsheetRenderer($twig, $interpreter, $responseFactory);
+        $renderer = new OreofSpreadsheetRenderer(
+            $baseRenderer,
+            $responseFactory,
+            new ExportBranding(new ProjectDirProvider($projectDir)),
+        );
 
         return new PilotageParcoursExcelExporter($renderer);
     }
@@ -145,10 +165,7 @@ class PilotageParcoursExcelExporterTest extends TestCase
         return $parcours;
     }
 
-    /**
-     * @return list<list<mixed>>
-     */
-    private function readSpreadsheetRows(?callable $callback): array
+    private function loadSpreadsheet(?callable $callback): Spreadsheet
     {
         $this->assertNotNull($callback);
 
@@ -161,9 +178,7 @@ class PilotageParcoursExcelExporterTest extends TestCase
         file_put_contents($tmpFile, $content);
 
         try {
-            $spreadsheet = IOFactory::load($tmpFile);
-
-            return $spreadsheet->getActiveSheet()->toArray();
+            return IOFactory::load($tmpFile);
         } finally {
             @unlink($tmpFile);
         }
@@ -188,7 +203,11 @@ class PilotageParcoursExcelExporterTest extends TestCase
 
         $this->assertStringContainsString('export-liens-courts-parcours', (string)$response->headers->get('Content-Disposition'));
 
-        $rows = $this->readSpreadsheetRows($response->getCallback());
+        $spreadsheet = $this->loadSpreadsheet($response->getCallback());
+        $this->assertNotNull($spreadsheet->getSheetByName(ExportBranding::ABOUT_SHEET_TITLE));
+
+        $rows = $spreadsheet->getSheet(0)->toArray();
+        $this->assertSame('Liens courts des parcours', $rows[0][2]);
         $this->assertSame([
             'Composante',
             'Type de diplôme',
@@ -196,7 +215,7 @@ class PilotageParcoursExcelExporterTest extends TestCase
             'Parcours',
             'Ville',
             'Lien court',
-        ], $rows[0]);
+        ], $rows[3]);
 
         $this->assertSame([
             'UFR Lettres',
@@ -205,6 +224,6 @@ class PilotageParcoursExcelExporterTest extends TestCase
             'Archéologie',
             'Reims',
             'licence-histoire-archeologie',
-        ], $rows[1]);
+        ], $rows[4]);
     }
 }

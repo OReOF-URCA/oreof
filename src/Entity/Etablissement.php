@@ -90,8 +90,17 @@ class Etablissement
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
-            'domaine'       => '@univ-reims.fr',
+            'domaine' => '@univ-reims.fr',
+            'sigle' => null,
+            'logo' => null,
+            'couleurPrimaire' => null,
+            'couleurAccent' => null,
         ]);
+        $resolver->setAllowedTypes('domaine', ['null', 'string']);
+        $resolver->setAllowedTypes('sigle', ['null', 'string']);
+        $resolver->setAllowedTypes('logo', ['null', 'string']);
+        $resolver->setAllowedTypes('couleurPrimaire', ['null', 'string']);
+        $resolver->setAllowedTypes('couleurAccent', ['null', 'string']);
     }
 
     public function getId(): ?int
@@ -191,6 +200,70 @@ class Etablissement
         $this->options = $options;
 
         return $this;
+    }
+
+    public function getSigle(): ?string
+    {
+        $sigle = $this->getOptions()['sigle'] ?? null;
+
+        return is_string($sigle) && trim($sigle) !== '' ? trim($sigle) : null;
+    }
+
+    public function setSigle(?string $sigle): static
+    {
+        $options = $this->getOptions();
+        $trimmed = $sigle !== null ? trim($sigle) : '';
+        $options['sigle'] = $trimmed !== '' ? $trimmed : null;
+
+        return $this->setOptions($options);
+    }
+
+    public function getLogo(): ?string
+    {
+        $logo = $this->getOptions()['logo'] ?? null;
+
+        return is_string($logo) && trim($logo) !== '' ? trim($logo) : null;
+    }
+
+    public function setLogo(?string $logo): static
+    {
+        $options = $this->getOptions();
+        $trimmed = $logo !== null ? trim($logo) : '';
+        $options['logo'] = $trimmed !== '' ? $trimmed : null;
+
+        return $this->setOptions($options);
+    }
+
+    public function getCouleurPrimaire(): ?string
+    {
+        $color = $this->getOptions()['couleurPrimaire'] ?? null;
+
+        return is_string($color) && trim($color) !== '' ? strtoupper(trim($color)) : null;
+    }
+
+    public function setCouleurPrimaire(?string $couleurPrimaire): static
+    {
+        $options = $this->getOptions();
+        $trimmed = $couleurPrimaire !== null ? strtoupper(trim($couleurPrimaire)) : '';
+        $options['couleurPrimaire'] = $trimmed !== '' ? $trimmed : null;
+
+        return $this->setOptions($options);
+    }
+
+    public function getCouleurAccent(): ?string
+    {
+        $color = $this->getOptions()['couleurAccent'] ?? null;
+
+        return is_string($color) && trim($color) !== '' ? strtoupper(trim($color)) : null;
+    }
+
+    public function setCouleurAccent(?string $couleurAccent): static
+    {
+        $options = $this->getOptions();
+        $trimmed = $couleurAccent !== null ? strtoupper(trim($couleurAccent)) : '';
+        $options['couleurAccent'] = $trimmed !== '' ? $trimmed : null;
+
+        return $this->setOptions($options);
     }
 
     public function getEtablissementInformation(): ?EtablissementInformation

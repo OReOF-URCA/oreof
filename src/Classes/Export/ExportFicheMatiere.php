@@ -118,7 +118,8 @@ class ExportFicheMatiere
                         'typeEpreuves' => $typeDHandler->getTypeEpreuves()
 
                     ],
-                    Tools::FileName($ficheMatieres->getSlug())
+                    Tools::FileName($ficheMatieres->getSlug()),
+                    ['official' => false]
                 );
             }
         }

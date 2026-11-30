@@ -10,14 +10,15 @@
 namespace App\Classes;
 
 use App\Entity\Parcours;
+use App\Service\Export\ExportBranding;
+use App\Service\ProjectDirProvider;
 use App\Utils\Tools;
-use Sensiolabs\GotenbergBundle\Builder\BuilderFileInterface;
 use Sensiolabs\GotenbergBundle\Builder\Pdf\HtmlPdfBuilder;
-use Sensiolabs\GotenbergBundle\Debug\Builder\TraceableBuilder;
 use Sensiolabs\GotenbergBundle\Enumeration\EmulatedMediaType;
 use Sensiolabs\GotenbergBundle\GotenbergPdfInterface;
 use Sensiolabs\GotenbergBundle\Processor\FileProcessor;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\KernelInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -26,6 +27,7 @@ class MyGotenbergPdf
 {
     protected array $options;
     private string $basePath;
+    private readonly ExportBranding $branding;
 
     private array $paperSizes = [
         'A4' => [8.3, 11.7],
@@ -35,9 +37,12 @@ class MyGotenbergPdf
 
     public function __construct(
         private readonly GotenbergPdfInterface $gotenberg,
-        KernelInterface           $kernel
+        KernelInterface $kernel,
+        ?ExportBranding $branding = null,
     ) {
-        $this->basePath = $kernel->getProjectDir() . '/public';
+        $projectDir = $kernel->getProjectDir();
+        $this->basePath = $projectDir . '/public';
+        $this->branding = $branding ?? new ExportBranding(new ProjectDirProvider($projectDir));
     }
 
     public function render(string $template, array $context = [], string $name = 'fichier', array $options = []): Response
@@ -47,12 +52,11 @@ class MyGotenbergPdf
             ->generate();
 
         if (array_key_exists('attachment', $this->options) && $this->options['attachment'] === false) {
-            $result->setDisposition(\Symfony\Component\HttpFoundation\HeaderUtils::DISPOSITION_INLINE);
+            $result->setDisposition(HeaderUtils::DISPOSITION_INLINE);
         }
 
         return $result->stream();
     }
-
 
     /**
      * @return HtmlPdfBuilder
@@ -73,8 +77,12 @@ class MyGotenbergPdf
 
         [$width, $height] = $this->paperSizes[$this->options['paperSize']];
 
+        $contentContext = array_merge($context, $this->options, [
+            'oreofBranding' => $this->branding->getPalette(),
+        ]);
+
         $builder = $this->gotenberg->html()
-            ->content($template, array_merge($context, $this->options))
+            ->content($template, $contentContext)
             ->header('pdf/header.html.twig', $this->getHeader($title, $context))
             ->footer('pdf/footer.html.twig', $this->getFooter($context))
             ->emulatedMediaType(EmulatedMediaType::Print)
@@ -107,12 +115,6 @@ class MyGotenbergPdf
         return $validName;
     }
 
-//    private function generateHtml(string $template, array $context = []): string
-//    {
-//        $context = array_merge($context, $this->options);
-//        return $this->twig->render($template, $context);
-//    }
-
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
@@ -120,6 +122,10 @@ class MyGotenbergPdf
             'attachment' => true,
             'baseUrl' => $this->basePath,
             'withTemplate' => false,
+            'official' => true,
+            'campagne' => null,
+            'kicker' => null,
+            'final' => null,
             'landscape' => false,
             'paperSize' => 'A4',
             'composante' => null,
@@ -128,6 +134,9 @@ class MyGotenbergPdf
             'marginLeft' => 0.8,
             'marginRight' => 0.8,
         ]);
+        $resolver->setAllowedTypes('official', 'bool');
+        $resolver->setAllowedTypes('kicker', ['null', 'string']);
+        $resolver->setAllowedTypes('final', ['null', 'bool']);
         $resolver->setAllowedTypes('marginTop', ['float', 'int']);
         $resolver->setAllowedTypes('marginBottom', ['float', 'int']);
         $resolver->setAllowedTypes('marginLeft', ['float', 'int']);
@@ -188,9 +197,46 @@ class MyGotenbergPdf
         return $this->basePath . '/images/' . $fallback;
     }
 
+    private function resolveHeaderKicker(array $context, bool $isOfficial): string
+    {
+        if (is_string($this->options['kicker']) && trim($this->options['kicker']) !== '') {
+            return trim($this->options['kicker']);
+        }
+
+        if (isset($context['kicker']) && is_string($context['kicker']) && trim($context['kicker']) !== '') {
+            return trim($context['kicker']);
+        }
+
+        $campagne = $this->options['campagne'] ?? $context['campagne'] ?? null;
+        $campagneLabel = null;
+        if (is_string($campagne) && trim($campagne) !== '') {
+            $campagneLabel = trim($campagne);
+        } elseif (is_object($campagne) && method_exists($campagne, 'getLibelle')) {
+            $libelle = $campagne->getLibelle();
+            if (is_string($libelle) && trim($libelle) !== '') {
+                $campagneLabel = trim($libelle);
+            }
+        }
+
+        if ($isOfficial) {
+            return $campagneLabel !== null
+                ? $this->branding->getInstitutionShort() . ' • Campagne ' . $campagneLabel
+                : $this->branding->getInstitutionName();
+        }
+
+        if ($campagneLabel !== null) {
+            return ExportBranding::APP_NAME . ' • Campagne ' . $campagneLabel;
+        }
+
+        return ExportBranding::APP_NAME . ' • Offre de formation';
+    }
+
     private function getHeader(string $titre = '', array $context = []): array
     {
+        $isOfficial = (bool)($this->options['official'] || ($context['official'] ?? false));
+
         $logoComposanteContent = '';
+        $logoComposanteUri = '';
         if (array_key_exists('composante', $context)
             && $context['composante'] !== null
             && method_exists($context['composante'], 'getLogo')
@@ -198,7 +244,8 @@ class MyGotenbergPdf
         ) {
             $logoPath = $this->resolveImagePath($context['composante']->getLogo(), '');
             if ($logoPath !== '' && is_file($logoPath) && is_readable($logoPath)) {
-                $logoComposanteContent = base64_encode(file_get_contents($logoPath));
+                $logoComposanteContent = $this->branding->encodeFileBase64($logoPath);
+                $logoComposanteUri = $this->branding->encodeFileDataUri($logoPath);
             }
         }
 
@@ -207,25 +254,31 @@ class MyGotenbergPdf
                 ? $context['composante']->getHeaderPlaquette()
                 : null;
             $imagePath = $this->resolveImagePath($headerFile, 'header.jpg');
+            $imageContent = $this->branding->encodeFileBase64($imagePath);
         } else {
-            $imagePath = $this->basePath . '/images/logo_urca.png';
+            $imageContent = $this->branding->getUniversityLogoBase64();
         }
 
-        $imageContent = (is_file($imagePath) && is_readable($imagePath))
-            ? base64_encode(file_get_contents($imagePath))
-            : '';
-
         return [
-            'baseUrl'        => $this->basePath,
-            'titre'          => $titre,
-            'image'          => $imageContent,
+            'baseUrl' => $this->basePath,
+            'titre' => $titre,
+            'kicker' => $this->resolveHeaderKicker($context, $isOfficial),
+            'image' => $imageContent,
+            'logoUrcaUri' => $this->branding->getUniversityLogoDataUri(),
+            'logoOreofUri' => (!$this->options['withTemplate'] && !$isOfficial) ? $this->branding->getOreofLogoLightDataUri() : '',
             'logoComposante' => $logoComposanteContent,
-            'withTemplate'   => $this->options['withTemplate'],
+            'logoComposanteUri' => $logoComposanteUri,
+            'withTemplate' => $this->options['withTemplate'],
+            'official' => $isOfficial,
+            'institutionName' => $this->branding->getInstitutionName(),
+            'institutionShort' => $this->branding->getInstitutionShort(),
+            'branding' => $this->branding->getPalette(),
         ];
     }
 
     private function getFooter(array $context = []): array
     {
+        $isOfficial = (bool)($this->options['official'] || ($context['official'] ?? false));
         $imageContent = '';
 
         if ($this->options['withTemplate']) {
@@ -233,15 +286,21 @@ class MyGotenbergPdf
                 ? $context['composante']->getFooterPlaquette()
                 : null;
             $imagePath = $this->resolveImagePath($footerFile, 'vague_urca.jpg');
-
-            if (is_file($imagePath) && is_readable($imagePath)) {
-                $imageContent = base64_encode(file_get_contents($imagePath));
-            }
+            $imageContent = $this->branding->encodeFileBase64($imagePath);
         }
+
+        $isFinal = $this->options['final'] ?? ($context['final'] ?? false);
 
         return array_merge($this->options, [
             'image' => $imageContent,
-            'final' => $context['final'] ?? false,
+            'final' => (bool)$isFinal,
+            'official' => $isOfficial,
+            'oreofIconUri' => (!$this->options['withTemplate'] && !$isOfficial) ? $this->branding->getOreofIconDataUri() : '',
+            'institutionName' => $this->branding->getInstitutionName(),
+            'institutionShort' => $this->branding->getInstitutionShort(),
+            'appName' => ExportBranding::APP_NAME,
+            'branding' => $this->branding->getPalette(),
+            'dateGeneration' => $context['dateGeneration'] ?? $context['date_generation'] ?? null,
         ]);
     }
 }
