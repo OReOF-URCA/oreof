@@ -85,6 +85,7 @@ menu.conseils.description.synthese_modifs: 'Consulter la synthèse des modificat
 menu.detail_elts_mutualises: 'Détail des éléments mutualisés'
 menu.detail_fiches: 'Détail des fiches EC/matière'
 menu.detail_fiches_hd: 'Détail fiches EC/matières "hors diplômes"'
+menu.offre_etablissement_index: "Formations de l'établissement"
 menu.detail_mentions: 'Détail des formations'
 menu.detail_parcours: 'Détail des parcours'
 menu.droits.affectation_profils: 'Affectation des profils'
