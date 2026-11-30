@@ -29,7 +29,8 @@ final class ParcoursTabController extends AbstractController
         EntityManagerInterface     $em,
     ): Response
     {
-        if (!$this->isGranted('EDIT', $parcours) || !Access::isTabEditable($parcours, $tabKey)) {
+        $canEditGenerique = $this->isGranted('ROLE_SAISIE_FORM_GENERIQUE_DIRECTION') && $parcours->getFormation()?->isClassique() === false;
+        if ((!$canEditGenerique && !$this->isGranted('EDIT', $parcours)) || !Access::isTabEditable($parcours, $tabKey)) {
             return new Response('Forbidden', 403);
         }
 
