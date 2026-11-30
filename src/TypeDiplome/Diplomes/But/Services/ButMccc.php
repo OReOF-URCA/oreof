@@ -117,6 +117,20 @@ class ButMccc extends AbstractButMccc
             $modele->setCellValue(self::CEL_PARCOURS, $parcours->getDisplay());
         }
 
+        foreach ([
+                     self::CEL_DOMAINE,
+                     self::CEL_COMPOSANTE,
+                     self::CEL_SITE_FORMATION,
+                     self::CEL_INTITULE_FORMATION,
+                     self::CEL_INTITULE_PARCOURS,
+                     self::CEL_ANNEE_UNIVERSITAIRE,
+                     self::CEL_SEMESTRE_ETUDE,
+                     self::CEL_PARCOURS,
+                     self::CEL_PARCOURS_ECTS,
+                 ] as $cellWrap) {
+            $modele->getCell($cellWrap)->getStyle()->getAlignment()->setWrapText(true);
+        }
+
         // dates
         $modele->setCellValue(self::CEL_DATE_CONSEIL, $dateConseil?->format('d/m/Y'));
         $modele->setCellValue(self::CEL_DATE_CFVU, $dateCfvu?->format('d/m/Y'));
@@ -201,7 +215,7 @@ class ButMccc extends AbstractButMccc
                     $tabColUes[$ue->getId()] = $colUe;
                     $this->excelWriter->writeCellXY($colUe, 18, 'BC' . $ue->getOrdre(), ['style' => 'HORIZONTAL_CENTER']);
                     $this->excelWriter->writeCellXY($colUe, 26, $ue->getEcts(), ['style' => 'HORIZONTAL_CENTER']);
-                    $this->excelWriter->writeCellXY($colUe, 19, $ue->getLibelle(), ['style' => 'HORIZONTAL_CENTER']);
+                    $this->excelWriter->writeCellXY($colUe, 19, $ue->getLibelle(), ['style' => 'HORIZONTAL_CENTER', 'valign' => 'VERTICAL_CENTER', 'wrap' => true]);
                     $this->excelWriter->mergeCellsCaR($colUe, 19, $colUe, 22);
                     $colUe++;
                     $this->excelWriter->insertNewColumnBefore($colUe);
@@ -221,9 +235,9 @@ class ButMccc extends AbstractButMccc
                 foreach ($tabFichesRessources as $ec) {
                     $fiche = $ec->getFicheMatiere();
                     $this->excelWriter->insertNewRowBefore($ligne);
-                    $this->excelWriter->writeCellXY(self::COL_CODE_ELEMENT, $ligne, '', ['style' => 'HORIZONTAL_CENTER']);
-                    $this->excelWriter->writeCellXY(self::COL_CODE_EC, $ligne, $fiche->getSigle(), ['style' => 'HORIZONTAL_CENTER']);
-                    $this->excelWriter->writeCellXY(self::COL_INTITULE, $ligne, $fiche->getLibelle(), ['style' => 'HORIZONTAL_CENTER']);
+                    $this->excelWriter->writeCellXY(self::COL_CODE_ELEMENT, $ligne, '', ['style' => 'HORIZONTAL_CENTER', 'wrap' => true]);
+                    $this->excelWriter->writeCellXY(self::COL_CODE_EC, $ligne, $fiche->getSigle(), ['style' => 'HORIZONTAL_CENTER', 'wrap' => true]);
+                    $this->excelWriter->writeCellXY(self::COL_INTITULE, $ligne, $fiche->getLibelle(), ['style' => 'HORIZONTAL_CENTER', 'wrap' => true]);
                     $this->excelWriter->writeCellXY(self::COL_VOL_ETUDIANT, $ligne, $fiche->getVolumeEtudiant(), ['style' => 'HORIZONTAL_CENTER']);
                     $this->excelWriter->writeCellXY(self::COL_CM, $ligne, $fiche->getVolumeCmPresentiel() === 0.0 ? '' : $fiche->getVolumeCmPresentiel(), ['style' => 'HORIZONTAL_CENTER']);
                     $this->excelWriter->writeCellXY(self::COL_TD, $ligne, $fiche->getVolumeTdPresentiel() === 0.0 ? '' : $fiche->getVolumeTdPresentiel(), ['style' => 'HORIZONTAL_CENTER']);
@@ -246,9 +260,9 @@ class ButMccc extends AbstractButMccc
                 foreach ($tabFichesSaes as $ec) {
                     $fiche = $ec->getFicheMatiere();
                     $this->excelWriter->insertNewRowBefore($ligne);
-                    $this->excelWriter->writeCellXY(self::COL_CODE_ELEMENT, $ligne, '', ['style' => 'HORIZONTAL_CENTER']);
-                    $this->excelWriter->writeCellXY(self::COL_CODE_EC, $ligne, $fiche->getSigle(), ['style' => 'HORIZONTAL_CENTER']);
-                    $this->excelWriter->writeCellXY(self::COL_INTITULE, $ligne, $fiche->getLibelle(), ['style' => 'HORIZONTAL_CENTER']);
+                    $this->excelWriter->writeCellXY(self::COL_CODE_ELEMENT, $ligne, '', ['style' => 'HORIZONTAL_CENTER', 'wrap' => true]);
+                    $this->excelWriter->writeCellXY(self::COL_CODE_EC, $ligne, $fiche->getSigle(), ['style' => 'HORIZONTAL_CENTER', 'wrap' => true]);
+                    $this->excelWriter->writeCellXY(self::COL_INTITULE, $ligne, $fiche->getLibelle(), ['style' => 'HORIZONTAL_CENTER', 'wrap' => true]);
                     $this->excelWriter->writeCellXY(self::COL_VOL_ETUDIANT, $ligne, $fiche->getVolumeEtudiant(), ['style' => 'HORIZONTAL_CENTER']);
                     $this->excelWriter->writeCellXY(self::COL_CM, $ligne, $fiche->getVolumeCmPresentiel() === 0.0 ? '' : $fiche->getVolumeCmPresentiel(), ['style' => 'HORIZONTAL_CENTER']);
                     $this->excelWriter->writeCellXY(self::COL_TD, $ligne, $fiche->getVolumeTdPresentiel() === 0.0 ? '' : $fiche->getVolumeTdPresentiel(), ['style' => 'HORIZONTAL_CENTER']);
@@ -279,6 +293,14 @@ class ButMccc extends AbstractButMccc
 
             //suppression de la ligne modèle 18
             $this->excelWriter->removeRow(23);
+            foreach ([1, 2, 3, 4, 5, 6, 7] as $headerRow) {
+                $this->excelWriter->adaptRowHeightToContent($headerRow, 17.0);
+            }
+            $this->excelWriter->adaptVerticallyMergedCellsHeight(19, 22, 22.5);
+            if ($ligne > 24) {
+                $this->excelWriter->adaptRowsHeightRange(23, $ligne - 2, 28.25);
+            }
+            $this->excelWriter->adaptRowsHeightRange($ligne + 1, $ligne + 4, 17.25);
         }
 
         //supprimer la feuille de modèle
@@ -379,13 +401,13 @@ class ButMccc extends AbstractButMccc
                     Coordinate::columnIndexFromString($tabColonnes[$mccc->getLibelle()]['pourcentage']),
                     $ligne,
                     $mccc->getPourcentage() === 0.0 ? '' : $mccc->getPourcentage() . '%',
-                    ['style' => 'HORIZONTAL_CENTER']
+                    ['style' => 'HORIZONTAL_CENTER', 'wrap' => true]
                 );
                 $this->excelWriter->writeCellXY(
                     Coordinate::columnIndexFromString($tabColonnes[$mccc->getLibelle()]['nombre']),
                     $ligne,
                     $mccc->getNbEpreuves() === 0 ? '' : $mccc->getNbEpreuves(),
-                    ['style' => 'HORIZONTAL_CENTER']
+                    ['style' => 'HORIZONTAL_CENTER', 'wrap' => true]
                 );
             }
         }
@@ -400,7 +422,7 @@ class ButMccc extends AbstractButMccc
                         $tabColUes[$ueId],
                         $ligne,
                         $ects === 0.0 ? '' : $ects,
-                        ['style' => 'HORIZONTAL_CENTER']
+                        ['style' => 'HORIZONTAL_CENTER', 'wrap' => true]
                     );
                 }
             }

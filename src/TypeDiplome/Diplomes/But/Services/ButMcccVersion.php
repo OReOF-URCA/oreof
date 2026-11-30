@@ -128,7 +128,7 @@ class ButMcccVersion extends AbstractButMccc
             substr(self::CEL_INTITULE_FORMATION, 0, 1),
             (int) substr(self::CEL_INTITULE_FORMATION, 1),
             $diffDescriptifs['libelleMention'],
-            ['withNewLine' => true]
+            ['withNewLine' => true, 'wrap' => true]
         );
 
         if ($formation->isHasParcours() === false) {
@@ -140,11 +140,25 @@ class ButMcccVersion extends AbstractButMccc
                 substr(self::CEL_INTITULE_PARCOURS, 0, 1),
                 (int) substr(self::CEL_INTITULE_PARCOURS, 1),
                 $diffDescriptifs['libelleParcours'],
-                ['withNewLine' => true]
+                ['withNewLine' => true, 'wrap' => true]
             );
 
             $modele->setCellValue(self::CEL_PARCOURS_ECTS, $parcours->getDisplay());
             $modele->setCellValue(self::CEL_PARCOURS, $parcours->getDisplay());
+        }
+
+        foreach ([
+                     self::CEL_DOMAINE,
+                     self::CEL_COMPOSANTE,
+                     self::CEL_SITE_FORMATION,
+                     self::CEL_INTITULE_FORMATION,
+                     self::CEL_INTITULE_PARCOURS,
+                     self::CEL_ANNEE_UNIVERSITAIRE,
+                     self::CEL_SEMESTRE_ETUDE,
+                     self::CEL_PARCOURS,
+                     self::CEL_PARCOURS_ECTS,
+                 ] as $cellWrap) {
+            $modele->getCell($cellWrap)->getStyle()->getAlignment()->setWrapText(true);
         }
 
         // dates
@@ -272,7 +286,7 @@ class ButMcccVersion extends AbstractButMccc
 
                     $tabColUes[$ue->getOrdre()] = $colUe;
                     $this->excelWriter->writeCellXY($colUe, 18, 'BC' . $ue->getOrdre(), ['style' => 'HORIZONTAL_CENTER']);
-                    $this->excelWriter->writeCellXY($colUe, 19, $ue->getLibelle(), ['style' => 'HORIZONTAL_CENTER']);
+                    $this->excelWriter->writeCellXY($colUe, 19, $ue->getLibelle(), ['style' => 'HORIZONTAL_CENTER', 'valign' => 'VERTICAL_CENTER', 'wrap' => true]);
                     $this->excelWriter->mergeCellsCaR($colUe, 19, $colUe, 22);
                     $colUe++;
                     $this->excelWriter->insertNewColumnBefore($colUe);
@@ -291,13 +305,13 @@ class ButMcccVersion extends AbstractButMccc
                 foreach ($tabFichesRessources as $ec) {
                     $fiche = $ec['ec']->getFicheMatiere();
                     $this->excelWriter->insertNewRowBefore($ligne);
-                    $this->excelWriter->writeCellXY(self::COL_CODE_ELEMENT, $ligne, '', ['style' => 'HORIZONTAL_CENTER']);
-                    $this->excelWriter->writeCellXY(self::COL_CODE_EC, $ligne, $fiche->getSigle(), ['style' => 'HORIZONTAL_CENTER']);
-                    $this->excelWriter->writeCellXYDiff(self::COL_INTITULE, $ligne, $ec['diff']['libelle'], ['style' => 'HORIZONTAL_CENTER']);
-                    $this->excelWriter->writeCellXYDiff(self::COL_VOL_ETUDIANT, $ligne, $ec['diff']['heuresEctsEc']['sommeEcTotalPres'], ['style' => 'HORIZONTAL_CENTER']);
-                    $this->excelWriter->writeCellXYDiff(self::COL_CM, $ligne, $ec['diff']['heuresEctsEc']['cmPres'], ['style' => 'HORIZONTAL_CENTER']);
-                    $this->excelWriter->writeCellXYDiff(self::COL_TD, $ligne, $ec['diff']['heuresEctsEc']['tdPres'], ['style' => 'HORIZONTAL_CENTER']);
-                    $this->excelWriter->writeCellXYDiff(self::COL_TP, $ligne, $ec['diff']['heuresEctsEc']['tpPres'], ['style' => 'HORIZONTAL_CENTER']);
+                    $this->excelWriter->writeCellXY(self::COL_CODE_ELEMENT, $ligne, '', ['style' => 'HORIZONTAL_CENTER', 'wrap' => true]);
+                    $this->excelWriter->writeCellXY(self::COL_CODE_EC, $ligne, $fiche->getSigle(), ['style' => 'HORIZONTAL_CENTER', 'wrap' => true]);
+                    $this->excelWriter->writeCellXYDiff(self::COL_INTITULE, $ligne, $ec['diff']['libelle'], ['style' => 'HORIZONTAL_CENTER', 'wrap' => true]);
+                    $this->excelWriter->writeCellXYDiff(self::COL_VOL_ETUDIANT, $ligne, $ec['diff']['heuresEctsEc']['sommeEcTotalPres'], ['style' => 'HORIZONTAL_CENTER', 'wrap' => true]);
+                    $this->excelWriter->writeCellXYDiff(self::COL_CM, $ligne, $ec['diff']['heuresEctsEc']['cmPres'], ['style' => 'HORIZONTAL_CENTER', 'wrap' => true]);
+                    $this->excelWriter->writeCellXYDiff(self::COL_TD, $ligne, $ec['diff']['heuresEctsEc']['tdPres'], ['style' => 'HORIZONTAL_CENTER', 'wrap' => true]);
+                    $this->excelWriter->writeCellXYDiff(self::COL_TP, $ligne, $ec['diff']['heuresEctsEc']['tpPres'], ['style' => 'HORIZONTAL_CENTER', 'wrap' => true]);
 
                     //MCCC
                     $this->writeMccc($ec, $tabColonnes, $ligne);
@@ -324,14 +338,14 @@ class ButMcccVersion extends AbstractButMccc
                 foreach ($tabFichesSaes as $ec) {
                     $fiche = $ec['ec']->getFicheMatiere();
                     $this->excelWriter->insertNewRowBefore($ligne);
-                    $this->excelWriter->writeCellXY(self::COL_CODE_ELEMENT, $ligne, '', ['style' => 'HORIZONTAL_CENTER']);
-                    $this->excelWriter->writeCellXY(self::COL_CODE_EC, $ligne, $fiche->getSigle(), ['style' => 'HORIZONTAL_CENTER']);
-                    $this->excelWriter->writeCellXYDiff(self::COL_INTITULE, $ligne, $ec['diff']['libelle'], ['style' => 'HORIZONTAL_CENTER']);
-                    $this->excelWriter->writeCellXYDiff(self::COL_VOL_ETUDIANT, $ligne, $ec['diff']['heuresEctsEc']['sommeEcTotalPres'], ['style' => 'HORIZONTAL_CENTER']);
-                    $this->excelWriter->writeCellXYDiff(self::COL_CM, $ligne, $ec['diff']['heuresEctsEc']['cmPres'], ['style' => 'HORIZONTAL_CENTER']);
-                    $this->excelWriter->writeCellXYDiff(self::COL_TD, $ligne, $ec['diff']['heuresEctsEc']['tdPres'], ['style' => 'HORIZONTAL_CENTER']);
-                    $this->excelWriter->writeCellXYDiff(self::COL_TP, $ligne, $ec['diff']['heuresEctsEc']['tpPres'], ['style' => 'HORIZONTAL_CENTER']);
-                    $this->excelWriter->writeCellXYDiff(self::COL_HEURE_AUTONOMIE, $ligne, $ec['diff']['heuresEctsEc']['tePres']);
+                    $this->excelWriter->writeCellXY(self::COL_CODE_ELEMENT, $ligne, '', ['style' => 'HORIZONTAL_CENTER', 'wrap' => true]);
+                    $this->excelWriter->writeCellXY(self::COL_CODE_EC, $ligne, $fiche->getSigle(), ['style' => 'HORIZONTAL_CENTER', 'wrap' => true]);
+                    $this->excelWriter->writeCellXYDiff(self::COL_INTITULE, $ligne, $ec['diff']['libelle'], ['style' => 'HORIZONTAL_CENTER', 'wrap' => true]);
+                    $this->excelWriter->writeCellXYDiff(self::COL_VOL_ETUDIANT, $ligne, $ec['diff']['heuresEctsEc']['sommeEcTotalPres'], ['style' => 'HORIZONTAL_CENTER', 'wrap' => true]);
+                    $this->excelWriter->writeCellXYDiff(self::COL_CM, $ligne, $ec['diff']['heuresEctsEc']['cmPres'], ['style' => 'HORIZONTAL_CENTER', 'wrap' => true]);
+                    $this->excelWriter->writeCellXYDiff(self::COL_TD, $ligne, $ec['diff']['heuresEctsEc']['tdPres'], ['style' => 'HORIZONTAL_CENTER', 'wrap' => true]);
+                    $this->excelWriter->writeCellXYDiff(self::COL_TP, $ligne, $ec['diff']['heuresEctsEc']['tpPres'], ['style' => 'HORIZONTAL_CENTER', 'wrap' => true]);
+                    $this->excelWriter->writeCellXYDiff(self::COL_HEURE_AUTONOMIE, $ligne, $ec['diff']['heuresEctsEc']['tePres'], ['wrap' => true]);
 
                     //MCCC
                     $this->writeMccc($ec, $tabColonnes, $ligne);
@@ -360,35 +374,43 @@ class ButMcccVersion extends AbstractButMccc
                     $sommeEctsAvant = $totalCoeffAvant[$keyUe]['Ressource'] + $totalCoeffAvant[$keyUe]['Sae'];
                     $sommeEctsApres = $totalCoeffApres[$keyUe]['Ressource'] + $totalCoeffApres[$keyUe]['Sae'];
 
-                    $this->excelWriter->writeCellXYDiff($colUe, $ligne + 2, $diffUe['heuresEctsUe']['sommeUeEcts'], ['style' => 'HORIZONTAL_CENTER']);
+                    $this->excelWriter->writeCellXYDiff($colUe, $ligne + 2, $diffUe['heuresEctsUe']['sommeUeEcts'], ['style' => 'HORIZONTAL_CENTER', 'wrap' => true]);
                     //somme des coeffs
-                    $this->excelWriter->writeCellXYDiff($colUe, $ligne + 3, new DiffObject($sommeEctsAvant, $sommeEctsApres), ['style' => 'HORIZONTAL_CENTER']);
-                    $this->excelWriter->writeCellXYDiff($colUe, $ligne + 4, new DiffObject($totalCoeffAvant[$keyUe]['Sae'], $totalCoeffApres[$keyUe]['Sae']), ['style' => 'HORIZONTAL_CENTER']);
+                    $this->excelWriter->writeCellXYDiff($colUe, $ligne + 3, new DiffObject($sommeEctsAvant, $sommeEctsApres), ['style' => 'HORIZONTAL_CENTER', 'wrap' => true]);
+                    $this->excelWriter->writeCellXYDiff($colUe, $ligne + 4, new DiffObject($totalCoeffAvant[$keyUe]['Sae'], $totalCoeffApres[$keyUe]['Sae']), ['style' => 'HORIZONTAL_CENTER', 'wrap' => true]);
 
                     $pourcentageSaeAvant = $sommeEctsAvant > 0 ? round($totalCoeffAvant[$keyUe]['Sae'] / $sommeEctsAvant * 100, 2) : 0;
                     $pourcentageSaeApres = $sommeEctsApres > 0 ? round($totalCoeffApres[$keyUe]['Sae'] / $sommeEctsApres * 100, 2) : 0;
 
-                    $this->excelWriter->writeCellXYDiff($colUe, $ligne + 5, new DiffObject($pourcentageSaeAvant, $pourcentageSaeApres), ['style' => 'numerique']);
+                    $this->excelWriter->writeCellXYDiff($colUe, $ligne + 5, new DiffObject($pourcentageSaeAvant, $pourcentageSaeApres), ['style' => 'numerique', 'wrap' => true]);
                 }
                 // affichage des "totaux"
-                $this->excelWriter->writeCellXYDiff(self::COL_CM, $ligne + 2, new DiffObject($totalHeuresAvant['CM'], $totalHeuresApres['CM']), ['style' => 'HORIZONTAL_CENTER']);
+                $this->excelWriter->writeCellXYDiff(self::COL_CM, $ligne + 2, new DiffObject($totalHeuresAvant['CM'], $totalHeuresApres['CM']), ['style' => 'HORIZONTAL_CENTER', 'wrap' => true]);
                 $this->excelWriter->writeCellXYDiff(
                     self::COL_TD,
                     $ligne + 2,
                     new DiffObject($totalHeuresAvant['TD'], $totalHeuresApres['TD']),
-                    ['style' => 'HORIZONTAL_CENTER']
+                    ['style' => 'HORIZONTAL_CENTER', 'wrap' => true]
                 );
-                $this->excelWriter->writeCellXYDiff(self::COL_TP, $ligne + 2, new DiffObject($totalHeuresAvant['TP'], $totalHeuresApres['TP']), ['style' => 'HORIZONTAL_CENTER']);
-                $this->excelWriter->writeCellXYDiff(self::COL_HEURE_AUTONOMIE, $ligne + 2, new DiffObject($totalHeuresAvant['TE'], $totalHeuresApres['TE']), ['style' => 'HORIZONTAL_CENTER']);
+                $this->excelWriter->writeCellXYDiff(self::COL_TP, $ligne + 2, new DiffObject($totalHeuresAvant['TP'], $totalHeuresApres['TP']), ['style' => 'HORIZONTAL_CENTER', 'wrap' => true]);
+                $this->excelWriter->writeCellXYDiff(self::COL_HEURE_AUTONOMIE, $ligne + 2, new DiffObject($totalHeuresAvant['TE'], $totalHeuresApres['TE']), ['style' => 'HORIZONTAL_CENTER', 'wrap' => true]);
 
                 $sommeAvant = $totalHeuresAvant['CM'] + $totalHeuresAvant['TD'] + $totalHeuresAvant['TP'];
                 $sommeApres = $totalHeuresApres['CM'] + $totalHeuresApres['TD'] + $totalHeuresApres['TP'];
 
-                $this->excelWriter->writeCellXYDiff(self::COL_CM, $ligne + 3, new DiffObject($sommeAvant, $sommeApres), ['style' => 'HORIZONTAL_CENTER']);
+                $this->excelWriter->writeCellXYDiff(self::COL_CM, $ligne + 3, new DiffObject($sommeAvant, $sommeApres), ['style' => 'HORIZONTAL_CENTER', 'wrap' => true]);
             }
 
             //suppression de la ligne modèle 18
             $this->excelWriter->removeRow(23);
+            foreach ([1, 2, 3, 4, 5, 6, 7] as $headerRow) {
+                $this->excelWriter->adaptRowHeightToContent($headerRow, 17.0);
+            }
+            $this->excelWriter->adaptVerticallyMergedCellsHeight(19, 22, 22.5);
+            if ($ligne > 24) {
+                $this->excelWriter->adaptRowsHeightRange(23, $ligne - 2, 28.25);
+            }
+            $this->excelWriter->adaptRowsHeightRange($ligne + 1, $ligne + 4, 17.25);
         }
 
         //supprimer la feuille de modèle
@@ -492,13 +514,13 @@ class ButMcccVersion extends AbstractButMccc
                     Coordinate::columnIndexFromString($tabColonnes[$mccc->getLibelle()]['pourcentage']),
                     $ligne,
                     $diffMccc[$mccc->getCleUnique()]['pourcentage'] ?? null,
-                    ['style' => 'HORIZONTAL_CENTER']
+                    ['style' => 'HORIZONTAL_CENTER', 'wrap' => true]
                 );
                 $this->excelWriter->writeCellXYDiff(
                     Coordinate::columnIndexFromString($tabColonnes[$mccc->getLibelle()]['nombre']),
                     $ligne,
                     $diffMccc[$mccc->getCleUnique()]['nbEpreuves'] ?? null,
-                    ['style' => 'HORIZONTAL_CENTER']
+                    ['style' => 'HORIZONTAL_CENTER', 'wrap' => true]
                 );
             }
         }
@@ -513,7 +535,7 @@ class ButMcccVersion extends AbstractButMccc
                         $tabColUes[$ueId],
                         $ligne,
                         $ects,
-                        ['style' => 'HORIZONTAL_CENTER']
+                        ['style' => 'HORIZONTAL_CENTER', 'wrap' => true]
                     );
                 }
             }
