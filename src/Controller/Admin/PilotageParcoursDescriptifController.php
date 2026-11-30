@@ -12,6 +12,7 @@ use App\Form\Admin\PilotageParcoursDescriptifType;
 use App\Navigation\Breadcrumb\Attribute\Breadcrumb;
 use App\Repository\ParcoursRepository;
 use App\Service\Parcours\ParcoursDescriptifAutomatiqueGenerator;
+use App\Service\Parcours\PilotageParcoursExcelExporter;
 use App\Utils\TurboStreamResponseFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -27,6 +28,7 @@ class PilotageParcoursDescriptifController extends BaseController
         private readonly ParcoursRepository                     $parcoursRepository,
         private readonly TurboStreamResponseFactory             $turboStream,
         private readonly ParcoursDescriptifAutomatiqueGenerator $descriptifGenerator,
+        private readonly PilotageParcoursExcelExporter $excelExporter,
         private readonly EntityManagerInterface                 $entityManager,
     )
     {
@@ -49,6 +51,70 @@ class PilotageParcoursDescriptifController extends BaseController
             'selectedCampagne' => $selectedCampagne,
             'stats' => $stats,
         ]);
+    }
+
+    #[Route('/export', name: 'export', methods: ['GET'])]
+    public function export(): Response
+    {
+        $campagne = $this->dataUserSession->getCampagneCollecte();
+        if ($campagne === null) {
+            $this->addFlash('warning', 'Aucune campagne de collecte sélectionnée.');
+
+            return $this->redirectToRoute('app_admin_pilotage_descriptifs_index');
+        }
+
+        $parcoursList = $this->parcoursRepository->findForDescriptifsByCampagne($campagne);
+
+        return $this->excelExporter->exportDescriptifs($parcoursList, $campagne);
+    }
+
+    #[Route('/recalculer-auto', name: 'recalculer_auto', methods: ['POST'])]
+    public function recalculerAuto(Request $request): Response
+    {
+        if (!$this->isCsrfTokenValid('pilotage_descriptifs_recalculer_auto', (string)$request->request->get('_token', ''))) {
+            $this->addFlash('danger', 'Jeton de sécurité invalide.');
+
+            return $this->redirectToRoute('app_admin_pilotage_descriptifs_index');
+        }
+
+        $campagne = $this->dataUserSession->getCampagneCollecte();
+        if ($campagne === null) {
+            $this->addFlash('warning', 'Aucune campagne de collecte sélectionnée.');
+
+            return $this->redirectToRoute('app_admin_pilotage_descriptifs_index');
+        }
+
+        $parcoursList = $this->parcoursRepository->findForDescriptifsByCampagne($campagne);
+        $total = 0;
+        $updated = 0;
+        $withAuto = 0;
+
+        foreach ($parcoursList as $parcours) {
+            $before = $parcours->getDescriptifHautPageAutomatique();
+            $after = $this->descriptifGenerator->generateForParcours($parcours, $campagne);
+            $total++;
+
+            if ($before !== $after) {
+                $updated++;
+            }
+            if ($after !== null && trim($after) !== '') {
+                $withAuto++;
+            }
+        }
+
+        $this->entityManager->flush();
+
+        $this->addFlash(
+            'success',
+            sprintf(
+                'Calcul des descriptifs automatiques relancé sur %d parcours (%d modifié(s), %d avec texte automatique).',
+                $total,
+                $updated,
+                $withAuto
+            )
+        );
+
+        return $this->redirectToRoute('app_admin_pilotage_descriptifs_index');
     }
 
     #[Route('/{id}/edit', name: 'edit', methods: ['GET', 'POST'])]

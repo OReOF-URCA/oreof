@@ -21,6 +21,8 @@ class ParcoursRepositoryDescriptifsTest extends TestCase
 
         $this->assertSame([
             'total' => 0,
+            'count_with_text' => 0,
+            'count_without_text' => 0,
             'count_auto' => 0,
             'count_manuel' => 0,
             'count_both' => 0,

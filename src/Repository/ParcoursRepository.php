@@ -443,13 +443,15 @@ class ParcoursRepository extends ServiceEntityRepository
     }
 
     /**
-     * @return array{total: int, count_auto: int, count_manuel: int, count_both: int}
+     * @return array{total: int, count_with_text: int, count_without_text: int, count_auto: int, count_manuel: int, count_both: int}
      */
     public function getStatsDescriptifsByCampagne(?CampagneCollecte $campagne): array
     {
         if ($campagne === null) {
             return [
                 'total' => 0,
+                'count_with_text' => 0,
+                'count_without_text' => 0,
                 'count_auto' => 0,
                 'count_manuel' => 0,
                 'count_both' => 0,
@@ -459,24 +461,49 @@ class ParcoursRepository extends ServiceEntityRepository
         $qb = $this->createQueryBuilder('p')
             ->select(
                 'COUNT(DISTINCT p.id) AS total',
+                "COUNT(DISTINCT CASE WHEN (p.descriptifHautPageAutomatique IS NOT NULL AND TRIM(p.descriptifHautPageAutomatique) != '') OR (p.descriptifHautPage IS NOT NULL AND TRIM(p.descriptifHautPage) != '') THEN p.id ELSE NULL END) AS count_with_text",
                 "COUNT(DISTINCT CASE WHEN p.descriptifHautPageAutomatique IS NOT NULL AND TRIM(p.descriptifHautPageAutomatique) != '' THEN p.id ELSE NULL END) AS count_auto",
                 "COUNT(DISTINCT CASE WHEN p.descriptifHautPage IS NOT NULL AND TRIM(p.descriptifHautPage) != '' THEN p.id ELSE NULL END) AS count_manuel",
                 "COUNT(DISTINCT CASE WHEN (p.descriptifHautPageAutomatique IS NOT NULL AND TRIM(p.descriptifHautPageAutomatique) != '') AND (p.descriptifHautPage IS NOT NULL AND TRIM(p.descriptifHautPage) != '') THEN p.id ELSE NULL END) AS count_both"
             )
             ->leftJoin('p.dpeParcours', 'dp')
             ->leftJoin('p.formation', 'f')
-            ->andWhere('dp.campagneCollecte = :campagne OR f.dpe = :campagne')
-            ->andWhere("(p.descriptifHautPageAutomatique IS NOT NULL AND TRIM(p.descriptifHautPageAutomatique) != '') OR (p.descriptifHautPage IS NOT NULL AND TRIM(p.descriptifHautPage) != '')")
+            ->andWhere('(dp.campagneCollecte = :campagne OR f.dpe = :campagne)')
             ->setParameter('campagne', $campagne);
 
         $result = $qb->getQuery()->getOneOrNullResult();
+        $total = (int)($result['total'] ?? 0);
+        $withText = (int)($result['count_with_text'] ?? 0);
 
         return [
-            'total' => (int)($result['total'] ?? 0),
+            'total' => $total,
+            'count_with_text' => $withText,
+            'count_without_text' => max(0, $total - $withText),
             'count_auto' => (int)($result['count_auto'] ?? 0),
             'count_manuel' => (int)($result['count_manuel'] ?? 0),
             'count_both' => (int)($result['count_both'] ?? 0),
         ];
+    }
+
+    /**
+     * @return list<Parcours>
+     */
+    public function findForDescriptifsByCampagne(CampagneCollecte $campagne): array
+    {
+        return $this->createQueryBuilder('p')
+            ->distinct()
+            ->addSelect('f', 'cp', 'td', 'm', 'loc', 'v')
+            ->leftJoin('p.dpeParcours', 'dp')
+            ->leftJoin('p.formation', 'f')
+            ->leftJoin('f.composantePorteuse', 'cp')
+            ->leftJoin('f.typeDiplome', 'td')
+            ->leftJoin('f.mention', 'm')
+            ->leftJoin('p.localisation', 'loc')
+            ->leftJoin('p.ville', 'v')
+            ->andWhere('(dp.campagneCollecte = :campagne OR f.dpe = :campagne)')
+            ->setParameter('campagne', $campagne)
+            ->getQuery()
+            ->getResult();
     }
 
     /**

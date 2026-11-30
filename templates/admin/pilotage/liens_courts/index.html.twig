@@ -7,6 +7,17 @@
     <twig:Button variant="secondary" icon="icon:arrow-left" href="{{ path('app_section_pilotage') }}">
         Pilotage
     </twig:Button>
+    {% if selectedCampagne %}
+        <twig:Button
+                variant="success"
+                size="sm"
+                icon="icon:download"
+                href="{{ path('app_admin_pilotage_liens_courts_export') }}"
+                label="Export Excel"
+                tooltip="Exporte tous les parcours de la campagne avec leur lien court"
+                :attr="{'data-turbo': 'false'}"
+        />
+    {% endif %}
 {% endblock %}
 
 {% block content %}

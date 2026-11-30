@@ -72,14 +72,38 @@ final class PilotageParcoursDescriptifDataTable extends AbstractAppDataTable
                 ChoiceFilter::new('typeDescriptif')
                     ->label('Type de descriptif')
                     ->options([
-                        'Tous avec texte' => 'all',
+                        'Tous les parcours' => 'all',
+                        'Avec texte (au moins un)' => 'with_text',
+                        'Sans texte' => 'without_text',
+                        'Avec descriptif manuel' => 'with_manuel',
+                        'Avec descriptif automatique' => 'with_auto',
                         'Descriptif manuel uniquement' => 'manuel_only',
                         'Descriptif automatique uniquement' => 'auto_only',
                         'Les deux descriptifs renseignés' => 'both',
                     ])
                     ->query(static function (QueryBuilder $qb, mixed $value): void {
                         $rootAlias = $qb->getRootAliases()[0];
-                        if ($value === 'manuel_only') {
+                        if ($value === 'with_text') {
+                            $qb->andWhere(sprintf(
+                                "((%s.descriptifHautPage IS NOT NULL AND TRIM(%s.descriptifHautPage) != '') OR (%s.descriptifHautPageAutomatique IS NOT NULL AND TRIM(%s.descriptifHautPageAutomatique) != ''))",
+                                $rootAlias,
+                                $rootAlias,
+                                $rootAlias,
+                                $rootAlias
+                            ));
+                        } elseif ($value === 'without_text') {
+                            $qb->andWhere(sprintf(
+                                "((%s.descriptifHautPage IS NULL OR TRIM(%s.descriptifHautPage) = '') AND (%s.descriptifHautPageAutomatique IS NULL OR TRIM(%s.descriptifHautPageAutomatique) = ''))",
+                                $rootAlias,
+                                $rootAlias,
+                                $rootAlias,
+                                $rootAlias
+                            ));
+                        } elseif ($value === 'with_manuel') {
+                            $qb->andWhere(sprintf("%s.descriptifHautPage IS NOT NULL AND TRIM(%s.descriptifHautPage) != ''", $rootAlias, $rootAlias));
+                        } elseif ($value === 'with_auto') {
+                            $qb->andWhere(sprintf("%s.descriptifHautPageAutomatique IS NOT NULL AND TRIM(%s.descriptifHautPageAutomatique) != ''", $rootAlias, $rootAlias));
+                        } elseif ($value === 'manuel_only') {
                             $qb->andWhere(sprintf("%s.descriptifHautPage IS NOT NULL AND TRIM(%s.descriptifHautPage) != ''", $rootAlias, $rootAlias))
                                 ->andWhere(sprintf("(%s.descriptifHautPageAutomatique IS NULL OR TRIM(%s.descriptifHautPageAutomatique) = '')", $rootAlias, $rootAlias));
                         } elseif ($value === 'auto_only') {
@@ -160,16 +184,8 @@ final class PilotageParcoursDescriptifDataTable extends AbstractAppDataTable
 
         $qb->leftJoin(sprintf('%s.dpeParcours', $rootAlias), 'filter_dp')
             ->leftJoin(sprintf('%s.formation', $rootAlias), 'filter_form')
-            ->andWhere('filter_dp.campagneCollecte = :filterCampagne OR filter_form.dpe = :filterCampagne')
+            ->andWhere('(filter_dp.campagneCollecte = :filterCampagne OR filter_form.dpe = :filterCampagne)')
             ->setParameter('filterCampagne', $campagne);
-
-        $qb->andWhere(sprintf(
-            "(%s.descriptifHautPageAutomatique IS NOT NULL AND TRIM(%s.descriptifHautPageAutomatique) != '') OR (%s.descriptifHautPage IS NOT NULL AND TRIM(%s.descriptifHautPage) != '')",
-            $rootAlias,
-            $rootAlias,
-            $rootAlias,
-            $rootAlias
-        ));
 
         $qb->distinct();
 
