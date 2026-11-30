@@ -120,6 +120,8 @@ class ParcoursExportV2 {
             'formation_id_old' => $idOldFormation,
             'formation' => $parcours->getFormation()?->getDisplay(),
             'parcours' => $parcours->isParcoursDefaut() ? '' : $parcours->getLibelle(),
+            'lien-court' => $actualParcours->getLienCourt() ?? '',
+            'code-rome' => $actualParcours->getCodesRomeNormalized(),
             'typeDiplome' => $typeDiplome->getLibelle(),
             'composante' => $parcours->getFormation()?->getComposantePorteuse()?->getLibelle(),
             'volumes'=> [
@@ -324,7 +326,8 @@ class ParcoursExportV2 {
         return $data;
     }
 
-    public function getMaquetteJsonMinimum(Parcours $p, TypeDiplome $td) {
+    public function getMaquetteJsonMinimum(Parcours $p, TypeDiplome $td): array
+    {
         $volumesVides = ['presentiel' => 0, 'distanciel' => 0];
 
         $data = [
@@ -340,6 +343,8 @@ class ParcoursExportV2 {
             'formation_id_old' => $p->getFormation()?->getFormationOrigineCopie()?->getId(),
             'formation' => $p->getFormation()?->getDisplay(),
             'parcours' => $p->isParcoursDefaut() ? '' : $p->getLibelle(),
+            'lien-court' => $p->getLienCourt() ?? '',
+            'code-rome' => $p->getCodesRomeNormalized(),
             'typeDiplome' => $td->getLibelle(),
             'composante' => $p->getFormation()?->getComposantePorteuse()?->getLibelle(),
             'volumes' => [
@@ -360,7 +365,7 @@ class ParcoursExportV2 {
         return $data;
     }
 
-    private function getEcFromUe(StructureUe $ue, int $parentDepth = 0, bool $isVersioning = false, TypeDiplome $td): array
+    private function getEcFromUe(StructureUe $ue, int $parentDepth, bool $isVersioning, TypeDiplome $td): array
     {
         $tEcs = [];
         $depth = $parentDepth + 1;
@@ -392,7 +397,7 @@ class ParcoursExportV2 {
         return $tEcs;
     }
 
-    private function getEc(StructureEc $ec, bool $isVersioning = false, TypeDiplome $td): array
+    private function getEc(StructureEc $ec, bool $isVersioning, TypeDiplome $td): array
     {
 
         $ficheMatiere = $ec->elementConstitutif->getFicheMatiere();

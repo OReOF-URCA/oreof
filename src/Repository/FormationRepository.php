@@ -56,7 +56,7 @@ class FormationRepository extends ServiceEntityRepository
     /**
      * @return Formation[]
      */
-    public function findByCampagneWithRelations(CampagneCollecte $campagne, ?Composante $composante = null): array
+    public function findByCampagneWithRelations(CampagneCollecte $campagne, ?Composante $composante = null, bool $classique = true): array
     {
         $qb = $this->createQueryBuilder('f')
             ->leftJoin('f.composantePorteuse', 'cp')
@@ -66,8 +66,9 @@ class FormationRepository extends ServiceEntityRepository
             ->leftJoin('f.composantesInscription', 'ci')
             ->addSelect('cp', 'm', 'td', 'dom', 'ci')
             ->where('f.dpe = :campagne')
-            ->andWhere('COALESCE(f.classique, td.classique) = 1')
+            ->andWhere('COALESCE(f.classique, td.classique) = :classique')
             ->setParameter('campagne', $campagne)
+            ->setParameter('classique', $classique ? 1 : 0)
             ->orderBy('td.libelle', 'ASC')
             ->addOrderBy('m.libelle', 'ASC')
             ->addOrderBy('f.mentionTexte', 'ASC');
@@ -481,6 +482,26 @@ class FormationRepository extends ServiceEntityRepository
             ->getResult();
     }
 
+    /**
+     * @return array<int, Formation>
+     */
+    public function findByResponsableFicheMatiere(UserInterface $user, CampagneCollecte $campagneCollecte): array
+    {
+        return $this->createQueryBuilder('f')
+            ->innerJoin('f.parcours', 'p')
+            ->leftJoin('p.ficheMatieres', 'fm')
+            ->leftJoin('p.ficheMatiereParcours', 'fmp')
+            ->leftJoin('fmp.ficheMatiere', 'fmm')
+            ->leftJoin('f.dpeParcours', 'dp', 'WITH', 'dp.campagneCollecte = :campagneCollecte')
+            ->where('(fm.responsableFicheMatiere = :user AND fm.campagneCollecte = :campagneCollecte) OR (fmm.responsableFicheMatiere = :user AND fmm.campagneCollecte = :campagneCollecte)')
+            ->andWhere('(f.dpe = :campagneCollecte OR dp.id IS NOT NULL)')
+            ->setParameter('user', $user)
+            ->setParameter('campagneCollecte', $campagneCollecte)
+            ->distinct()
+            ->getQuery()
+            ->getResult();
+    }
+
     public function findByComposantePorteuse(mixed $composante, CampagneCollecte $campagneCollecte): array
     {
         return $this->createQueryBuilder('f')
@@ -616,6 +637,38 @@ class FormationRepository extends ServiceEntityRepository
             ->addSelect('dp')
             ->andWhere('(f.dpe = :campagneCollecte OR dp.id IS NOT NULL)')
             ->setParameter('campagneCollecte', $campagneCollecte)
+            ->leftJoin('f.mention', 'm')
+            ->addOrderBy('t.libelle_court', 'ASC')
+            ->addOrderBy(
+                'CASE
+                            WHEN f.mention IS NOT NULL THEN m.libelle
+                            WHEN f.mentionTexte IS NOT NULL THEN f.mentionTexte
+                            ELSE f.mentionTexte
+                            END',
+                'ASC'
+            )->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * @param array<int, Composante> $composantes
+     * @return array<int, Formation>
+     */
+    public function findByCampagneAndComposantes(CampagneCollecte $campagneCollecte, array $composantes): array
+    {
+        if ($composantes === []) {
+            return [];
+        }
+
+        return $this->createQueryBuilder('f')
+            ->leftJoin('f.dpeParcours', 'dp', 'WITH', 'dp.campagneCollecte = :campagneCollecte')
+            ->leftJoin('f.composantesInscription', 'ci')
+            ->leftJoin('f.typeDiplome', 't')
+            ->addSelect('dp')
+            ->andWhere('(f.dpe = :campagneCollecte OR dp.id IS NOT NULL)')
+            ->andWhere('(f.composantePorteuse IN (:composantes) OR ci IN (:composantes))')
+            ->setParameter('campagneCollecte', $campagneCollecte)
+            ->setParameter('composantes', $composantes)
             ->leftJoin('f.mention', 'm')
             ->addOrderBy('t.libelle_court', 'ASC')
             ->addOrderBy(

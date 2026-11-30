@@ -10,6 +10,14 @@ app_actualite_index.description: 'Gérer les actualités ORéOF.'
 app_actualite_index.title: 'Gestion des actualités'
 app_admin_pilotage_campagne_index.description: "Tableau de bord stratégique : matrice d'avancement par composante, détection des goulets d'étranglement et alertes SLA."
 app_admin_pilotage_campagne_index.title: 'Tour de Contrôle & Pilotage de Campagne'
+app_admin_pilotage_coherence_index.description: 'Détection par règles et IA des contenus fictifs, textes de remplissage et incohérences sur les parcours de la campagne.'
+app_admin_pilotage_coherence_index.title: 'Audit de cohérence des contenus (IA)'
+app_admin_pilotage_descriptifs_index.description: 'Revue et édition des textes de présentation en haut de page (automatiques ou spécifiques) des parcours de la campagne en cours.'
+app_admin_pilotage_descriptifs_index.title: 'Pilotage des descriptifs haut de page'
+app_admin_pilotage_liens_courts_index.description: 'Revue et édition des liens courts (permaliens) des parcours de la campagne vers les plateformes externes.'
+app_admin_pilotage_liens_courts_index.title: 'Pilotage des liens courts des parcours'
+app_admin_pilotage_parcours_descriptifs.description: 'Revue et édition des textes de présentation en haut de page (automatiques ou spécifiques) des parcours de la campagne en cours.'
+app_admin_pilotage_parcours_descriptifs.title: 'Pilotage des descriptifs haut de page'
 app_admin_statistiques_visites_index.description: "Connexions, utilisateurs uniques et pages vues, calculés à partir des journaux de l'application."
 app_admin_statistiques_visites_index.title: 'Statistiques de visites'
 app_admin_workflow_index.description: "Visualisation interactive, matrice des transitions et audit des règles de validation de l'application."
@@ -108,6 +116,10 @@ app_notication_liste.description: 'Paramétrer les notifications par profil et w
 app_notication_liste.title: 'Gérer les notifications'
 app_offre_composante_index.description: "Gestion de l'offre de formation de votre composante. Capacités d''accueil, ouvertures, ..."
 app_offre_composante_index.title: "Gestion de l'offre de formation"
+app_offre_etablissement_composante_index.description: "Gestion de l'offre d'établissement de votre composante (hors accréditation). Modifications au fil de l'eau."
+app_offre_etablissement_composante_index.title: "Offre d'établissement"
+app_offre_etablissement_index.description: "Synthèse de l'offre de formation d'établissement. Processus simplifié au fil de l'eau."
+app_offre_etablissement_index.title: "Offre d'établissement"
 app_offre_index.description: 'Synthèse de l’offre de formation. Ouverture, plateformes, capacités et validations.'
 app_offre_index.title: 'Synthèse de l’offre de formation'
 app_parcours_bcc_but.title: 'BCC pour le parcours %libelle%'
@@ -205,6 +217,13 @@ texte_help.fiche_matiere.volumes_horaires.header: 'Indiquez les volumes horaires
 texte_help.formation.localisation.header: "Informations sur la localisation et l'organisation de la formation"
 texte_help.formation.presentation.header: 'Informations générales de la formation'
 texte_help.formation.structure.header: 'Structure de la formation en terme de parcours'
+texte_help.parcours.admission.header: "Indiquez les modalités d'admission et d'inscription au parcours"
+texte_help.parcours.configuration.header: 'Paramètres de configuration du parcours'
+texte_help.parcours.descriptif.header: "Indiquez l'organisation des études et les modalités pédagogiques du parcours"
+texte_help.parcours.et_apres.header: "Indiquez les poursuites d'études et les débouchés du parcours"
+texte_help.parcours.maquette.header: 'Indiquez la structure de la maquette : semestres, UE et EC du parcours'
+texte_help.parcours.presentation.header: 'Informations générales et objectifs du parcours'
+texte_help.parcours.presentation_formation.header: 'Informations générales de la formation à laquelle le parcours est rattaché'
 titre.fiche_matiere.competences.header: Compétences
 titre.fiche_matiere.identite.header: 'Identité de la fiche matière'
 titre.fiche_matiere.mccc.header: MCCC
@@ -219,6 +238,7 @@ titre.parcours.configuration.header: 'Configuration du parcours'
 titre.parcours.descriptif.header: 'Descriptif et organisation des études'
 titre.parcours.et_apres.header: "Et après ? Poursuites d'études & débouchés"
 titre.parcours.maquette.header: 'Structure de la maquette'
+titre.parcours.maquette_pdf.header: 'Structure de la maquette au format PDF'
 titre.parcours.presentation.header: 'Présentation du parcours'
 titre.parcours.presentation_formation.header: 'Présentation de la formation'
 tpl.admin.duplication.index.description: "Création guidée d'une nouvelle année universitaire et duplication de la maquette de formation (Formations, Parcours, DPE, Compétences, Fiches Matières, UEs et MCCC) avec reconduction tacite et gestion des collisions d'URLs."

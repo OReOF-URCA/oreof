@@ -71,6 +71,10 @@ services:
       App\Email\Vars\VariableProviderInterface:
         tags: [ 'app.variable_provider' ]
 
+    App\TypeDiplome\Diplomes\Licence\Services\CalculBccCroiseLicence:
+      arguments:
+        $structureParcoursLicence: '@App\TypeDiplome\Diplomes\Licence\StructureParcoursLicence'
+
     App\TypeDiplome\TypeDiplomeResolver:
       arguments:
         $handlersByCode: !tagged_locator { tag: 'app.type_diplome_handler', index_by: 'code' }
@@ -164,8 +168,8 @@ services:
             max_size: 10485760
           logos:
             target_dir: '%kernel.project_dir%/public/uploads/logos'
-            allowed_extensions: [ 'png', 'jpg', 'jpeg', 'webp', 'svg' ]
-            allowed_mime_types: [ 'image/png', 'image/jpeg', 'image/webp', 'image/svg+xml' ]
+            allowed_extensions: [ 'png', 'jpg', 'jpeg' ]
+            allowed_mime_types: [ 'image/png', 'image/jpeg' ]
             max_size: 10485760
           plaquettes:
             target_dir: '%kernel.project_dir%/public/uploads/plaquettes'

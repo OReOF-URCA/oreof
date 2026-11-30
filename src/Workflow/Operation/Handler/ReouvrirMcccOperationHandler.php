@@ -22,7 +22,10 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class ReouvrirMcccOperationHandler implements OperationHandlerInterface
 {
-    public function __construct(private EntityManagerInterface $entityManager)
+    public function __construct(
+        private EntityManagerInterface          $entityManager,
+        private \App\Service\VersioningParcours $versioningParcours,
+    )
     {
     }
 
@@ -47,8 +50,9 @@ final readonly class ReouvrirMcccOperationHandler implements OperationHandlerInt
         }
 
         $argumentaire = trim((string) ($context->input['argumentaire'] ?? ''));
-        if ('' === $argumentaire) {
-            throw new \DomainException('Argumentaire obligatoire.');
+        $cleaned = preg_replace('/\s+/', '', $argumentaire);
+        if (mb_strlen($cleaned) < 5) {
+            throw new \DomainException('Le commentaire doit comporter au moins 5 caractères (hors espaces).');
         }
 
         $parcours = $subject->getParcours();
@@ -68,5 +72,8 @@ final readonly class ReouvrirMcccOperationHandler implements OperationHandlerInt
 
         $subject->setEtatReconduction(TypeModificationDpeEnum::MODIFICATION_MCCC_TEXTE);
         $this->entityManager->persist($demande);
+
+        // Sauvegarde de la version de référence pour comparaison ultérieure lors de la clôture
+        $this->versioningParcours->saveVersionOfParcours($parcours, new \DateTimeImmutable('now'), true);
     }
 }

@@ -10,6 +10,7 @@ use App\Entity\Ville;
 use App\Enums\CampagnePublicationTagEnum;
 use App\Enums\TypeModificationDpeEnum;
 use App\Enums\TypeParcoursEnum;
+use App\Referentiel\NiveauFormation;
 use App\Repository\ElementConstitutifRepository;
 use App\TypeDiplome\TypeDiplomeResolver;
 use Doctrine\ORM\EntityManagerInterface;
@@ -86,7 +87,7 @@ class LheoXMLv2 extends LheoXML {
         // Niveau d'entree
         $niveauEntree = -1;
         if (($niveauVal = $parcours->getFormation()?->getNiveauEntreeValue()) !== null) {
-            $legacy = \App\Referentiel\NiveauFormation::legacyCase($niveauVal);
+            $legacy = NiveauFormation::legacyCase($niveauVal);
             $niveauEntree = $legacy !== null ? $legacy->value : (is_numeric($niveauVal) ? (int) $niveauVal : -1);
         }
 
@@ -237,7 +238,18 @@ HTML;
                 foreach ($competences as $comp) {
                     $competencesHTML = "";
                     foreach ($comp->getButNiveaux() as $niveau) {
-                        $competencesHTML .= "<li>Niveau {$niveau->getOrdre()} - {$niveau->getLibelle()}</li>";
+                        $acHTML = "";
+                        if ($niveau->getButApprentissageCritiques()->count() > 0) {
+                            $acHTML = "<ul>";
+                            foreach ($niveau->getButApprentissageCritiques() as $ac) {
+                                $acLibelle = $ac->getCode() !== null && $ac->getCode() !== ''
+                                    ? "{$ac->getCode()} - {$ac->getLibelle()}"
+                                    : (string)$ac->getLibelle();
+                                $acHTML .= "<li>{$acLibelle}</li>";
+                            }
+                            $acHTML .= "</ul>";
+                        }
+                        $competencesHTML .= "<li>Niveau {$niveau->getOrdre()} - {$niveau->getLibelle()}{$acHTML}</li>";
                     }
                     $competencesAcquisesExtra .= <<<HTML
                     <li>
@@ -387,6 +399,7 @@ HTML;
         $admissionParcours .= $parcours->getTypeDiplome()?->getModalitesAdmission() ?? "";
         $admissionParcours .= "<h3>Calendrier d'inscription</h3>";
         $admissionParcours .= $etablissementInformation->getCalendrierInscription() ?? "";
+        $admissionParcours .= "<h3>Tarifs d'inscription</h3>";
         $admissionParcours .= $commonData['tarif_inscription'];
 
         // Poursuite d'études
@@ -431,13 +444,13 @@ HTML;
         // Prérequis
         $prerequis = "";
         if ($parcours->getTypeDiplome()?->getPrerequisObligatoires()) {
-            $prerequis .= '<strong>Prérequis obligatoires :</strong><br>';
+            $prerequis .= '<h4>Prérequis obligatoires :</h4><br>';
             $prerequis .= $this->cleanString($parcours->getTypeDiplome()->getPrerequisObligatoires());
         }
-        $prerequis .= '<br><strong>Niveau de français requis :</strong><br>';
+        $prerequis .= '<br><h4>Niveau de français requis :</h4><br>';
         $prerequis .= $parcours->getNiveauFrancais()?->libelle() ?? 'Aucune condition spécifique.';
 
-        $prerequis .= '<br><br><strong>Prérequis recommandés :</strong><br>';
+        $prerequis .= '<br><br><h4>Prérequis recommandés :</h4><br>';
         $prerequis .= $this->cleanString($parcours->getPrerequis()) ?? 'Aucune condition spécifique.';
 
         // Rythme de la formation
@@ -571,6 +584,10 @@ HTML;
             'informations-pratiques' => $this->cleanString($informationsPratiques),
             'admission' => $this->cleanString($admissionParcours),
             'formation-continue-et-apprentissage' => [],
+            // 'niveau-entree-code' => $parcours->getFormation()->getNiveauEntreeValue(), pour éviter le doublons
+            'niveau-entree-libelle' => NiveauFormation::legacyCase($parcours->getFormation()->getNiveauEntreeValue())?->libelle() ?? "0",
+            // 'niveau-sortie-code' => $parcours->getFormation()->getNiveauSortieValue(), pour éviter le doublons
+            'niveau-sortie-libelle' => NiveauFormation::legacyCase($parcours->getFormation()->getNiveauSortieValue())?->libelle() ?? "0",
         ];
 
         // Nouvelle balise extra - organisation pédagogique
@@ -697,8 +714,7 @@ HTML;
             // à mettre dans : <extras><extra><organisation-pedagogique>
             'handicap' => $infoEtabV2->getMentionHandicap() ?? "",
             // à mettre dans : <extras><extra><admission>
-            'tarif_inscription' => "<br><div><a href=\"#\">&nbsp;Lien vers la page présentant 
-                                    les tarifs d'inscription&nbsp;</a></div>",
+            'tarif_inscription' => $infoEtabV2->getTarifInscription() ?? "",
             // à mettre dans <extras><extra><informations-pratiques>
             'devenir_des_etudiants' => $linkedData['devenir_etudiants'] ?? "",
             // à mettre dans <extras><extra><informations-pratiques>

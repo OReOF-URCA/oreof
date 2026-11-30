@@ -262,6 +262,31 @@ class ParcoursRepository extends ServiceEntityRepository
             ->getResult();
     }
 
+    /**
+     * @param array<int, Composante> $composantes
+     * @return array<int, Parcours>
+     */
+    public function findByCampagneAndComposantes(CampagneCollecte $campagneCollecte, array $composantes): array
+    {
+        if ($composantes === []) {
+            return [];
+        }
+
+        return $this->createQueryBuilder('p')
+            ->join('p.dpeParcours', 'dp')
+            ->leftJoin('p.formation', 'f')
+            ->leftJoin('p.composanteInscription', 'ci')
+            ->andWhere('dp.campagneCollecte = :campagneCollecte')
+            ->andWhere('p.libelle <> :libelle')
+            ->andWhere('(f.composantePorteuse IN (:composantes) OR ci IN (:composantes))')
+            ->setParameter('libelle', Parcours::PARCOURS_DEFAUT)
+            ->setParameter('campagneCollecte', $campagneCollecte)
+            ->setParameter('composantes', $composantes)
+            ->orderBy('p.libelle', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
     public function findFromAnneeUniversitaire(int $idCampagneCollecte) : array {
         $qb = $this->createQueryBuilder('parcours');
 
@@ -416,4 +441,80 @@ class ParcoursRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
     }
+
+    /**
+     * @return array{total: int, count_auto: int, count_manuel: int, count_both: int}
+     */
+    public function getStatsDescriptifsByCampagne(?CampagneCollecte $campagne): array
+    {
+        if ($campagne === null) {
+            return [
+                'total' => 0,
+                'count_auto' => 0,
+                'count_manuel' => 0,
+                'count_both' => 0,
+            ];
+        }
+
+        $qb = $this->createQueryBuilder('p')
+            ->select(
+                'COUNT(DISTINCT p.id) AS total',
+                "COUNT(DISTINCT CASE WHEN p.descriptifHautPageAutomatique IS NOT NULL AND TRIM(p.descriptifHautPageAutomatique) != '' THEN p.id ELSE NULL END) AS count_auto",
+                "COUNT(DISTINCT CASE WHEN p.descriptifHautPage IS NOT NULL AND TRIM(p.descriptifHautPage) != '' THEN p.id ELSE NULL END) AS count_manuel",
+                "COUNT(DISTINCT CASE WHEN (p.descriptifHautPageAutomatique IS NOT NULL AND TRIM(p.descriptifHautPageAutomatique) != '') AND (p.descriptifHautPage IS NOT NULL AND TRIM(p.descriptifHautPage) != '') THEN p.id ELSE NULL END) AS count_both"
+            )
+            ->leftJoin('p.dpeParcours', 'dp')
+            ->leftJoin('p.formation', 'f')
+            ->andWhere('dp.campagneCollecte = :campagne OR f.dpe = :campagne')
+            ->andWhere("(p.descriptifHautPageAutomatique IS NOT NULL AND TRIM(p.descriptifHautPageAutomatique) != '') OR (p.descriptifHautPage IS NOT NULL AND TRIM(p.descriptifHautPage) != '')")
+            ->setParameter('campagne', $campagne);
+
+        $result = $qb->getQuery()->getOneOrNullResult();
+
+        return [
+            'total' => (int)($result['total'] ?? 0),
+            'count_auto' => (int)($result['count_auto'] ?? 0),
+            'count_manuel' => (int)($result['count_manuel'] ?? 0),
+            'count_both' => (int)($result['count_both'] ?? 0),
+        ];
+    }
+
+    /**
+     * @return array{total: int, count_with_link: int, count_without_link: int, percent: float}
+     */
+    public function getStatsLiensCourtsByCampagne(?CampagneCollecte $campagne): array
+    {
+        if ($campagne === null) {
+            return [
+                'total' => 0,
+                'count_with_link' => 0,
+                'count_without_link' => 0,
+                'percent' => 0.0,
+            ];
+        }
+
+        $qb = $this->createQueryBuilder('p')
+            ->select(
+                'COUNT(DISTINCT p.id) AS total',
+                "COUNT(DISTINCT CASE WHEN p.lienCourt IS NOT NULL AND TRIM(p.lienCourt) != '' THEN p.id ELSE NULL END) AS count_with_link"
+            )
+            ->leftJoin('p.dpeParcours', 'dp')
+            ->leftJoin('p.formation', 'f')
+            ->andWhere('dp.campagneCollecte = :campagne OR f.dpe = :campagne')
+            ->setParameter('campagne', $campagne);
+
+        $result = $qb->getQuery()->getOneOrNullResult();
+        $total = (int)($result['total'] ?? 0);
+        $withLink = (int)($result['count_with_link'] ?? 0);
+        $withoutLink = max(0, $total - $withLink);
+        $percent = $total > 0 ? round(($withLink / $total) * 100, 1) : 0.0;
+
+        return [
+            'total' => $total,
+            'count_with_link' => $withLink,
+            'count_without_link' => $withoutLink,
+            'percent' => $percent,
+        ];
+    }
 }
+

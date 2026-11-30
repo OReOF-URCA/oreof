@@ -1,4 +1,3 @@
-{# todo: par parcours uniquement ? #}
 {% set dtClass = 'text-[11px] font-black uppercase tracking-wide text-primary-500' %}
 {% set ddClass = 'mt-2 text-sm leading-relaxed text-secondary-700 dark:text-secondary-400' %}
 {% set blockClass = 'rounded-xl border border-secondary-200 dark:border-secondary-700 bg-bg p-4' %}
@@ -13,7 +12,7 @@
 
             <div class="{{ blockClass }}">
                 <dt class="{{ dtClass }}">Régime(s) d'inscription</dt>
-                <dd class="{{ ddClass }}">
+                <dd class="{{ ddClass }} texte-riche">
                     {% if formation.hasParcours %}
                         <div class="flex flex-wrap gap-2">
                             {% for regime in parcours.regimeInscription %}
@@ -28,9 +27,9 @@
 
             <div class="{{ blockClass }}">
                 <dt class="{{ dtClass }}">Modalités de l'alternance</dt>
-                <dd class="{{ ddClass }}">
+                <dd class="{{ ddClass }} texte-riche">
                     {% if formation.hasParcours %}
-                        {{ parcours.modalitesAlternance|raw }}
+                        {{ (parcours.displayModalitesAlternance|default(parcours.modalitesAlternance))|raw }}
                     {% else %}
                         {{ formation.modalitesAlternance|raw }}
                     {% endif %}
