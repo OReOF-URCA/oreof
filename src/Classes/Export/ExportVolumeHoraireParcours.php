@@ -45,7 +45,7 @@ class ExportVolumeHoraireParcours implements ExportInterface
     {
         $this->prepareExport($campagneCollecte);
 
-        return $this->excelWriter->genereFichier($this->fileName);
+        return $this->excelWriter->genereFichier($this->fileName, official: false);
     }
 
     private function prepareExport(CampagneCollecte $campagneCollecte): void
@@ -167,7 +167,7 @@ class ExportVolumeHoraireParcours implements ExportInterface
     public function exportLink(CampagneCollecte $campagneCollecte): string
     {
         $this->prepareExport($campagneCollecte);
-        $this->excelWriter->saveFichier($this->fileName, $this->dir . 'zip/');
+        $this->excelWriter->saveFichier($this->fileName, $this->dir . 'zip/', official: false);
 
         return $this->fileName . '.xlsx';
     }

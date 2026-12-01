@@ -171,13 +171,13 @@ class ExportCap
     public function export(array $formations): StreamedResponse
     {
         $this->prepareExport($formations);
-        return $this->excelWriter->genereFichier($this->fileName);
+        return $this->excelWriter->genereFichier($this->fileName, official: false);
     }
 
     public function exportLink(array $formations): string
     {
         $this->prepareExport($formations);
-        $this->excelWriter->saveFichier($this->fileName, $this->dir . 'zip/');
+        $this->excelWriter->saveFichier($this->fileName, $this->dir . 'zip/', official: false);
         return $this->fileName . '.xlsx';
     }
 

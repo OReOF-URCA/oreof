@@ -1,7 +1,11 @@
 {% extends 'pdf/base-pdf.html.twig' %}
 
 {% block content %}
-    <h1 class="text-center">CFVU du {{ (dateCfvu ?? dpe.dateCfvu)|date('d/m/Y') }}</h1>
+    {{ include('pdf/_partials/_doc_banner.html.twig', {
+        kicker: 'Campagne ' ~ dpe.anneeUniversitaire.libelle ~ ' • Synthèse CFVU',
+        title: 'CFVU du ' ~ ((dateCfvu ?? dpe.dateCfvu)|date('d/m/Y')),
+        subtitle: 'Modifications de maquettes et parcours',
+    }) }}
 {#    {% for composante in composantes|filter(composante => demandes[composante.id]|length > 0) %}#}
 
 

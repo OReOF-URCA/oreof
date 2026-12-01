@@ -12,9 +12,11 @@ namespace App\Form;
 use App\Entity\Etablissement;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
+use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\File;
 
 class EtablissementType extends AbstractType
 {
@@ -22,6 +24,25 @@ class EtablissementType extends AbstractType
     {
         $builder
             ->add('libelle')
+            ->add('sigle', TextType::class, [
+                'label' => 'Sigle / Nom court',
+                'required' => false,
+                'help' => 'Ex. : URCA. Utilisé dans les bandeaux et en-têtes des exports PDF et Excel.',
+                'attr' => ['maxlength' => 50],
+            ])
+            ->add('logoFile', FileType::class, [
+                'label' => "Logo de l'établissement",
+                'mapped' => false,
+                'required' => false,
+                'help' => "Formats PNG ou JPG. Utilisé dans les exports PDF et Excel (le logo par défaut est conservé si aucun fichier n'est téléversé).",
+                'constraints' => [
+                    new File(
+                        maxSize: '5M',
+                        mimeTypes: ['image/png', 'image/jpeg'],
+                        mimeTypesMessage: 'Veuillez téléverser une image PNG ou JPG valide.',
+                    ),
+                ],
+            ])
             ->add('adresse', AdresseType::class, [
                 'label' => 'Adresse du siège de l\'établissement',
             ])

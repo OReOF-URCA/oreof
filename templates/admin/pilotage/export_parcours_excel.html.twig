@@ -1,0 +1,62 @@
+{% set _nb_cols = 5 + (extra_headers|default([]))|length %}
+{% set _primary = xls_branding.colors.primary|default('#1E1B4B') %}
+<table data-xls-sheet="{{ sheet_title|default('Export parcours') }}"
+       data-xls-autosize="true"
+       data-xls-freeze="A5"
+       data-xls-autofilter="A4:{{ last_col|default('E') }}4">
+    <thead>
+    {% include 'excel/_partials/_bandeau.html.twig' with {nb_cols: _nb_cols} %}
+    <tr data-xls-height="22">
+        <th data-xls-bg-color="{{ _primary }}" data-xls-font-color="#FFFFFF" data-xls-font-bold="true"
+            data-xls-border="thin"
+            data-xls-align="left" data-xls-valign="center">Composante
+        </th>
+        <th data-xls-bg-color="{{ _primary }}" data-xls-font-color="#FFFFFF" data-xls-font-bold="true"
+            data-xls-border="thin"
+            data-xls-align="left" data-xls-valign="center">Type de diplôme
+        </th>
+        <th data-xls-bg-color="{{ _primary }}" data-xls-font-color="#FFFFFF" data-xls-font-bold="true"
+            data-xls-border="thin"
+            data-xls-align="left" data-xls-valign="center">Formation
+        </th>
+        <th data-xls-bg-color="{{ _primary }}" data-xls-font-color="#FFFFFF" data-xls-font-bold="true"
+            data-xls-border="thin"
+            data-xls-align="left" data-xls-valign="center">Parcours
+        </th>
+        <th data-xls-bg-color="{{ _primary }}" data-xls-font-color="#FFFFFF" data-xls-font-bold="true"
+            data-xls-border="thin"
+            data-xls-align="left" data-xls-valign="center">Ville
+        </th>
+        {% for header in extra_headers|default([]) %}
+            <th data-xls-bg-color="{{ _primary }}" data-xls-font-color="#FFFFFF" data-xls-font-bold="true"
+                data-xls-border="thin" data-xls-align="left" data-xls-valign="center">{{ header }}</th>
+        {% endfor %}
+    </tr>
+    </thead>
+    <tbody>
+    {% for row in rows|default([]) %}
+        <tr>
+            <td data-xls-border="thin" data-xls-align="left" data-xls-valign="top"
+                data-xls-wrap="true">{{ row.composante }}</td>
+            <td data-xls-border="thin" data-xls-align="left" data-xls-valign="top"
+                data-xls-wrap="true">{{ row.type_diplome }}</td>
+            <td data-xls-border="thin" data-xls-align="left" data-xls-valign="top"
+                data-xls-wrap="true">{{ row.formation }}</td>
+            <td data-xls-border="thin" data-xls-align="left" data-xls-valign="top"
+                data-xls-wrap="true">{{ row.parcours }}</td>
+            <td data-xls-border="thin" data-xls-align="left" data-xls-valign="top"
+                data-xls-wrap="true">{{ row.ville }}</td>
+            {% for value in row.extra %}
+                <td data-xls-border="thin" data-xls-align="left" data-xls-valign="top"
+                    data-xls-wrap="true">{{ value }}</td>
+            {% endfor %}
+        </tr>
+    {% else %}
+        <tr>
+            <td colspan="{{ 5 + (extra_headers|default([]))|length }}" data-xls-align="center">Aucune donnée
+                disponible
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>

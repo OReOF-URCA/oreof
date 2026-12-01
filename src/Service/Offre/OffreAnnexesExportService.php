@@ -25,7 +25,7 @@ use App\Repository\DpeParcoursRepository;
 use App\Repository\PlateformeAdmissionParametreRepository;
 use App\Repository\PlateformeAdmissionRepository;
 use App\Repository\TypeDiplomePlateformeAdmissionRepository;
-use Davidannebicque\HtmlToSpreadsheetBundle\Spreadsheet\SpreadsheetRenderer;
+use App\Service\Export\OreofSpreadsheetRenderer;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Response;
@@ -36,7 +36,7 @@ use ZipArchive;
 final class OffreAnnexesExportService
 {
     public function __construct(
-        private readonly SpreadsheetRenderer $spreadsheetRenderer,
+        private readonly OreofSpreadsheetRenderer $spreadsheetRenderer,
         private readonly DpeParcoursRepository $dpeParcoursRepository,
         private readonly AnneeRepository $anneeRepository,
         private readonly PlateformeAdmissionParametreRepository $plateformeParamRepository,
@@ -433,7 +433,8 @@ final class OffreAnnexesExportService
         return $this->spreadsheetRenderer->renderFromTemplate(
             $template,
             $context,
-            $filename
+            $filename,
+            $this->buildOfficialRenderOptions($context, $campagne),
         );
     }
 
@@ -467,7 +468,11 @@ final class OffreAnnexesExportService
 
             $excelFilename = sprintf('%s.xlsx', $this->sanitizeFilename($context['titre_annexe']));
 
-            $spreadsheet = $this->spreadsheetRenderer->createFromTemplate($template, $context);
+            $spreadsheet = $this->spreadsheetRenderer->createFromTemplate(
+                $template,
+                $context,
+                $this->buildOfficialRenderOptions($context, $campagne),
+            );
             $tempXlsx = tempnam(sys_get_temp_dir(), 'annexe_') . '.xlsx';
             $writer = new Xlsx($spreadsheet);
             $writer->save($tempXlsx);
@@ -478,7 +483,11 @@ final class OffreAnnexesExportService
 
         if (empty($tempExcelFiles)) {
             $context = $this->getDataForPlatform($plateforme, $campagne, $composante);
-            $spreadsheet = $this->spreadsheetRenderer->createFromTemplate($template, $context);
+            $spreadsheet = $this->spreadsheetRenderer->createFromTemplate(
+                $template,
+                $context,
+                $this->buildOfficialRenderOptions($context, $campagne),
+            );
             $tempXlsx = tempnam(sys_get_temp_dir(), 'annexe_') . '.xlsx';
             $writer = new Xlsx($spreadsheet);
             $writer->save($tempXlsx);
@@ -534,7 +543,11 @@ final class OffreAnnexesExportService
 
             $excelFilename = sprintf('%s.xlsx', $this->sanitizeFilename($context['titre_annexe']));
 
-            $spreadsheet = $this->spreadsheetRenderer->createFromTemplate($template, $context);
+            $spreadsheet = $this->spreadsheetRenderer->createFromTemplate(
+                $template,
+                $context,
+                $this->buildOfficialRenderOptions($context, $campagne),
+            );
             $tempXlsx = tempnam(sys_get_temp_dir(), 'annexe_') . '.xlsx';
             $writer = new Xlsx($spreadsheet);
             $writer->save($tempXlsx);
@@ -545,7 +558,11 @@ final class OffreAnnexesExportService
 
         if (empty($tempExcelFiles)) {
             $context = $this->getDataForPlatform($plateforme, $campagne, null, $typeDiplome);
-            $spreadsheet = $this->spreadsheetRenderer->createFromTemplate($template, $context);
+            $spreadsheet = $this->spreadsheetRenderer->createFromTemplate(
+                $template,
+                $context,
+                $this->buildOfficialRenderOptions($context, $campagne),
+            );
             $tempXlsx = tempnam(sys_get_temp_dir(), 'annexe_') . '.xlsx';
             $writer = new Xlsx($spreadsheet);
             $writer->save($tempXlsx);
@@ -604,7 +621,11 @@ final class OffreAnnexesExportService
 
                     $excelFilename = sprintf('%s.xlsx', $this->sanitizeFilename($context['titre_annexe']));
 
-                    $spreadsheet = $this->spreadsheetRenderer->createFromTemplate($template, $context);
+                    $spreadsheet = $this->spreadsheetRenderer->createFromTemplate(
+                        $template,
+                        $context,
+                        $this->buildOfficialRenderOptions($context, $campagne),
+                    );
                     $tempXlsx = tempnam(sys_get_temp_dir(), 'annexe_') . '.xlsx';
                     $writer = new Xlsx($spreadsheet);
                     $writer->save($tempXlsx);
@@ -618,7 +639,11 @@ final class OffreAnnexesExportService
                     $context = $this->getDataForPlatform($platform, $campagne, $composante);
                     $excelFilename = sprintf('%s.xlsx', $this->sanitizeFilename($context['titre_annexe']));
 
-                    $spreadsheet = $this->spreadsheetRenderer->createFromTemplate($template, $context);
+                    $spreadsheet = $this->spreadsheetRenderer->createFromTemplate(
+                        $template,
+                        $context,
+                        $this->buildOfficialRenderOptions($context, $campagne),
+                    );
                     $tempXlsx = tempnam(sys_get_temp_dir(), 'annexe_') . '.xlsx';
                     $writer = new Xlsx($spreadsheet);
                     $writer->save($tempXlsx);
@@ -630,7 +655,11 @@ final class OffreAnnexesExportService
                 $context = $this->getDataForPlatform($platform, $campagne, $composante);
                 $excelFilename = sprintf('%s.xlsx', $this->sanitizeFilename($context['titre_annexe']));
 
-                $spreadsheet = $this->spreadsheetRenderer->createFromTemplate($template, $context);
+                $spreadsheet = $this->spreadsheetRenderer->createFromTemplate(
+                    $template,
+                    $context,
+                    $this->buildOfficialRenderOptions($context, $campagne),
+                );
                 $tempXlsx = tempnam(sys_get_temp_dir(), 'annexe_') . '.xlsx';
                 $writer = new Xlsx($spreadsheet);
                 $writer->save($tempXlsx);
@@ -679,6 +708,20 @@ final class OffreAnnexesExportService
     public function exportAllAsZip(CampagneCollecte $campagne, ?Composante $composante = null): Response
     {
         return $this->exportAllPlatformsZip($campagne, $composante);
+    }
+
+    /**
+     * @param array<string, mixed> $context
+     * @return array<string, mixed>
+     */
+    private function buildOfficialRenderOptions(array $context, CampagneCollecte $campagne): array
+    {
+        return [
+            'official' => true,
+            'title' => (string)($context['titre_annexe'] ?? ''),
+            'campagne' => $campagne,
+            'bannerBottomRow' => 2,
+        ];
     }
 
     private function createZipResponse(string $tempZipFile, string $downloadName): Response

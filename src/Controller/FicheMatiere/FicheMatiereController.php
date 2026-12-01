@@ -56,7 +56,10 @@ class FicheMatiereController extends BaseController
         $breadcrumb->add('Modifier');
 
         if (!$this->isGranted('EDIT', $ficheMatiere)) {
-            $this->addFlash('danger', 'La fiche matière est verrouillée et ne peut pas être modifiée.');
+            $message = !$ficheMatiere->isModifiable()
+                ? 'La fiche matière est verrouillée et ne peut pas être modifiée.'
+                : 'Vous n\'avez pas les droits de modification sur cette fiche matière.';
+            $this->addFlash('danger', $message);
 
             $url = $this->generateUrl('fiche_matiere_v2_voir', ['slug' => $ficheMatiere->getSlug()]);
             $response = $this->redirect($url);
@@ -182,7 +185,7 @@ class FicheMatiereController extends BaseController
         $ecParcours = $elementConstitutifRepository->findByFicheMatiereParcours($ficheMatiere);
         return $this->render('fiche_matiere_v2/voir.html.twig', [
             'ficheMatiere' => $ficheMatiere,
-            'isEditable' => Access::isEditable($ficheMatiere),
+            'isEditable' => $this->isGranted('EDIT', $ficheMatiere),
             'ficheMatiereParcours' => $ficheMatiereParcours,
             'ecParcours' => $ecParcours,
             'formation' => $formation,
@@ -244,16 +247,6 @@ class FicheMatiereController extends BaseController
         );
     }
 
-
-    #[Route('/{slug}/modifier/tabs/{tab}', name: 'tabs_slug_fallback')]
-    public function tabsSlugFallback(
-        #[MapEntity(mapping: ['slug' => 'slug'])]
-        FicheMatiere $ficheMatiere,
-        string       $tab
-    ): Response
-    {
-        return $this->redirectToRoute('fiche_matiere_v2_tabs', ['id' => $ficheMatiere->getId(), 'tab' => $tab]);
-    }
 
     #[Route('/{id}/modifier/tabs/{tab}', name: 'tabs', requirements: ['id' => '\d+'])]
     public function tabs(
@@ -410,5 +403,15 @@ class FicheMatiereController extends BaseController
         return $this->render('fiche_matiere_v2/modifier.html.twig', array_merge($parameters, [
             'tab' => $tabView,
         ]));
+    }
+
+    #[Route('/{slug}/modifier/tabs/{tab}', name: 'tabs_slug_fallback')]
+    public function tabsSlugFallback(
+        #[MapEntity(mapping: ['slug' => 'slug'])]
+        FicheMatiere $ficheMatiere,
+        string       $tab
+    ): Response
+    {
+        return $this->redirectToRoute('fiche_matiere_v2_tabs', ['id' => $ficheMatiere->getId(), 'tab' => $tab]);
     }
 }

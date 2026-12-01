@@ -4,31 +4,6 @@
 
 {% block stylesheets %}
     <style>
-        .report-header {
-            border-bottom: 2px solid #0284c7;
-            padding-bottom: 12px;
-            margin-bottom: 16px;
-        }
-
-        .report-title {
-            font-size: 19px;
-            font-weight: 800;
-            color: #0f172a;
-            margin-bottom: 4px;
-        }
-
-        .report-subtitle {
-            font-size: 13px;
-            font-weight: 600;
-            color: #0369a1;
-            margin-bottom: 6px;
-        }
-
-        .report-meta {
-            font-size: 9.5px;
-            color: #64748b;
-        }
-
         .kpi-table {
             width: 100%;
             margin-bottom: 16px;
@@ -48,7 +23,7 @@
         .kpi-value {
             font-size: 16px;
             font-weight: 800;
-            color: #0f172a;
+            color: var(--oreof-primary, #1E1B4B);
             line-height: 1.1;
         }
 
@@ -79,17 +54,17 @@
         }
 
         .kpi-highlight-blue {
-            background-color: #f0f9ff;
-            border-color: #bae6fd;
+            background-color: #EEF2FF;
+            border-color: #C7D2FE;
         }
 
         .kpi-highlight-blue .kpi-value {
-            color: #0369a1;
+            color: var(--oreof-primary, #1E1B4B);
         }
 
         .composante-header {
             background-color: #f1f5f9;
-            border-left: 4px solid #0284c7;
+            border-left: 4px solid var(--oreof-accent, #CC6600);
             padding: 7px 12px;
             margin-top: 18px;
             margin-bottom: 10px;
@@ -101,7 +76,7 @@
         .composante-title {
             font-size: 12.5px;
             font-weight: 700;
-            color: #0f172a;
+            color: var(--oreof-primary, #1E1B4B);
             margin: 0;
         }
 
@@ -131,7 +106,7 @@
         .formation-name {
             font-size: 11.5px;
             font-weight: 700;
-            color: #0f172a;
+            color: var(--oreof-primary, #1E1B4B);
         }
 
         .formation-type {
@@ -174,12 +149,6 @@
             margin-right: 3px;
         }
 
-        .tag-regime {
-            background-color: #e0f2fe;
-            color: #0369a1;
-            border: 1px solid #bae6fd;
-        }
-
         .tag-added {
             background-color: #dcfce7;
             color: #15803d;
@@ -191,6 +160,13 @@
             color: #b91c1c;
             border: 1px solid #fca5a5;
             text-decoration: line-through;
+        }
+
+        .annee-change-row {
+            margin-top: 3px;
+            padding-left: 8px;
+            font-size: 9.5px;
+            color: #334155;
         }
 
         .justification-box {
@@ -207,16 +183,12 @@
 
 {% block content %}
     {# En-tête du rapport #}
-    <div class="report-header">
-        <div class="report-title">Synthèse des évolutions de l'offre de formation</div>
-        <div class="report-subtitle">
-            Modifications &amp; Créations des intitulés et régimes d'inscription — Campagne {{ campagne.libelle }}
-        </div>
-        <div class="report-meta">
-            Document destiné aux membres du Conseil (CFVU / Conseils de composante) &bull; Édité
-            le {{ dateGeneration|date('d/m/Y à H:i') }}
-        </div>
-    </div>
+    {{ include('pdf/_partials/_doc_banner.html.twig', {
+        kicker: 'Campagne ' ~ campagne.libelle ~ ' • Synthèse CFVU / Composantes',
+        title: "Synthèse des évolutions de l'offre de formation",
+        subtitle: "Modifications & Créations des intitulés et régimes d'inscription",
+        meta: 'Document destiné aux membres du Conseil (CFVU / Conseils de composante) • Édité le ' ~ (dateGeneration|date('d/m/Y à H:i')),
+    }) }}
 
     {# Bloc des indicateurs clés (KPIs) #}
     <table class="kpi-table">
@@ -327,11 +299,19 @@
                 {% set formation = fEntry.formation %}
                 <div class="formation-card no-break">
                     <div class="formation-header">
+                        {% if fEntry.is_creation %}
+                            <div class="mb-1">
+                                <span class="badge badge-success">Création de formation</span>
+                            </div>
+                        {% elseif fEntry.modifications|length > 0 %}
+                            <div class="mb-1">
+                                {% for modif in fEntry.modifications %}
+                                    <span class="badge badge-warning">{{ modif.label }}</span>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
                         <div class="formation-name">
                             {{ formation.displayLong }}
-                            {% if fEntry.is_creation %}
-                                <span class="badge badge-success ml-2">Création de formation</span>
-                            {% endif %}
                         </div>
                         <div class="formation-type">
                             Type de diplôme : {{ formation.typeDiplome ? formation.typeDiplome.libelle : '-' }}
@@ -346,60 +326,23 @@
                     </div>
 
                     {# Cas 1 : Création de la formation #}
-                    {% if fEntry.is_creation and fEntry.creation_details %}
-                        <div class="change-row">
-                            <span class="change-label">Régimes d'inscription initiaux :</span>
-                            {% if fEntry.creation_details.regimes|length > 0 %}
-                                {% for reg in fEntry.creation_details.regimes %}
-                                    <span class="tag tag-regime">{{ reg }}</span>
-                                {% endfor %}
-                            {% else %}
-                                <span class="text-muted">Non renseignés</span>
-                            {% endif %}
+                    {% if fEntry.is_creation and fEntry.creation_details and fEntry.creation_details.justification %}
+                        <div class="justification-box">
+                            <strong>Justification de la création :</strong> {{ fEntry.creation_details.justification }}
                         </div>
-                        {% if fEntry.creation_details.justification %}
-                            <div class="justification-box">
-                                <strong>Justification de la création
-                                    :</strong> {{ fEntry.creation_details.justification }}
-                            </div>
-                        {% endif %}
                     {% endif %}
 
                     {# Cas 2 : Modifications au niveau de la formation #}
                     {% if fEntry.modifications|length > 0 %}
                         {% for modif in fEntry.modifications %}
                             <div class="change-row">
-                                <span class="badge badge-warning">{{ modif.label }}</span>
                                 {% if modif.type == 'LIBELLE' %}
-                                    <div class="mt-1">
+                                    <div>
+                                        <span class="change-label">Intitulé :</span>
                                         <span class="diff-original">{{ modif.ancien }}</span>
                                         &nbsp;&rarr;&nbsp;
                                         <span class="diff-new">{{ modif.nouveau }}</span>
                                     </div>
-                                {% elseif modif.type == 'REGIMES' %}
-                                    <div class="mt-1">
-                                        <strong>Avant :</strong>
-                                        {% for r in modif.anciens %}
-                                            <span class="tag tag-regime">{{ r }}</span>
-                                        {% else %}
-                                            <span class="text-muted">Aucun</span>
-                                        {% endfor %}
-                                        &nbsp;&rarr;&nbsp;
-                                        <strong>Après :</strong>
-                                        {% for r in modif.nouveaux %}
-                                            <span class="tag tag-regime">{{ r }}</span>
-                                        {% endfor %}
-                                    </div>
-                                    {% if modif.ajouts|length > 0 or modif.suppressions|length > 0 %}
-                                        <div class="mt-1 text-sm">
-                                            {% for a in modif.ajouts %}
-                                                <span class="tag tag-added">+ {{ a }}</span>
-                                            {% endfor %}
-                                            {% for s in modif.suppressions %}
-                                                <span class="tag tag-removed">- {{ s }}</span>
-                                            {% endfor %}
-                                        </div>
-                                    {% endif %}
                                 {% endif %}
                                 {% if modif.justification %}
                                     <div class="justification-box">
@@ -418,88 +361,61 @@
                             {% for pEntry in fEntry.parcours %}
                                 {% set parcours = pEntry.parcours %}
                                 <div class="parcours-item">
-                                    <div class="parcours-name">
-                                        Parcours : {{ parcours.libelle ?: parcours.display }}
+                                    <div class="mb-1">
                                         {% if pEntry.is_creation %}
                                             <span class="badge badge-success">Création de parcours</span>
                                         {% endif %}
+                                        {% for modif in pEntry.modifications %}
+                                            <span class="badge badge-warning">{{ modif.label }}</span>
+                                        {% endfor %}
+                                    </div>
+                                    <div class="parcours-name">
+                                        Parcours : {{ parcours.libelle ?: parcours.display }}
                                     </div>
 
-                                    {# Création de parcours #}
-                                    {% if pEntry.is_creation and pEntry.creation_details %}
+                                    {# Création de parcours : régimes ouverts par année uniquement #}
+                                    {% if pEntry.is_creation and pEntry.creation_details and pEntry.creation_details.annees|length > 0 %}
                                         <div class="change-row">
-                                            <span class="change-label">Régimes d'inscription :</span>
-                                            {% for reg in pEntry.creation_details.regimes %}
-                                                <span class="tag tag-regime">{{ reg }}</span>
-                                            {% else %}
-                                                <span class="text-muted">Régimes de la formation</span>
+                                            <span class="change-label">Régimes d'inscription par année :</span>
+                                            {% for aDetail in pEntry.creation_details.annees %}
+                                                <div class="annee-change-row">
+                                                    &bull; <span
+                                                            class="font-semibold">Année {{ aDetail.ordre }} :</span>
+                                                    {% for reg in aDetail.regimes %}
+                                                        <span class="tag tag-added">+ {{ reg }}</span>
+                                                    {% endfor %}
+                                                </div>
                                             {% endfor %}
                                         </div>
-                                        {% if pEntry.creation_details.annees|length > 0 %}
-                                            <div class="change-row">
-                                                <span class="change-label">Spécificités par année :</span>
-                                                {% for aDetail in pEntry.creation_details.annees %}
-                                                    <span class="text-muted">Année {{ aDetail.ordre }} :</span>
-                                                    {% for reg in aDetail.regimes %}
-                                                        <span class="tag tag-regime">{{ reg }}</span>
-                                                    {% endfor %}
-                                                    {% if not loop.last %}&bull;{% endif %}
-                                                {% endfor %}
-                                            </div>
-                                        {% endif %}
                                     {% endif %}
 
                                     {# Modifications de parcours #}
                                     {% if pEntry.modifications|length > 0 %}
                                         {% for modif in pEntry.modifications %}
                                             <div class="change-row">
-                                                <span class="badge badge-warning">{{ modif.label }}</span>
                                                 {% if modif.type == 'LIBELLE' %}
-                                                    <div class="mt-1">
+                                                    <div>
+                                                        <span class="change-label">Intitulé :</span>
                                                         <span class="diff-original">{{ modif.ancien }}</span>
                                                         &nbsp;&rarr;&nbsp;
                                                         <span class="diff-new">{{ modif.nouveau }}</span>
                                                     </div>
-                                                {% elseif modif.type == 'REGIMES' %}
-                                                    <div class="mt-1">
-                                                        <strong>Avant :</strong>
-                                                        {% for r in modif.anciens %}
-                                                            <span class="tag tag-regime">{{ r }}</span>
-                                                        {% else %}
-                                                            <span class="text-muted">Aucun</span>
-                                                        {% endfor %}
-                                                        &nbsp;&rarr;&nbsp;
-                                                        <strong>Après :</strong>
-                                                        {% for r in modif.nouveaux %}
-                                                            <span class="tag tag-regime">{{ r }}</span>
+                                                {% elseif modif.type == 'REGIMES' and modif.annees is defined and modif.annees|length > 0 %}
+                                                    <div>
+                                                        <span class="change-label">Régimes d'inscription par année :</span>
+                                                        {% for anneeModif in modif.annees %}
+                                                            <div class="annee-change-row">
+                                                                &bull; <span
+                                                                        class="font-semibold">Année {{ anneeModif.ordre }} :</span>
+                                                                {% for a in anneeModif.ajouts %}
+                                                                    <span class="tag tag-added">+ {{ a }}</span>
+                                                                {% endfor %}
+                                                                {% for s in anneeModif.suppressions %}
+                                                                    <span class="tag tag-removed">- {{ s }}</span>
+                                                                {% endfor %}
+                                                            </div>
                                                         {% endfor %}
                                                     </div>
-                                                    {% if modif.ajouts|length > 0 or modif.suppressions|length > 0 %}
-                                                        <div class="mt-1 text-sm">
-                                                            {% for a in modif.ajouts %}
-                                                                <span class="tag tag-added">+ {{ a }}</span>
-                                                            {% endfor %}
-                                                            {% for s in modif.suppressions %}
-                                                                <span class="tag tag-removed">- {{ s }}</span>
-                                                            {% endfor %}
-                                                        </div>
-                                                    {% endif %}
-                                                    {% if modif.annees is defined and modif.annees|length > 0 %}
-                                                        <div class="mt-1 text-sm text-muted">
-                                                            <strong>Détail par année :</strong>
-                                                            {% for anneeModif in modif.annees %}
-                                                                <div>
-                                                                    &bull; Année {{ anneeModif.ordre }} :
-                                                                    {% for a in anneeModif.ajouts %}
-                                                                        <span class="tag tag-added">+ {{ a }}</span>
-                                                                    {% endfor %}
-                                                                    {% for s in anneeModif.suppressions %}
-                                                                        <span class="tag tag-removed">- {{ s }}</span>
-                                                                    {% endfor %}
-                                                                </div>
-                                                            {% endfor %}
-                                                        </div>
-                                                    {% endif %}
                                                 {% endif %}
                                             </div>
                                         {% endfor %}

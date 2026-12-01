@@ -242,19 +242,19 @@ class ExportSynthese
     public function export(CampagneCollecte $annee): StreamedResponse
     {
         $this->prepareExport($annee);
-        return $this->excelWriter->genereFichier($this->fileName);
+        return $this->excelWriter->genereFichier($this->fileName, official: false);
     }
 
     public function exportBrut(CampagneCollecte $annee): StreamedResponse
     {
         $this->prepareExportBrut($annee);
-        return $this->excelWriter->genereFichier($this->fileName);
+        return $this->excelWriter->genereFichier($this->fileName, official: false);
     }
 
     public function exportLink(CampagneCollecte $campagneCollecte): string
     {
         $this->prepareExport($campagneCollecte);
-        $this->excelWriter->saveFichier($this->fileName, $this->dir . 'zip/');
+        $this->excelWriter->saveFichier($this->fileName, $this->dir . 'zip/', official: false);
         return $this->fileName . '.xlsx';
     }
 }

@@ -10,7 +10,7 @@
     .pdf-header-card {
         background-color: #f8fafc;
         border: 1px solid #cbd5e1;
-        border-left: 4px solid #0284c7;
+        border-left: 4px solid var(--oreof-accent, #CC6600);
         border-radius: 4px;
         padding: 10px 14px;
         margin-bottom: 16px;
@@ -19,7 +19,7 @@
     .pdf-title {
         font-size: 16px;
         font-weight: 700;
-        color: #0f172a;
+        color: var(--oreof-primary, #1E1B4B);
         margin: 0 0 3px 0;
     }
 
@@ -43,9 +43,9 @@
         font-size: 10px;
         font-weight: 600;
         border-radius: 3px;
-        background-color: #e0f2fe;
-        color: #0369a1;
-        border: 1px solid #bae6fd;
+        background-color: #EEF2FF;
+        color: var(--oreof-primary, #1E1B4B);
+        border: 1px solid #C7D2FE;
     }
 
     .pdf-badge-gray {
@@ -71,8 +71,8 @@
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.5px;
-        color: #0369a1;
-        border-bottom: 1.5px solid #0284c7;
+        color: var(--oreof-primary, #1E1B4B);
+        border-bottom: 1.5px solid var(--oreof-accent, #CC6600);
         padding-bottom: 3px;
         margin: 0 0 8px 0;
     }
@@ -192,10 +192,10 @@
     }
 
     .pdf-alert-info {
-        background-color: #f0f9ff;
-        border: 1px solid #bae6fd;
-        border-left: 3px solid #0284c7;
-        color: #0369a1;
+        background-color: #EEF2FF;
+        border: 1px solid #C7D2FE;
+        border-left: 3px solid #4F46E5;
+        color: var(--oreof-primary, #1E1B4B);
         padding: 6px 10px;
         border-radius: 3px;
         font-size: 10px;
@@ -387,7 +387,7 @@
                     <td><strong>{{ ficheMatiere.volumeTpPresentiel + ficheMatiere.volumeTpDistanciel }} h</strong></td>
                     <td><strong>{{ ficheMatiere.volumeTe }} h</strong></td>
                     <td>
-                        <strong style="color: #0284c7;">
+                        <strong style="color: var(--oreof-primary, #1E1B4B);">
                             {{ ficheMatiere.volumeCmPresentiel + ficheMatiere.volumeCmDistanciel + ficheMatiere.volumeTdPresentiel + ficheMatiere.volumeTdDistanciel + ficheMatiere.volumeTpPresentiel + ficheMatiere.volumeTpDistanciel }} h
                         </strong>
                         {% if ficheMatiere.volumeTe > 0 %}

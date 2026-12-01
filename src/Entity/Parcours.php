@@ -361,6 +361,9 @@ class Parcours
     #[ORM\OneToMany(mappedBy: 'parcoursCible', targetEntity: ParcoursRamification::class)]
     private Collection $parcoursCibleRamifications;
 
+    #[ORM\OneToOne(mappedBy: 'parcours', targetEntity: CoherenceAnalyse::class)]
+    private ?CoherenceAnalyse $coherenceAnalyse = null;
+
     public function __construct(?Formation $formation = null)
     {
         $this->formation = $formation;
@@ -691,6 +694,25 @@ class Parcours
         $this->codesRome = $codesRome;
 
         return $this;
+    }
+
+    /**
+     * @return string[]
+     */
+    public function getCodesRomeNormalized(): array
+    {
+        $codes = [];
+        foreach ($this->getCodesRome() as $item) {
+            $value = is_array($item) ? ($item['code'] ?? '') : (string)$item;
+            if (is_string($value) && preg_match_all('/\\t/m', $value)) {
+                $value = (string)preg_replace('/\\t/m', '', $value);
+            }
+            if (is_string($value) && preg_match('/([A-Za-z][0-9]{4})/', $value, $matches) === 1) {
+                $codes[] = strtoupper($matches[1]);
+            }
+        }
+
+        return array_values(array_unique($codes));
     }
 
     public function remplissageBrut(): Remplissage
@@ -2196,9 +2218,102 @@ class Parcours
         return $this;
     }
 
-    public function addLogo(string $filename): static
+    /**
+     * @return array<int, array{filename: string, url: ?string}>
+     */
+    public function getLogosNormalized(): array
     {
-        $this->logo[] = $filename;
+        if (empty($this->logo)) {
+            return [];
+        }
+
+        $normalized = [];
+        foreach ($this->logo as $item) {
+            if (is_string($item)) {
+                $trimmed = trim($item);
+                if ($trimmed !== '') {
+                    $normalized[] = [
+                        'filename' => $trimmed,
+                        'url' => null,
+                    ];
+                }
+            } elseif (is_array($item) && !empty($item['filename'])) {
+                $normalized[] = [
+                    'filename' => trim((string)$item['filename']),
+                    'url' => !empty($item['url']) ? trim((string)$item['url']) : null,
+                ];
+            }
+        }
+
+        return $normalized;
+    }
+
+    public function addLogo(string $filename, ?string $url = null): static
+    {
+        if (!is_array($this->logo)) {
+            $this->logo = [];
+        }
+
+        $url = $url !== null ? trim($url) : null;
+        if ($url === '') {
+            $url = null;
+        }
+
+        $this->logo[] = [
+            'filename' => $filename,
+            'url' => $url,
+        ];
+
+        return $this;
+    }
+
+    public function updateLogoUrl(string $filename, ?string $url): static
+    {
+        if (!is_array($this->logo)) {
+            return $this;
+        }
+
+        $url = $url !== null ? trim($url) : null;
+        if ($url === '') {
+            $url = null;
+        }
+
+        $newLogos = [];
+        foreach ($this->logo as $item) {
+            $currentFilename = is_array($item) ? ($item['filename'] ?? '') : (string)$item;
+            $currentUrl = is_array($item) ? ($item['url'] ?? null) : null;
+            if ($currentFilename === $filename) {
+                $newLogos[] = [
+                    'filename' => $filename,
+                    'url' => $url,
+                ];
+            } else {
+                $newLogos[] = is_array($item) ? $item : [
+                    'filename' => $currentFilename,
+                    'url' => $currentUrl,
+                ];
+            }
+        }
+        $this->logo = $newLogos;
+
+        return $this;
+    }
+
+    public function removeLogo(string $filename): static
+    {
+        if (!is_array($this->logo)) {
+            return $this;
+        }
+
+        $newLogos = [];
+        foreach ($this->logo as $item) {
+            $currentFilename = is_array($item) ? ($item['filename'] ?? '') : (string)$item;
+            if ($currentFilename !== $filename) {
+                $newLogos[] = $item;
+            }
+        }
+        $this->logo = array_values($newLogos);
+
         return $this;
     }
 
@@ -2465,6 +2580,26 @@ class Parcours
     public function isOrdreAnneeValide(int $ordre): bool
     {
         return in_array($ordre, $this->getOrdresAnneesPossibles(), true);
+    }
+
+    public function getCoherenceAnalyse(): ?CoherenceAnalyse
+    {
+        return $this->coherenceAnalyse;
+    }
+
+    public function setCoherenceAnalyse(?CoherenceAnalyse $coherenceAnalyse): static
+    {
+        if ($coherenceAnalyse === null && $this->coherenceAnalyse !== null) {
+            $this->coherenceAnalyse->setParcours(null);
+        }
+
+        if ($coherenceAnalyse !== null && $coherenceAnalyse->getParcours() !== $this) {
+            $coherenceAnalyse->setParcours($this);
+        }
+
+        $this->coherenceAnalyse = $coherenceAnalyse;
+
+        return $this;
     }
 }
 

@@ -126,12 +126,14 @@ class LicenceMcccVersion extends AbstractLicenceMccc
         $this->excelWriter->writeCellXYDiff(
             substr(self::CEL_INTITULE_FORMATION, 0, 1),
             (int) substr(self::CEL_INTITULE_FORMATION, 1),
-            $diffDescriptifs['libelleMention']
+            $diffDescriptifs['libelleMention'],
+            ['wrap' => true]
         );
         $this->excelWriter->writeCellXYDiff(
             substr(self::CEL_INTITULE_PARCOURS, 0, 1),
             (int) substr(self::CEL_INTITULE_PARCOURS, 1),
-            $diffDescriptifs['libelleParcours']
+            $diffDescriptifs['libelleParcours'],
+            ['wrap' => true]
         );
         $modele->setCellValue(self::CEL_COMPOSANTE, $formation->getComposantePorteuse()?->getLibelle());
         if ($formation->isHasParcours() === false) {
@@ -144,13 +146,28 @@ class LicenceMcccVersion extends AbstractLicenceMccc
         $this->excelWriter->writeCellXYDiff(
             substr(self::CEL_RESPONSABLE_MENTION, 0, 1),
             (int) substr(self::CEL_RESPONSABLE_MENTION, 1),
-            $diffDescriptifs['respFormation']
+            $diffDescriptifs['respFormation'],
+            ['wrap' => true]
         );
         $this->excelWriter->writeCellXYDiff(
             substr(self::CEL_RESPONSABLE_PARCOURS, 0, 1),
             (int) substr(self::CEL_RESPONSABLE_PARCOURS, 1),
-            $diffDescriptifs['respParcours']
+            $diffDescriptifs['respParcours'],
+            ['wrap' => true]
         );
+
+        foreach ([
+                     self::CEL_TYPE_FORMATION,
+                     self::CEL_INTITULE_FORMATION,
+                     self::CEL_INTITULE_PARCOURS,
+                     self::CEL_COMPOSANTE,
+                     self::CEL_SITE_FORMATION,
+                     self::CEL_RESPONSABLE_MENTION,
+                     self::CEL_RESPONSABLE_PARCOURS,
+                     self::COL_DETAIL_TYPE_EPREUVES,
+                 ] as $cellWrap) {
+            $modele->getCell($cellWrap)->getStyle()->getAlignment()->setWrapText(true);
+        }
 
         // dates
         $modele->setCellValue(self::CEL_DATE_CONSEIL, $dateConseil?->format('d/m/Y'));
@@ -396,72 +413,83 @@ class LicenceMcccVersion extends AbstractLicenceMccc
                     $this->excelWriter->mergeCellsCaR(self::COL_SEMESTRE, $debutSemestre, self::COL_SEMESTRE, $ligne - 1);
                     $this->excelWriter->writeCellXY(self::COL_SEMESTRE, $debutSemestre, 'S' . $semestre->ordre);
 
-                    $this->excelWriter->writeCellXYDiff(self::COL_HEURES_PRES_CM, $ligne, new DiffObject($totalAnneeOriginal->totalCmPresentiel, $totalAnnee->totalCmPresentiel));
-                    $this->excelWriter->writeCellXYDiff(self::COL_HEURES_PRES_TD, $ligne, new DiffObject($totalAnneeOriginal->totalTdPresentiel, $totalAnnee->totalTdPresentiel));
-                    $this->excelWriter->writeCellXYDiff(self::COL_HEURES_PRES_TP, $ligne, new DiffObject($totalAnneeOriginal->totalTpPresentiel, $totalAnnee->totalTpPresentiel));
-                    $this->excelWriter->writeCellXYDiff(self::COL_HEURES_PRES_TOTAL, $ligne, new DiffObject($totalAnneeOriginal->getTotalPresentiel(), $totalAnnee->getTotalPresentiel()));
+                    $this->excelWriter->writeCellXYDiff(self::COL_HEURES_PRES_CM, $ligne, new DiffObject($totalAnneeOriginal->totalCmPresentiel, $totalAnnee->totalCmPresentiel), ['wrap' => true]);
+                    $this->excelWriter->writeCellXYDiff(self::COL_HEURES_PRES_TD, $ligne, new DiffObject($totalAnneeOriginal->totalTdPresentiel, $totalAnnee->totalTdPresentiel), ['wrap' => true]);
+                    $this->excelWriter->writeCellXYDiff(self::COL_HEURES_PRES_TP, $ligne, new DiffObject($totalAnneeOriginal->totalTpPresentiel, $totalAnnee->totalTpPresentiel), ['wrap' => true]);
+                    $this->excelWriter->writeCellXYDiff(self::COL_HEURES_PRES_TOTAL, $ligne, new DiffObject($totalAnneeOriginal->getTotalPresentiel(), $totalAnnee->getTotalPresentiel()), ['wrap' => true]);
                 }
                 $this->excelWriter->writeCellXYDiff(
                     self::COL_HEURES_DIST_CM,
                     $ligne,
-                    new DiffObject($totalAnneeOriginal->totalCmDistanciel, $totalAnnee->totalCmDistanciel)
+                    new DiffObject($totalAnneeOriginal->totalCmDistanciel, $totalAnnee->totalCmDistanciel),
+                    ['wrap' => true]
                 );
                 $this->excelWriter->writeCellXYDiff(
                     self::COL_HEURES_DIST_TD,
                     $ligne,
-                    new DiffObject($totalAnneeOriginal->totalTdDistanciel, $totalAnnee->totalTdDistanciel)
+                    new DiffObject($totalAnneeOriginal->totalTdDistanciel, $totalAnnee->totalTdDistanciel),
+                    ['wrap' => true]
                 );
                 $this->excelWriter->writeCellXYDiff(
                     self::COL_HEURES_DIST_TP,
                     $ligne,
-                    new DiffObject($totalAnneeOriginal->totalTpDistanciel, $totalAnnee->totalTpDistanciel)
+                    new DiffObject($totalAnneeOriginal->totalTpDistanciel, $totalAnnee->totalTpDistanciel),
+                    ['wrap' => true]
                 );
                 $this->excelWriter->writeCellXYDiff(
                     self::COL_HEURES_DIST_TOTAL,
                     $ligne,
-                    new DiffObject($totalAnneeOriginal->getTotalDistanciel(), $totalAnnee->getTotalDistanciel())
+                    new DiffObject($totalAnneeOriginal->getTotalDistanciel(), $totalAnnee->getTotalDistanciel()),
+                    ['wrap' => true]
                 );
 
                 $this->excelWriter->writeCellXYDiff(
                     self::COL_HEURES_TOTAL,
                     $ligne,
-                    new DiffObject($totalAnneeOriginal->getVolumeTotal(), $totalAnnee->getVolumeTotal())
+                    new DiffObject($totalAnneeOriginal->getVolumeTotal(), $totalAnnee->getVolumeTotal()),
+                    ['wrap' => true]
                 );
 
                 $this->excelWriter->writeCellXYDiff(
                     self::COL_HEURES_PRES_CM,
                     $ligne + 1,
-                    new DiffObject($totalAnneeOriginal->getVolumeTotal(), $totalAnnee->getVolumeTotal())
+                    new DiffObject($totalAnneeOriginal->getVolumeTotal(), $totalAnnee->getVolumeTotal()),
+                    ['wrap' => true]
                 );
 
                 $this->excelWriter->writeCellXYDiff(
                     self::COL_HEURES_PRES_CM,
                     $ligne + 3,
-                    $diffStructure['heuresEctsFormation']['sommeFormationTotalPresDist']
+                    $diffStructure['heuresEctsFormation']['sommeFormationTotalPresDist'],
+                    ['wrap' => true]
                 );
 
                 $this->excelWriter->writeCellXYDiff(
                     self::COL_HEURES_AUTONOMIE,
                     $ligne + 3,
-                    new DiffObject($totalAnneeOriginal->getTotalVolumeTe(), $totalAnnee->getTotalVolumeTe())
+                    new DiffObject($totalAnneeOriginal->getTotalVolumeTe(), $totalAnnee->getTotalVolumeTe()),
+                    ['wrap' => true]
                 );
 
                 $this->excelWriter->writeCellXYDiff(
                     self::COL_HEURES_AUTONOMIE,
                     $ligne,
-                    new DiffObject($totalAnneeOriginal->getTotalVolumeTe(), $totalAnnee->getTotalVolumeTe())
+                    new DiffObject($totalAnneeOriginal->getTotalVolumeTe(), $totalAnnee->getTotalVolumeTe()),
+                    ['wrap' => true]
                 );
 
                 $this->excelWriter->writeCellXYDiff(
                     self::COL_HEURES_AUTONOMIE,
                     $ligne + 1,
-                    new DiffObject($totalAnneeOriginal->getTotalVolumeTe(), $totalAnnee->getTotalVolumeTe())
+                    new DiffObject($totalAnneeOriginal->getTotalVolumeTe(), $totalAnnee->getTotalVolumeTe()),
+                    ['wrap' => true]
                 );
 
                 $this->excelWriter->writeCellXYDiff(
                     self::COL_HEURES_PRES_CM,
                     $ligne + 2,
-                    new DiffObject($totalAnneeOriginal->getTotalEtudiant(), $totalAnnee->getTotalEtudiant())
+                    new DiffObject($totalAnneeOriginal->getTotalEtudiant(), $totalAnnee->getTotalEtudiant()),
+                    ['wrap' => true]
                 );
             }
 
@@ -501,6 +529,20 @@ class LicenceMcccVersion extends AbstractLicenceMccc
             //suppression de la ligne modèle 18
             $this->excelWriter->removeRow(18);
             $this->updateIfNotFull();
+            if ($this->versionFull === false) {
+                foreach (['N5', 'N6', 'N7', 'N9', 'N11', 'N13'] as $cellWrap) {
+                    $this->excelWriter->setCellWrap($cellWrap);
+                }
+            }
+            foreach ([5, 6, 7, 9, 11, 13] as $headerRow) {
+                $this->excelWriter->adaptRowHeightToContent($headerRow);
+            }
+            if ($ligne > 19) {
+                $this->excelWriter->adaptRowsHeightRange(18, $ligne - 2, 44.0);
+            }
+            foreach ([$ligne - 1, $ligne, $ligne + 1, $ligne + 2, $ligne + 4, $ligne + 5, $ligne + 7] as $footerRow) {
+                $this->excelWriter->adaptRowHeightToContent($footerRow);
+            }
             $this->excelWriter->setPrintArea('A1:AD' . $ligne + 7);
             $this->excelWriter->configSheet(
                 ['zoom' => 60,
@@ -543,7 +585,7 @@ class LicenceMcccVersion extends AbstractLicenceMccc
 
         $ec = $structureEc->elementConstitutif;
         $this->excelWriter->insertNewRowBefore($ligne);
-        $this->excelWriter->writeCellXY(self::COL_NUM_EC, $ligne, $ec->getCode());//todo: gérer les cas
+        $this->excelWriter->writeCellXY(self::COL_NUM_EC, $ligne, $ec->getCode(), ['wrap' => true]);//todo: gérer les cas
 
         if ($ec->getNatureUeEc() !== null && $ec->getNatureUeEc()->isLibre() === true) {
             $this->excelWriter->writeCellXY(self::COL_INTITULE_EC, $ligne, $ec->getLibelle() . ' (EC à choix libre) ' . $ec->getTexteEcLibre(), ['wrap' => true]);
@@ -562,7 +604,7 @@ class LicenceMcccVersion extends AbstractLicenceMccc
 
             // langue
             $texte = implode('; ', $ec->getFicheMatiere()->getLanguesDispenseArray());
-            $this->excelWriter->writeCellXY(self::COL_LANGUE_EC, $ligne, $texte);
+            $this->excelWriter->writeCellXY(self::COL_LANGUE_EC, $ligne, $texte, ['wrap' => true]);
 
             $anglais = in_array('en', array_map('strtolower', $ec->getFicheMatiere()->getLangueSupport()), true);
             $this->excelWriter->writeCellXY(self::COL_SUPPORT_ANGLAIS, $ligne, $anglais ? 'O' : 'N');
@@ -579,14 +621,14 @@ class LicenceMcccVersion extends AbstractLicenceMccc
             //suppression des doublons
             $texte = array_unique($texte);
             $texte = implode(', ', $texte);
-            $this->excelWriter->writeCellXY(self::COL_COMPETENCES, $ligne, $texte);
+            $this->excelWriter->writeCellXY(self::COL_COMPETENCES, $ligne, $texte, ['wrap' => true]);
         } else {
             $this->excelWriter->writeCellXY(self::COL_INTITULE_EC, $ligne, $ec->getTexteEcLibre(), ['wrap' => true]);
         }
 
         // MCCC
         if ($structureEc->elementConstitutif->isControleAssiduite() === true) {
-            $this->excelWriter->writeCellXY(self::COL_MCCC_CCI, $ligne, 'Contrôle d\'assiduité');
+            $this->excelWriter->writeCellXY(self::COL_MCCC_CCI, $ligne, 'Contrôle d\'assiduité', ['wrap' => true]);
         } else {
             if (array_key_exists('mcccs', $diffEc) && array_key_exists('original', $diffEc['mcccs']) && array_key_exists('new', $diffEc['mcccs'])) {
                 $mcccsOriginal = $this->getMcccs($diffEc['mcccs']['original'], $diffEc['typeMccc']->original ?? '');
@@ -611,7 +653,7 @@ class LicenceMcccVersion extends AbstractLicenceMccc
                 }
 
                 foreach ($diffMccc as $key => $value) {
-                    $this->excelWriter->writeCellXYDiff(constant(self::class . '::' . $key), $ligne, $value);
+                    $this->excelWriter->writeCellXYDiff(constant(self::class . '::' . $key), $ligne, $value, ['wrap' => true]);
                 }
             } elseif (array_key_exists('mcccs', $diffEc) && array_key_exists('new', $diffEc['mcccs'])) {
                 $mcccsNew = $this->getMcccs($diffEc['mcccs']['new'], $diffEc['typeMccc']->new);
@@ -626,27 +668,27 @@ class LicenceMcccVersion extends AbstractLicenceMccc
                 }
 
                 foreach ($diffMccc as $key => $value) {
-                    $this->excelWriter->writeCellXYDiff(constant(self::class . '::' . $key), $ligne, $value);
+                    $this->excelWriter->writeCellXYDiff(constant(self::class . '::' . $key), $ligne, $value, ['wrap' => true]);
                 }
             }
 
-            $this->excelWriter->writeCellXY(self::COL_TYPE_EC, $ligne, $ec->getTypeEc() ? $ec->getTypeEc()->getLibelle() : '');
+            $this->excelWriter->writeCellXY(self::COL_TYPE_EC, $ligne, $ec->getTypeEc() ? $ec->getTypeEc()->getLibelle() : '', ['wrap' => true]);
         }
         // Heures
-        $this->excelWriter->writeCellXYDiff(self::COL_ECTS, $ligne, $diffEc['heuresEctsEc']['ects']);
-        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_PRES_CM, $ligne, $diffEc['heuresEctsEc']['cmPres']);
-        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_PRES_TD, $ligne, $diffEc['heuresEctsEc']['tdPres']);
-        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_PRES_TP, $ligne, $diffEc['heuresEctsEc']['tpPres']);
-        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_PRES_TOTAL, $ligne, $diffEc['heuresEctsEc']['sommeEcTotalPres']);
+        $this->excelWriter->writeCellXYDiff(self::COL_ECTS, $ligne, $diffEc['heuresEctsEc']['ects'], ['wrap' => true]);
+        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_PRES_CM, $ligne, $diffEc['heuresEctsEc']['cmPres'], ['wrap' => true]);
+        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_PRES_TD, $ligne, $diffEc['heuresEctsEc']['tdPres'], ['wrap' => true]);
+        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_PRES_TP, $ligne, $diffEc['heuresEctsEc']['tpPres'], ['wrap' => true]);
+        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_PRES_TOTAL, $ligne, $diffEc['heuresEctsEc']['sommeEcTotalPres'], ['wrap' => true]);
 
         //si pas distanciel, griser...
-        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_DIST_CM, $ligne, $diffEc['heuresEctsEc']['cmDist']);
-        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_DIST_TD, $ligne, $diffEc['heuresEctsEc']['tdDist']);
-        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_DIST_TP, $ligne, $diffEc['heuresEctsEc']['tpDist']);
-        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_DIST_TOTAL, $ligne, $diffEc['heuresEctsEc']['sommeEcTotalDist']);
-        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_AUTONOMIE, $ligne, $diffEc['heuresEctsEc']['tePres']);
+        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_DIST_CM, $ligne, $diffEc['heuresEctsEc']['cmDist'], ['wrap' => true]);
+        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_DIST_TD, $ligne, $diffEc['heuresEctsEc']['tdDist'], ['wrap' => true]);
+        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_DIST_TP, $ligne, $diffEc['heuresEctsEc']['tpDist'], ['wrap' => true]);
+        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_DIST_TOTAL, $ligne, $diffEc['heuresEctsEc']['sommeEcTotalDist'], ['wrap' => true]);
+        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_AUTONOMIE, $ligne, $diffEc['heuresEctsEc']['tePres'], ['wrap' => true]);
 
-        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_TOTAL, $ligne, $diffEc['heuresEctsEc']['sommeEcTotalPresDist']);
+        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_TOTAL, $ligne, $diffEc['heuresEctsEc']['sommeEcTotalPresDist'], ['wrap' => true]);
 
         $ligne++;
         return $ligne;
@@ -655,24 +697,24 @@ class LicenceMcccVersion extends AbstractLicenceMccc
     private function afficheEcSupprime(int $ligne, array $diffEc): int
     {
         $this->excelWriter->insertNewRowBefore($ligne);
-        $this->excelWriter->writeCellXYDiff(self::COL_NUM_EC, $ligne, $diffEc['code']);
+        $this->excelWriter->writeCellXYDiff(self::COL_NUM_EC, $ligne, $diffEc['code'], ['wrap' => true]);
         $this->excelWriter->writeCellXYDiff(self::COL_INTITULE_EC, $ligne, $diffEc['libelle'], ['wrap' => true]);
 
         // Heures
-        $this->excelWriter->writeCellXYDiff(self::COL_ECTS, $ligne, $diffEc['heuresEctsEc']['ects']);
-        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_PRES_CM, $ligne, $diffEc['heuresEctsEc']['cmPres']);
-        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_PRES_TD, $ligne, $diffEc['heuresEctsEc']['tdPres']);
-        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_PRES_TP, $ligne, $diffEc['heuresEctsEc']['tpPres']);
-        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_PRES_TOTAL, $ligne, $diffEc['heuresEctsEc']['sommeEcTotalPres']);
+        $this->excelWriter->writeCellXYDiff(self::COL_ECTS, $ligne, $diffEc['heuresEctsEc']['ects'], ['wrap' => true]);
+        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_PRES_CM, $ligne, $diffEc['heuresEctsEc']['cmPres'], ['wrap' => true]);
+        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_PRES_TD, $ligne, $diffEc['heuresEctsEc']['tdPres'], ['wrap' => true]);
+        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_PRES_TP, $ligne, $diffEc['heuresEctsEc']['tpPres'], ['wrap' => true]);
+        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_PRES_TOTAL, $ligne, $diffEc['heuresEctsEc']['sommeEcTotalPres'], ['wrap' => true]);
 
         //si pas distanciel, griser...
-        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_DIST_CM, $ligne, $diffEc['heuresEctsEc']['cmDist']);
-        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_DIST_TD, $ligne, $diffEc['heuresEctsEc']['tdDist']);
-        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_DIST_TP, $ligne, $diffEc['heuresEctsEc']['tpDist']);
-        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_DIST_TOTAL, $ligne, $diffEc['heuresEctsEc']['sommeEcTotalDist']);
-        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_AUTONOMIE, $ligne, $diffEc['heuresEctsEc']['tePres']);
+        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_DIST_CM, $ligne, $diffEc['heuresEctsEc']['cmDist'], ['wrap' => true]);
+        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_DIST_TD, $ligne, $diffEc['heuresEctsEc']['tdDist'], ['wrap' => true]);
+        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_DIST_TP, $ligne, $diffEc['heuresEctsEc']['tpDist'], ['wrap' => true]);
+        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_DIST_TOTAL, $ligne, $diffEc['heuresEctsEc']['sommeEcTotalDist'], ['wrap' => true]);
+        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_AUTONOMIE, $ligne, $diffEc['heuresEctsEc']['tePres'], ['wrap' => true]);
 
-        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_TOTAL, $ligne, $diffEc['heuresEctsEc']['sommeEcTotalPresDist']);
+        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_TOTAL, $ligne, $diffEc['heuresEctsEc']['sommeEcTotalPresDist'], ['wrap' => true]);
 
         $ligne++;
         return $ligne;
@@ -684,24 +726,24 @@ class LicenceMcccVersion extends AbstractLicenceMccc
 
         $this->excelWriter->mergeCellsCaR(self::COL_UE, $ligne, self::COL_COMPETENCES, $ligne);
         $this->excelWriter->mergeCellsCaR(self::COL_MCCC_CCI, $ligne, self::COL_MCCC_SECONDE_CHANCE_CT, $ligne);
-        $this->excelWriter->writeCellXY(self::COL_UE, $ligne, 'Total semestre S' . $semestre->ordre . ' ', ['style' => 'HORIZONTAL_RIGHT']);
+        $this->excelWriter->writeCellXY(self::COL_UE, $ligne, 'Total semestre S' . $semestre->ordre . ' ', ['style' => 'HORIZONTAL_RIGHT', 'wrap' => true]);
         //somme ECTS semestre
-        $this->excelWriter->writeCellXYDiff(self::COL_ECTS, $ligne, $diffSemestre['heuresEctsSemestre']['sommeSemestreEcts']);
+        $this->excelWriter->writeCellXYDiff(self::COL_ECTS, $ligne, $diffSemestre['heuresEctsSemestre']['sommeSemestreEcts'], ['wrap' => true]);
 
         //ligne de somme du semestre
-        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_PRES_CM, $ligne, $diffSemestre['heuresEctsSemestre']['sommeSemestreCmPres']);
-        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_PRES_TD, $ligne, $diffSemestre['heuresEctsSemestre']['sommeSemestreTdPres']);
-        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_PRES_TP, $ligne, $diffSemestre['heuresEctsSemestre']['sommeSemestreTpPres']);
-        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_PRES_TOTAL, $ligne, $diffSemestre['heuresEctsSemestre']['sommeSemestreTotalPres']);
+        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_PRES_CM, $ligne, $diffSemestre['heuresEctsSemestre']['sommeSemestreCmPres'], ['wrap' => true]);
+        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_PRES_TD, $ligne, $diffSemestre['heuresEctsSemestre']['sommeSemestreTdPres'], ['wrap' => true]);
+        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_PRES_TP, $ligne, $diffSemestre['heuresEctsSemestre']['sommeSemestreTpPres'], ['wrap' => true]);
+        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_PRES_TOTAL, $ligne, $diffSemestre['heuresEctsSemestre']['sommeSemestreTotalPres'], ['wrap' => true]);
 
-        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_DIST_CM, $ligne, $diffSemestre['heuresEctsSemestre']['sommeSemestreCmDist']);
-        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_DIST_TD, $ligne, $diffSemestre['heuresEctsSemestre']['sommeSemestreTdDist']);
-        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_DIST_TP, $ligne, $diffSemestre['heuresEctsSemestre']['sommeSemestreTpDist']);
-        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_DIST_TOTAL, $ligne, $diffSemestre['heuresEctsSemestre']['sommeSemestreTotalDist']);
+        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_DIST_CM, $ligne, $diffSemestre['heuresEctsSemestre']['sommeSemestreCmDist'], ['wrap' => true]);
+        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_DIST_TD, $ligne, $diffSemestre['heuresEctsSemestre']['sommeSemestreTdDist'], ['wrap' => true]);
+        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_DIST_TP, $ligne, $diffSemestre['heuresEctsSemestre']['sommeSemestreTpDist'], ['wrap' => true]);
+        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_DIST_TOTAL, $ligne, $diffSemestre['heuresEctsSemestre']['sommeSemestreTotalDist'], ['wrap' => true]);
 
-        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_TOTAL, $ligne, $diffSemestre['heuresEctsSemestre']['sommeSemestreTotalPresDist']);
+        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_TOTAL, $ligne, $diffSemestre['heuresEctsSemestre']['sommeSemestreTotalPresDist'], ['wrap' => true]);
 
-        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_AUTONOMIE, $ligne, $diffSemestre['heuresEctsSemestre']['sommeSemestreTePres']);
+        $this->excelWriter->writeCellXYDiff(self::COL_HEURES_AUTONOMIE, $ligne, $diffSemestre['heuresEctsSemestre']['sommeSemestreTePres'], ['wrap' => true]);
         $this->lignesSemestre[] = $ligne;
 
         $ligne++;
@@ -724,17 +766,23 @@ class LicenceMcccVersion extends AbstractLicenceMccc
 
         $ligne = 16;
         $this->excelWriter->setSheet($modele);
+        foreach (['D5', 'D6', 'D7', 'D11', 'D13'] as $cellWrap) {
+            $this->excelWriter->setCellWrap($cellWrap);
+        }
+        foreach ([5, 6, 7, 11, 13] as $headerRow) {
+            $this->excelWriter->adaptRowHeightToContent($headerRow, 16.0);
+        }
         foreach ($bccs as $bcc) {
             $this->excelWriter->writeCellXY(1, $ligne, $bcc->getCode(), ['font-weight' => 'bold', 'style' => 'HORIZONTAL_RIGHT']);
             $this->excelWriter->writeCellXY(2, $ligne, $bcc->getLibelle(), ['wrap' => true, 'font-weight' => 'bold']);
             $this->excelWriter->mergeCellsCaR(2, $ligne, 3, $ligne);
+            $this->excelWriter->adaptRowHeightToContent($ligne, 20.0);
             $ligne++;
             foreach ($bcc->getCompetences() as $competence) {
                 $this->excelWriter->writeCellXY(2, $ligne, $competence->getCode(), ['font-weight' => 'bold', 'style' => 'HORIZONTAL_RIGHT', 'valign' => 'VERTICAL_CENTER']);
                 $this->excelWriter->mergeCellsCaR(3, $ligne, 4, $ligne);
                 $this->excelWriter->writeCellXY(3, $ligne, $competence->getLibelle(), ['wrap' => true]);
-                $height = ceil(strlen($competence->getLibelle()) / 140) * 15;
-                $this->excelWriter->getRowDimension($ligne, $height);
+                $this->excelWriter->adaptRowHeightToContent($ligne, 20.0);
                 $ligne++;
             }
             $ligne++;

@@ -109,6 +109,22 @@ class M2eMccc extends AbstractM2eMccc
         $modele->setCellValue(self::CEL_RESPONSABLE_MENTION, $formation->getResponsableMention()?->getDisplay());
         $modele->setCellValue(self::CEL_RESPONSABLE_PARCOURS, $parcours->getRespParcours()?->getDisplay());
 
+        if ($modele->getCell(self::COL_DETAIL_TYPE_EPREUVES)->isInMergeRange() === false) {
+            $modele->mergeCells('A28:E28');
+        }
+        foreach ([
+                     self::CEL_TYPE_FORMATION,
+                     self::CEL_INTITULE_FORMATION,
+                     self::CEL_INTITULE_PARCOURS,
+                     self::CEL_COMPOSANTE,
+                     self::CEL_SITE_FORMATION,
+                     self::CEL_RESPONSABLE_MENTION,
+                     self::CEL_RESPONSABLE_PARCOURS,
+                     self::COL_DETAIL_TYPE_EPREUVES,
+                 ] as $cellWrap) {
+            $modele->getCell($cellWrap)->getStyle()->getAlignment()->setWrapText(true);
+        }
+
         // dates
         $modele->setCellValue(self::CEL_DATE_CONSEIL, $dateConseil?->format('d/m/Y'));
         $modele->setCellValue(self::CEL_DATE_CFVU, $dateCfvu?->format('d/m/Y'));
@@ -386,7 +402,22 @@ class M2eMccc extends AbstractM2eMccc
             //suppression de la ligne modèle 18
             $this->excelWriter->removeRow(18);
             $this->updateIfNotFull();
-            $this->excelWriter->setPrintArea('A1:AD' . $ligne + 7);
+            if ($this->versionFull === false) {
+                foreach (['N5', 'N6', 'N7', 'N9', 'N11', 'N13'] as $cellWrap) {
+                    $this->excelWriter->setCellWrap($cellWrap);
+                }
+            }
+            foreach ([5, 6, 7, 9, 11, 13] as $headerRow) {
+                $this->excelWriter->adaptRowHeightToContent($headerRow);
+            }
+            if ($ligne > 19) {
+                $this->excelWriter->adaptRowsHeightRange(18, $ligne - 2, 29.0);
+            }
+            foreach ([$ligne + 5, $ligne + 6, $ligne + 8] as $footerRow) {
+                $this->excelWriter->adaptRowHeightToContent($footerRow);
+            }
+            $lastCol = Coordinate::stringFromColumnIndex(max(30, $colUe ?? 30));
+            $this->excelWriter->setPrintArea('A1:' . $lastCol . ($ligne + 8));
             $this->excelWriter->configSheet(
                 ['zoom' => 60,
                     'topLeftCell' => 'A1']
@@ -420,7 +451,7 @@ class M2eMccc extends AbstractM2eMccc
     {
         $ec = $structureEc->elementConstitutif;
         $this->excelWriter->insertNewRowBefore($ligne);
-        $this->excelWriter->writeCellXY(self::COL_NUM_EC, $ligne, $ec->getCode());//todo: gérer les cas
+        $this->excelWriter->writeCellXY(self::COL_NUM_EC, $ligne, $ec->getCode(), ['wrap' => true]);//todo: gérer les cas
 
         if ($ec->getNatureUeEc() !== null && $ec->getNatureUeEc()->isLibre() === true) {
             $this->excelWriter->writeCellXY(self::COL_INTITULE_EC, $ligne, $ec->getLibelle() . ' (EC à choix libre) ' . $ec->getTexteEcLibre(), ['wrap' => true]);
@@ -439,7 +470,7 @@ class M2eMccc extends AbstractM2eMccc
 
             // langue
             $texte = implode('; ', $ec->getFicheMatiere()->getLanguesDispenseArray());
-            $this->excelWriter->writeCellXY(self::COL_LANGUE_EC, $ligne, $texte);
+            $this->excelWriter->writeCellXY(self::COL_LANGUE_EC, $ligne, $texte, ['wrap' => true]);
 
             $anglais = in_array('en', array_map('strtolower', $ec->getFicheMatiere()->getLangueSupport()), true);
             $this->excelWriter->writeCellXY(self::COL_SUPPORT_ANGLAIS, $ligne, $anglais ? 'O' : 'N');
@@ -472,14 +503,14 @@ class M2eMccc extends AbstractM2eMccc
                 $displayMccc->calculDisplayMccc();
                 $mcccArray = $displayMccc->toArray();
                 foreach ($mcccArray as $key => $value) {
-                    $this->excelWriter->writeCellXY(constant(self::class . '::' . $key), $ligne, $value);
+                    $this->excelWriter->writeCellXY(constant(self::class . '::' . $key), $ligne, $value, ['wrap' => true]);
                 }
             }
         } else {
-            $this->excelWriter->writeCellXY(self::COL_MCCC_CCI, $ligne, 'Contrôle d\'assiduité');
+            $this->excelWriter->writeCellXY(self::COL_MCCC_CCI, $ligne, 'Contrôle d\'assiduité', ['wrap' => true]);
         }
 
-        $this->excelWriter->writeCellXY(self::COL_TYPE_EC, $ligne, $ec->getTypeEc() ? $ec->getTypeEc()->getLibelle() : '');
+        $this->excelWriter->writeCellXY(self::COL_TYPE_EC, $ligne, $ec->getTypeEc() ? $ec->getTypeEc()->getLibelle() : '', ['wrap' => true]);
 
         // Heures
         $this->excelWriter->writeCellXY(self::COL_ECTS, $ligne, $structureEc->heuresEctsEc->ects === 0.0 ? '' : $structureEc->heuresEctsEc->ects);
@@ -547,17 +578,26 @@ class M2eMccc extends AbstractM2eMccc
 
         $ligne = 16;
         $this->excelWriter->setSheet($modele);
+        if ($modele->getColumnDimension('D')->getWidth() <= 0) {
+            $this->excelWriter->getColumnDimension('D', 65);
+        }
+        foreach (['D5', 'D6', 'D7', 'D11', 'D13'] as $cellWrap) {
+            $this->excelWriter->setCellWrap($cellWrap);
+        }
+        foreach ([5, 6, 7, 11, 13] as $headerRow) {
+            $this->excelWriter->adaptRowHeightToContent($headerRow, 16.0);
+        }
         foreach ($bccs as $bcc) {
             $this->excelWriter->writeCellXY(1, $ligne, $bcc->getCode(), ['font-weight' => 'bold', 'style' => 'HORIZONTAL_RIGHT']);
             $this->excelWriter->writeCellXY(2, $ligne, $bcc->getLibelle(), ['wrap' => true, 'font-weight' => 'bold']);
             $this->excelWriter->mergeCellsCaR(2, $ligne, 3, $ligne);
+            $this->excelWriter->adaptRowHeightToContent($ligne, 20.0);
             $ligne++;
             foreach ($bcc->getCompetences() as $competence) {
                 $this->excelWriter->writeCellXY(2, $ligne, $competence->getCode(), ['font-weight' => 'bold', 'style' => 'HORIZONTAL_RIGHT', 'valign' => 'VERTICAL_CENTER']);
                 $this->excelWriter->mergeCellsCaR(3, $ligne, 4, $ligne);
                 $this->excelWriter->writeCellXY(3, $ligne, $competence->getLibelle(), ['wrap' => true]);
-                $height = ceil(strlen($competence->getLibelle()) / 140) * 15;
-                $this->excelWriter->getRowDimension($ligne, $height);
+                $this->excelWriter->adaptRowHeightToContent($ligne, 20.0);
                 $ligne++;
             }
             $ligne++;

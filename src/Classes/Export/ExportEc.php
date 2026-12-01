@@ -92,13 +92,13 @@ class ExportEc implements ExportInterface
     public function export(CampagneCollecte $anneeUniversitaire): StreamedResponse
     {
         $this->prepareExport($anneeUniversitaire);
-        return $this->excelWriter->genereFichier($this->fileName);
+        return $this->excelWriter->genereFichier($this->fileName, official: false);
     }
 
     public function exportLink(CampagneCollecte $campagneCollecte): string
     {
         $this->prepareExport($campagneCollecte);
-        $this->excelWriter->saveFichier($this->fileName, $this->dir . 'zip/');
+        $this->excelWriter->saveFichier($this->fileName, $this->dir . 'zip/', official: false);
         return $this->fileName . '.xlsx';
     }
 }

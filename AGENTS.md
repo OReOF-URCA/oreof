@@ -18,41 +18,44 @@ Icons, Chart.js). Métier universitaire : offre de formation, maquettes, parcour
 
 ## Points d'architecture (vérifier avant de modifier)
 
-| Sujet | Où regarder | Règle |
-|---|---|---|
-| Services | `config/services.yaml` | autowire/autoconfigure depuis `src/` ; tag explicite si un registre les consomme |
-| Type de diplôme | `src/TypeDiplome/TypeDiplomeResolver.php`, `src/TypeDiplome/Diplomes/{But,Daeu,Licence,M2E}/` | clé = `TypeDiplome::libelleCourt` en majuscules |
-| Workflows | `config/packages/workflow.yaml`, `src/Workflow/StepHandlerRegistry.php` | les `metadata` pilotent aussi l'UI (boutons, icônes, formulaires, destinataires) |
-| Versioning | `src/Service/Versioning*.php` | ne jamais dupliquer cette logique |
-| Uploads | `src/Service/SecureUploadService.php` | ne pas contourner les contrôles extension/MIME/taille |
-| DTO | `src/DTO/` | `StructureParcours`, `HeuresEctsFormation`, `WorkFlowData`… |
-| Async | `config/packages/messenger.yaml`, `App\Service\PythonJobLauncher`, `python_worker/` | transports `async_export`, `async_email`, `async_mccc_backup` (+ jobs `ProcessGenerationJobMessage`/`RequestGenerationJobMessage`) ; attention aux effets de bord |
-| Sécurité | `config/packages/security.yaml` | attention aux routes d'export publiques |
-| Navigation | `src/Navigation/` | le menu est la source unique (topbar, pages de section, breadcrumbs) |
-| Schéma BDD | `migrations/`, `src/Command/MigrateV2Command.php` | voir `docs/architecture/migration-v2.md` |
+| Sujet               | Où regarder                                                                                                              | Règle                                                                                                                                                             |
+|---------------------|--------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Services            | `config/services.yaml`                                                                                                   | autowire/autoconfigure depuis `src/` ; tag explicite si un registre les consomme                                                                                  |
+| Type de diplôme     | `src/TypeDiplome/TypeDiplomeResolver.php`, `src/TypeDiplome/Diplomes/{But,Daeu,Licence,M2E}/`                            | clé = `TypeDiplome::libelleCourt` en majuscules                                                                                                                   |
+| Workflows           | `config/packages/workflow.yaml`, `src/Workflow/StepHandlerRegistry.php`                                                  | les `metadata` pilotent aussi l'UI (boutons, icônes, formulaires, destinataires)                                                                                  |
+| Versioning          | `src/Service/Versioning*.php`                                                                                            | ne jamais dupliquer cette logique                                                                                                                                 |
+| Uploads             | `src/Service/SecureUploadService.php`                                                                                    | ne pas contourner les contrôles extension/MIME/taille                                                                                                             |
+| DTO                 | `src/DTO/`                                                                                                               | `StructureParcours`, `HeuresEctsFormation`, `WorkFlowData`…                                                                                                       |
+| Async               | `config/packages/messenger.yaml`, `App\Service\PythonJobLauncher`, `python_worker/`                                      | transports `async_export`, `async_email`, `async_mccc_backup` (+ jobs `ProcessGenerationJobMessage`/`RequestGenerationJobMessage`) ; attention aux effets de bord |
+| Sécurité            | `config/packages/security.yaml`                                                                                          | attention aux routes d'export publiques                                                                                                                           |
+| Navigation          | `src/Navigation/`                                                                                                        | le menu est la source unique (topbar, pages de section, breadcrumbs)                                                                                              |
+| Exports PDF / Excel | `src/Service/Export/{ExportBranding,OreofSpreadsheetRenderer}.php`, `src/Classes/{MyGotenbergPdf,Excel/ExcelWriter}.php` | utiliser `OreofSpreadsheetRenderer` pour les exports Excel Twig ; `official: true` par défaut (`standard` = `official: false` explicite, `withTemplate`)          |
+| Schéma BDD          | `migrations/`, `src/Command/MigrateV2Command.php`                                                                        | voir `docs/architecture/migration-v2.md`                                                                                                                          |
 
 ## Routage : quelle doc lire
 
-| Tâche | Lire |
-|---|---|
-| Template Twig, CSS, composant UI, migration Bootstrap | `docs/ui-conventions/ui-conventions.md` |
-| Icônes (Symfony UX Icons : `mdi:*`, `ph:*` en priorité, `icon:*`) | `docs/ui-conventions/icones.md` |
-| Menu, section, breadcrumb | `docs/composants/navigation.md` |
-| Aides contextuelles, FAQ, import/export des aides | `docs/composants/aides-faq.md` |
-| Rédiger le contenu d'une aide ou d'une question de FAQ (ton, structure, Markdown, import) | `docs/composants/redaction-aides-faq.md` |
-| Page `/tutoriels` des vidéos tutoriel, composant `CopyLinkButton` | `docs/composants/tutoriels-video.md` |
-| Recherche plein texte (`/recherche/parcours`, moteur fuzzy) | `docs/composants/recherche.md` |
-| Synchronisation B.U.T. / ORéBUT | `docs/composants/synchronisation-orebut.md` |
-| API Apprentissage / RNCP & composant RncpField | `docs/composants/rncp-api.md` |
-| Synthèse IA des modifications (`FicheMatiere`, configuration `AI_*`) | `docs/composants/synthese-ia.md` |
-| Champs JSON configurables (`JsonConfigType`, `DynamicFieldsType`) | `docs/formulaires/README.md` |
-| Entité, colonne, migration, bascule V2 | `docs/architecture/migration-v2.md`, `docs/architecture/modifications-bdd-v1-v2.md` |
-| Refonte structure/validation/rendu de maquette | `docs/architecture/maquette-modulaire.md` |
-| Audit des formulaires, retours usagers, callOut | `docs/testing/audit-form-feedback.md` |
-| Écrire/lancer des tests | `docs/testing/README.md` |
-| Commande `app:*` | `docs/ops/command.md` |
-| Installation, déploiement | `docs/ops/install.md` |
-| CI/CD, workflows GitHub, release, hotfix | `docs/ops/ci-cd.md` |
+| Tâche                                                                                           | Lire                                                                                |
+|-------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------|
+| Template Twig, CSS, composant UI, migration Bootstrap                                           | `docs/ui-conventions/ui-conventions.md`                                             |
+| Icônes (Symfony UX Icons : `mdi:*`, `ph:*` en priorité, `icon:*`)                               | `docs/ui-conventions/icones.md`                                                     |
+| Menu, section, breadcrumb                                                                       | `docs/composants/navigation.md`                                                     |
+| Exports PDF & Excel (charte, `ExportBranding`, `OreofSpreadsheetRenderer`, bandeau, `À propos`) | `docs/composants/exports-pdf-excel.md`, `docs/composants/exports-ia-guide.md`       |
+| Aides contextuelles, FAQ, import/export des aides                                               | `docs/composants/aides-faq.md`                                                      |
+| Rédiger le contenu d'une aide ou d'une question de FAQ (ton, structure, Markdown, import)       | `docs/composants/redaction-aides-faq.md`                                            |
+| Page `/tutoriels` des vidéos tutoriel, composant `CopyLinkButton`                               | `docs/composants/tutoriels-video.md`                                                |
+| Recherche plein texte (`/recherche/parcours`, moteur fuzzy)                                     | `docs/composants/recherche.md`                                                      |
+| Synchronisation B.U.T. / ORéBUT                                                                 | `docs/composants/synchronisation-orebut.md`                                         |
+| API Apprentissage / RNCP & composant RncpField                                                  | `docs/composants/rncp-api.md`                                                       |
+| Synthèse IA des modifications (`FicheMatiere`, configuration `AI_*`)                            | `docs/composants/synthese-ia.md`                                                    |
+| Indicateur de cohérence des contenus (`Parcours` / `FicheMatiere`, pré-filtre + IA, Pilotage)   | `docs/composants/coherence-ia.md`                                                   |
+| Champs JSON configurables (`JsonConfigType`, `DynamicFieldsType`)                               | `docs/formulaires/README.md`                                                        |
+| Entité, colonne, migration, bascule V2                                                          | `docs/architecture/migration-v2.md`, `docs/architecture/modifications-bdd-v1-v2.md` |
+| Refonte structure/validation/rendu de maquette                                                  | `docs/architecture/maquette-modulaire.md`                                           |
+| Audit des formulaires, retours usagers, callOut                                                 | `docs/testing/audit-form-feedback.md`                                               |
+| Écrire/lancer des tests                                                                         | `docs/testing/README.md`                                                            |
+| Commande `app:*`                                                                                | `docs/ops/command.md`                                                               |
+| Installation, déploiement                                                                       | `docs/ops/install.md`                                                               |
+| CI/CD, workflows GitHub, release, hotfix                                                        | `docs/ops/ci-cd.md`                                                                 |
 
 Index complet : `docs/README.md`.
 

@@ -94,7 +94,8 @@ class ExportSyntheseModification
                         'dpe' => $campagneCollecte,
                         'dateCfvu' => $resolvedDateCfvu,
                     ],
-                    Tools::FileName($form->getSlug())
+                    Tools::FileName($form->getSlug()),
+                    ['official' => false]
                 );
             }
         }

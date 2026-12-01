@@ -11,6 +11,7 @@ use App\Entity\Parcours;
 use App\Form\Admin\PilotageParcoursLienCourtType;
 use App\Navigation\Breadcrumb\Attribute\Breadcrumb;
 use App\Repository\ParcoursRepository;
+use App\Service\Parcours\PilotageParcoursExcelExporter;
 use App\Utils\TurboStreamResponseFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -23,9 +24,10 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 class PilotageParcoursLiensCourtsController extends BaseController
 {
     public function __construct(
-        private readonly ParcoursRepository         $parcoursRepository,
-        private readonly TurboStreamResponseFactory $turboStream,
-        private readonly EntityManagerInterface     $entityManager,
+        private readonly ParcoursRepository            $parcoursRepository,
+        private readonly TurboStreamResponseFactory    $turboStream,
+        private readonly PilotageParcoursExcelExporter $excelExporter,
+        private readonly EntityManagerInterface        $entityManager,
     )
     {
     }
@@ -44,6 +46,21 @@ class PilotageParcoursLiensCourtsController extends BaseController
             'selectedCampagne' => $selectedCampagne,
             'stats' => $stats,
         ]);
+    }
+
+    #[Route('/export', name: 'export', methods: ['GET'])]
+    public function export(): Response
+    {
+        $campagne = $this->dataUserSession->getCampagneCollecte();
+        if ($campagne === null) {
+            $this->addFlash('warning', 'Aucune campagne de collecte sélectionnée.');
+
+            return $this->redirectToRoute('app_admin_pilotage_liens_courts_index');
+        }
+
+        $parcoursList = $this->parcoursRepository->findForDescriptifsByCampagne($campagne);
+
+        return $this->excelExporter->exportLiensCourts($parcoursList, $campagne);
     }
 
     #[Route('/{id}/edit', name: 'edit', methods: ['GET', 'POST'])]
