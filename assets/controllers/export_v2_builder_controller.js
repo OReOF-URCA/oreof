@@ -19,6 +19,12 @@ export default class extends Controller {
         'emptyMessage',
         'tryLink',
         'previewFrame',
+        'visibiliteSelect',
+        'composanteField',
+        'composanteSelect',
+        'modeleScopeFilter',
+        'modeleSearchFilter',
+        'savedModeleCard',
     ]
 
     connect() {
@@ -30,6 +36,37 @@ export default class extends Controller {
         this.renderSelectedList()
         this.syncGroupToggles()
         this.syncTryLink()
+        this.syncVisibiliteComposante()
+    }
+
+    onVisibiliteChange() {
+        this.syncVisibiliteComposante()
+    }
+
+    syncVisibiliteComposante() {
+        if (!this.hasVisibiliteSelectTarget || !this.hasComposanteFieldTarget) {
+            return
+        }
+        const isComposante = this.visibiliteSelectTarget.value === 'composante'
+        this.composanteFieldTarget.classList.toggle('hidden', !isComposante)
+        if (this.hasComposanteSelectTarget) {
+            this.composanteSelectTarget.required = isComposante
+        }
+    }
+
+    filterSavedModeles() {
+        const scope = this.hasModeleScopeFilterTarget ? this.modeleScopeFilterTarget.value : ''
+        const query = this.hasModeleSearchFilterTarget
+            ? (this.modeleSearchFilterTarget.value || '').trim().toLowerCase()
+            : ''
+
+        this.savedModeleCardTargets.forEach((card) => {
+            const cardScope = card.dataset.visibilite || ''
+            const cardText = card.dataset.searchText || ''
+            const matchesScope = scope === '' || cardScope === scope
+            const matchesText = query === '' || cardText.includes(query)
+            card.classList.toggle('hidden', !(matchesScope && matchesText))
+        })
     }
 
     applyStarterPreset(event) {

@@ -6,6 +6,7 @@ export default class extends Controller {
         downloadUrl: String,
         scopeOptionsUrl: String,
         builderBaseUrl: String,
+        defaultPreset: String,
         presets: Object,
     }
 
@@ -13,6 +14,7 @@ export default class extends Controller {
         'form',
         'presetSelect',
         'presetDescription',
+        'presetScopeBadge',
         'columnsCountBadge',
         'toggleColumnsButton',
         'inlineColumnsPanel',
@@ -201,7 +203,7 @@ export default class extends Controller {
         }
 
         this.selectedRowIds.clear()
-        this.setPresetSelectValue('synthese')
+        this.setPresetSelectValue(this.defaultPresetValue || 'custom')
 
         const allScope = this.scopeInputTargets.find((input) => input.value === 'all')
         if (allScope) {
@@ -326,7 +328,7 @@ export default class extends Controller {
         if (this.hasPresetSelectTarget && this.presetSelectTarget.value !== '') {
             return this.presetSelectTarget.value
         }
-        return 'synthese'
+        return this.defaultPresetValue || 'custom'
     }
 
     setPresetSelectValue(code) {
@@ -383,6 +385,21 @@ export default class extends Controller {
         })
         if (this.hasPresetDescriptionTarget && preset) {
             this.presetDescriptionTarget.textContent = preset.description || ''
+        }
+        if (this.hasPresetScopeBadgeTarget) {
+            const hideBadge = !preset || isDetail || presetCode === 'custom'
+            this.presetScopeBadgeTarget.classList.toggle('hidden', hideBadge)
+            if (!hideBadge) {
+                let label = 'Établissement (tous)'
+                if (preset.visibilite === 'admin_ses') {
+                    label = 'Réservé SES / Admin'
+                } else if (preset.visibilite === 'composante') {
+                    label = preset.composanteLabel ? `Composante : ${preset.composanteLabel}` : 'Composante'
+                } else if (preset.visibilite === 'personnel') {
+                    label = 'Personnel'
+                }
+                this.presetScopeBadgeTarget.textContent = label
+            }
         }
     }
 

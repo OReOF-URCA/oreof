@@ -22,10 +22,13 @@ use App\Entity\DpeParcours;
 use App\Entity\ChangeRf;
 use App\Entity\NatureUeEc;
 use App\Entity\TypeEc;
+use App\Repository\ExportV2ModeleRepository;
+use App\Service\ExportV2\ExportV2DefaultModeles;
 use DateTime;
 use App\Enums\CentreGestionEnum;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Bundle\FixturesBundle\FixtureGroupInterface;
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ObjectManager;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
@@ -52,6 +55,8 @@ final class FunctionalTestFixtures extends Fixture implements FixtureGroupInterf
 
     public function __construct(
         private readonly UserPasswordHasherInterface $passwordHasher,
+        private readonly ExportV2DefaultModeles   $exportV2DefaultModeles,
+        private readonly ExportV2ModeleRepository $exportV2ModeleRepository,
     ) {
     }
 
@@ -184,6 +189,10 @@ final class FunctionalTestFixtures extends Fixture implements FixtureGroupInterf
         }
 
         $manager->flush();
+
+        if ($manager instanceof EntityManagerInterface) {
+            $this->exportV2DefaultModeles->seedMissing($manager, $this->exportV2ModeleRepository);
+        }
 
         $this->addReference(self::USER_ADMIN, $admin);
         $this->addReference(self::COMPOSANTE, $composante);

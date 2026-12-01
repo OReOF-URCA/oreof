@@ -10,14 +10,31 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: ExportV2ModeleRepository::class)]
 #[ORM\Table(name: 'export_v2_modele')]
-#[ORM\Index(name: 'IDX_EXPORT_V2_MODELE_PARTAGE', columns: ['partage'])]
+#[ORM\Index(name: 'IDX_EXPORT_V2_MODELE_VISIBILITE', columns: ['visibilite'])]
+#[ORM\Index(name: 'IDX_EXPORT_V2_MODELE_COMPOSANTE', columns: ['composante_id'])]
+#[ORM\UniqueConstraint(name: 'UNIQ_EXPORT_V2_MODELE_CODE', columns: ['code'])]
 #[ORM\HasLifecycleCallbacks]
 class ExportV2Modele
 {
+    public const VISIBILITE_PERSONNEL = 'personnel';
+    public const VISIBILITE_COMPOSANTE = 'composante';
+    public const VISIBILITE_ETABLISSEMENT = 'etablissement';
+    public const VISIBILITE_ADMIN_SES = 'admin_ses';
+
+    public const VISIBILITES = [
+        self::VISIBILITE_PERSONNEL,
+        self::VISIBILITE_COMPOSANTE,
+        self::VISIBILITE_ETABLISSEMENT,
+        self::VISIBILITE_ADMIN_SES,
+    ];
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
     private ?int $id = null;
+
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $code = null;
 
     #[ORM\Column(length: 120)]
     private string $libelle = '';
@@ -34,8 +51,12 @@ class ExportV2Modele
     #[ORM\Column(name: 'default_alternance_only')]
     private bool $defaultAlternanceOnly = false;
 
-    #[ORM\Column]
-    private bool $partage = false;
+    #[ORM\Column(length: 24)]
+    private string $visibilite = self::VISIBILITE_PERSONNEL;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(name: 'composante_id', referencedColumnName: 'id', nullable: true, onDelete: 'CASCADE')]
+    private ?Composante $composante = null;
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'auteur_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
@@ -63,6 +84,19 @@ class ExportV2Modele
     public function getId(): ?int
     {
         return $this->id;
+    }
+
+    public function getCode(): ?string
+    {
+        return $this->code;
+    }
+
+    public function setCode(?string $code): static
+    {
+        $trimmed = $code !== null ? trim($code) : null;
+        $this->code = $trimmed !== '' ? $trimmed : null;
+
+        return $this;
     }
 
     public function getLibelle(): string
@@ -122,16 +156,80 @@ class ExportV2Modele
         return $this;
     }
 
+    public function getVisibilite(): string
+    {
+        return $this->visibilite;
+    }
+
+    public function setVisibilite(string $visibilite): static
+    {
+        $this->visibilite = in_array($visibilite, self::VISIBILITES, true)
+            ? $visibilite
+            : self::VISIBILITE_PERSONNEL;
+
+        return $this;
+    }
+
+    public function getComposante(): ?Composante
+    {
+        return $this->composante;
+    }
+
+    public function setComposante(?Composante $composante): static
+    {
+        $this->composante = $composante;
+
+        return $this;
+    }
+
     public function isPartage(): bool
     {
-        return $this->partage;
+        return $this->visibilite !== self::VISIBILITE_PERSONNEL;
     }
 
     public function setPartage(bool $partage): static
     {
-        $this->partage = $partage;
+        if ($partage) {
+            if ($this->visibilite === self::VISIBILITE_PERSONNEL) {
+                $this->visibilite = $this->composante instanceof Composante
+                    ? self::VISIBILITE_COMPOSANTE
+                    : self::VISIBILITE_ETABLISSEMENT;
+            }
+        } else {
+            $this->visibilite = self::VISIBILITE_PERSONNEL;
+        }
 
         return $this;
+    }
+
+    public function isPersonnel(): bool
+    {
+        return $this->visibilite === self::VISIBILITE_PERSONNEL;
+    }
+
+    public function isComposanteScoped(): bool
+    {
+        return $this->visibilite === self::VISIBILITE_COMPOSANTE;
+    }
+
+    public function isEtablissement(): bool
+    {
+        return $this->visibilite === self::VISIBILITE_ETABLISSEMENT;
+    }
+
+    public function isAdminSesOnly(): bool
+    {
+        return $this->visibilite === self::VISIBILITE_ADMIN_SES;
+    }
+
+    public function getVisibiliteLabel(): string
+    {
+        return match ($this->visibilite) {
+            self::VISIBILITE_ETABLISSEMENT => 'Établissement (tous)',
+            self::VISIBILITE_ADMIN_SES => 'Réservé SES / Admin',
+            self::VISIBILITE_COMPOSANTE => 'Composante' . ($this->composante !== null ? ' : ' . ($this->composante->getSigle() ?: $this->composante->getLibelle()) : ''),
+            default => 'Personnel',
+        };
     }
 
     public function getAuteur(): ?User

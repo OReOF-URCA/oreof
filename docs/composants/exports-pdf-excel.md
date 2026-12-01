@@ -8,8 +8,9 @@ bandeau, un en-tête/pied de page ou la feuille `À propos`.
 `templates/pdf/header.html.twig`, `templates/pdf/footer.html.twig`, `templates/pdf/base-pdf.html.twig`,
 `templates/pdf/_partials/_doc_banner.html.twig`, `templates/excel/_partials/_bandeau.html.twig`,
 `templates/offre_v2/export/_header_annexe.html.twig`, logos dans `public/images/`,
-`src/Controller/ExportV2Controller.php`, `src/Entity/ExportV2Modele.php`, `src/Service/ExportV2/**`,
-`templates/export_v2/*.html.twig`, `assets/controllers/export_v2*.js`.
+`src/Controller/ExportV2Controller.php`, `src/Entity/ExportV2Modele.php`, `src/Repository/ExportV2ModeleRepository.php`,
+`src/Command/ExportV2SeedModelesCommand.php`, `src/Service/ExportV2/**`, `templates/export_v2/*.html.twig`,
+`assets/controllers/export_v2*.js`.
 
 ## Architecture
 
@@ -127,18 +128,33 @@ Remplace progressivement les exports tabulaires redondants de `src/Controller/Ex
   - `/export/v2/constructeur` (`app_export_v2_builder`) et `/export/v2/composante/{composante}/constructeur`
     (`app_export_v2_composante_builder`), plus `POST /export/v2/constructeur/save` et
     `POST /export/v2/modele/{modele}/delete` : constructeur dédié pour assembler et réordonner les colonnes disponibles
-    par entité et enregistrer des modèles personnels ou partagés (`App\Entity\ExportV2Modele`, table
-    `export_v2_modele`).
+    par entité et enregistrer des modèles (`App\Entity\ExportV2Modele`, table `export_v2_modele`) selon 4 niveaux de
+    visibilité (`visibilite`) :
+      - `etablissement` (`composante = null`) : visible dans toutes les composantes et en vue globale (géré par
+        SES/Admin).
+      - `admin_ses` (`composante = null`) : réservé aux vues globales `/export/v2*`, masqué dans les vues composante
+        (géré par SES/Admin).
+      - `composante` (`composante != null`) : rattaché à une composante, visible et éditable dans cette composante (et
+        par SES/Admin).
+      - `personnel` (`auteur = User`, composante optionnelle) : visible uniquement par son créateur.
+        Les permissions globales sont unifiées (**SES = ADMIN** : `ROLE_ADMIN`, `ROLE_SES` ou `SHOW` sur
+        `app_etablissement`).
   - `/export/v2/scope-options` (`app_export_v2_scope_options`, JSON formations/parcours filtrés), `/export/v2/preview`
     (Turbo Frame limité à 100 lignes), `/export/v2/download` (`.xlsx` complet ou restreint aux lignes cochées).
+- **Modèles par défaut en base (`ExportV2DefaultModeles`, `app:export-v2:seed-modeles`)** : les 9 modèles Parcours
+  prédéfinis (`synthese`, `regime`, `responsables`, `semestres_ouverts`, `volume_horaire` en `etablissement` ; `cfvu`,
+  `seip`, `carif`, `complet` en `admin_ses`) sont stockés en base (`export_v2_modele`) avec un `code` unique, alimentés
+  idempotemment par `ExportV2DefaultModeles::seedMissing()`, la migration `Version20261201183000`,
+  `V2DoctrineAlignment`, `FunctionalTestFixtures` et la commande `app:export-v2:seed-modeles`.
 - **Socle + catalogue de colonnes par entité (`ExportV2ColumnCatalog`)** : les exports au niveau parcours partagent 6
   colonnes socle (`ExportV2BaseRowBuilder` : `Composante`, `Type de diplôme`, `Mention`, `Parcours`, `Type du parcours`,
   `Lieu`) et sélectionnent des champs individuels groupés par entité (`Formation`, `Parcours`, `DpeParcours`, `User` /
   responsables, `Régimes d'inscription`, `SemestreParcours`, `VolumeHoraireParcours`, `Identifiants techniques`).
-- **Datasets détaillés (`ExportV2DetailDatasetInterface`)** : extractions dédiées taggées `app.export_v2_detail_dataset`
-  (`CapDetailDataset`, `FiabilisationDetailDataset`, `EcDetailDataset`, `FichesMatieresDetailDataset`).
-- **Orchestration & rendu** : `ExportV2PresetRegistry` (presets métier, modèles enregistrés `modele_<id>`, `custom` +
-  datasets détaillés) → `ExportV2QueryService` + `ExportV2TableBuilder` (préchargement batch de `ExportV2Context`) →
+- **Datasets détaillés (`ExportV2DetailDatasetInterface`)** : seuls les formats multi-lignes très spécifiques restent en
+  PHP, taggés `app.export_v2_detail_dataset` (`CapDetailDataset`, `FiabilisationDetailDataset`, `EcDetailDataset`,
+  `FichesMatieresDetailDataset`).
+- **Orchestration & rendu** : `ExportV2PresetRegistry` (modèles en base `modele_<id>` ou par `code`, `custom` + datasets
+  détaillés) → `ExportV2QueryService` + `ExportV2TableBuilder` (préchargement batch de `ExportV2Context`) →
   `ExportV2ExcelExporter` via `OreofSpreadsheetRenderer` (`official: false`, `bannerBottomRow: 2`, template
   `templates/export_v2/export_excel.html.twig`).
 

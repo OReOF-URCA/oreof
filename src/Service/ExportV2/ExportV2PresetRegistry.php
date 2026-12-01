@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\ExportV2;
 
+use App\Entity\Composante;
 use App\Entity\ExportV2Modele;
 use App\Entity\User;
 use App\Repository\ExportV2ModeleRepository;
@@ -50,85 +51,14 @@ final class ExportV2PresetRegistry
 
     private function initPresets(): void
     {
-        $allBlockCodes = array_keys($this->columnBlocks);
-
-        $presets = [
-            new ExportV2Preset(
-                code: 'synthese',
-                label: 'Synthèse offre de formation',
-                description: 'Vue d\'ensemble des parcours avec statut DPE, validations, responsables et identifiants.',
-                defaultBlocks: ['statut_dpe', 'responsables', 'identifiants'],
-                defaultColumns: $this->resolveDefaultColumnsForBlocks(['statut_dpe', 'responsables', 'identifiants']),
-            ),
-            new ExportV2Preset(
-                code: 'cfvu',
-                label: 'Tableau CFVU',
-                description: 'Suivi de validation conseil / CFVU, présence du PV, remplissage et responsables.',
-                defaultBlocks: ['statut_dpe', 'responsables', 'identifiants'],
-                defaultColumns: $this->resolveDefaultColumnsForBlocks(['statut_dpe', 'responsables', 'identifiants']),
-            ),
-            new ExportV2Preset(
-                code: 'seip',
-                label: 'Tableau SEIP',
-                description: 'Modalités d\'enseignement, stages, projets tutorés, TER/mémoires et situations professionnelles.',
-                defaultBlocks: ['seip', 'identifiants'],
-                defaultColumns: $this->resolveDefaultColumnsForBlocks(['seip', 'identifiants']),
-            ),
-            new ExportV2Preset(
-                code: 'regime',
-                label: 'Régimes & RNCP',
-                description: 'Codes RNCP, alternance et matrice dynamique des régimes d\'inscription.',
-                defaultBlocks: ['statut_dpe', 'responsables', 'regimes_rncp', 'identifiants'],
-                defaultColumns: $this->resolveDefaultColumnsForBlocks(['statut_dpe', 'responsables', 'regimes_rncp', 'identifiants']),
-            ),
-            new ExportV2Preset(
-                code: 'responsables',
-                label: 'Responsables & contacts',
-                description: 'Annuaire des responsables et co-responsables de mentions et de parcours.',
-                defaultBlocks: ['responsables', 'identifiants'],
-                defaultColumns: $this->resolveDefaultColumnsForBlocks(['responsables', 'identifiants']),
-            ),
-            new ExportV2Preset(
-                code: 'semestres_ouverts',
-                label: 'Semestres ouverts / fermés',
-                description: 'État d\'ouverture des semestres S1 à S6 par parcours et validation DPE.',
-                defaultBlocks: ['statut_dpe', 'responsables', 'semestres_ouverts', 'identifiants'],
-                defaultColumns: $this->resolveDefaultColumnsForBlocks(['statut_dpe', 'responsables', 'semestres_ouverts', 'identifiants']),
-            ),
-            new ExportV2Preset(
-                code: 'volume_horaire',
-                label: 'Volumes horaires (N / N-1)',
-                description: 'Comparaison des heures étudiant et EqTD majorées entre la campagne courante et N-1.',
-                defaultBlocks: ['volumes_horaires', 'identifiants'],
-                defaultColumns: $this->resolveDefaultColumnsForBlocks(['volumes_horaires', 'identifiants']),
-            ),
-            new ExportV2Preset(
-                code: 'carif',
-                label: 'CARIF / Alternance',
-                description: 'Extraction dédiée aux parcours en alternance : textes descriptifs, RNCP, rythme et contacts.',
-                defaultBlocks: ['regimes_rncp', 'textes_carif', 'responsables', 'identifiants'],
-                defaultColumns: $this->resolveDefaultColumnsForBlocks(['regimes_rncp', 'textes_carif', 'responsables', 'identifiants']),
-                defaultAlternanceOnly: true,
-            ),
-            new ExportV2Preset(
-                code: 'complet',
-                label: 'Extraction complète (parcours)',
-                description: 'Toutes les colonnes disponibles sur l\'offre de formation au niveau parcours.',
-                defaultBlocks: $allBlockCodes,
-                defaultColumns: $this->columnCatalog?->getAllColumnKeys() ?? [],
-            ),
-            new ExportV2Preset(
-                code: 'custom',
-                label: 'Personnalisé (colonnes au choix)',
-                description: 'Socle de colonnes de l\'offre complété uniquement par les champs choisis.',
-                defaultBlocks: [],
-                defaultColumns: [],
-            ),
-        ];
-
-        foreach ($presets as $preset) {
-            $this->presets[$preset->code] = $preset;
-        }
+        $this->presets['custom'] = new ExportV2Preset(
+            code: 'custom',
+            label: 'Personnalisé (colonnes au choix)',
+            description: 'Socle de colonnes de l\'offre complété uniquement par les champs choisis.',
+            defaultBlocks: [],
+            defaultColumns: [],
+            visibilite: ExportV2Modele::VISIBILITE_PERSONNEL,
+        );
 
         foreach ($this->detailDatasets as $dataset) {
             $this->presets[$dataset->getCode()] = new ExportV2Preset(
@@ -136,41 +66,31 @@ final class ExportV2PresetRegistry
                 label: $dataset->getLabel(),
                 description: $dataset->getDescription(),
                 granularity: ExportV2Preset::GRANULARITY_DETAIL,
+                visibilite: ExportV2Modele::VISIBILITE_ETABLISSEMENT,
             );
         }
     }
 
     /**
-     * @param list<string> $blockCodes
-     *
-     * @return list<string>
+     * @return list<ExportV2Preset>
      */
-    private function resolveDefaultColumnsForBlocks(array $blockCodes): array
+    public function getPresets(?User $user = null, bool $isGlobalManager = false, ?Composante $lockedComposante = null): array
     {
-        if ($this->columnCatalog === null) {
-            return [];
-        }
-
-        return $this->columnCatalog->getColumnKeysForLegacyBlocks($blockCodes);
+        return array_merge(
+            $this->getSavedModelePresets($user, $isGlobalManager, $lockedComposante),
+            array_values($this->presets),
+        );
     }
 
     /**
      * @return list<ExportV2Preset>
      */
-    public function getPresets(): array
+    public function getParcoursPresets(?User $user = null, bool $isGlobalManager = false, ?Composante $lockedComposante = null): array
     {
-        return array_values($this->presets);
-    }
+        $saved = $this->getSavedModelePresets($user, $isGlobalManager, $lockedComposante);
+        $saved[] = $this->presets['custom'];
 
-    /**
-     * @return list<ExportV2Preset>
-     */
-    public function getParcoursPresets(): array
-    {
-        return array_values(array_filter(
-            $this->presets,
-            static fn(ExportV2Preset $preset): bool => !$preset->isDetail(),
-        ));
+        return $saved;
     }
 
     /**
@@ -187,34 +107,49 @@ final class ExportV2PresetRegistry
     /**
      * @return list<ExportV2Preset>
      */
-    public function getSavedModelePresets(?User $user, bool $isAdmin = false): array
+    public function getSavedModelePresets(
+        ?User       $user = null,
+        bool        $isGlobalManager = false,
+        ?Composante $lockedComposante = null,
+    ): array
     {
         if ($this->modeleRepository === null) {
             return [];
         }
 
         $presets = [];
-        foreach ($this->modeleRepository->findVisibleForUser($user, $isAdmin) as $modele) {
-            $presets[] = $this->createPresetFromModele($modele, $user, $isAdmin);
+        foreach ($this->modeleRepository->findVisibleForContext($user, $isGlobalManager, $lockedComposante) as $modele) {
+            $presets[] = $this->createPresetFromModele($modele, $user, $isGlobalManager);
         }
 
         return $presets;
     }
 
-    public function createPresetFromModele(ExportV2Modele $modele, ?User $user = null, bool $isAdmin = false): ExportV2Preset
+    public function createPresetFromModele(
+        ExportV2Modele $modele,
+        ?User          $user = null,
+        bool           $isGlobalManager = false,
+    ): ExportV2Preset
     {
-        $canManage = $isAdmin || ($user instanceof User && $modele->getAuteur()?->getId() === $user->getId());
+        $canManage = $this->canManageModele($modele, $user, $isGlobalManager);
         $description = trim((string)($modele->getDescription() ?? ''));
         if ($description === '') {
             $description = sprintf(
-                'Modèle %s (%d colonne(s) configurée(s)).',
-                $modele->isPartage() ? 'partagé' : 'personnel',
+                '%s (%d colonne(s) configurée(s)).',
+                $modele->getVisibiliteLabel(),
                 count($modele->getColumnKeys()),
             );
         }
 
+        $composante = $modele->getComposante();
+        $composanteLabel = $composante !== null
+            ? ($composante->getSigle() ?: $composante->getLibelle())
+            : null;
+
         return new ExportV2Preset(
-            code: 'modele_' . $modele->getId(),
+            code: $modele->getId() !== null
+                ? 'modele_' . $modele->getId()
+                : ($modele->getCode() ?? 'custom'),
             label: $modele->getLibelle(),
             description: $description,
             granularity: ExportV2Preset::GRANULARITY_PARCOURS,
@@ -224,29 +159,84 @@ final class ExportV2PresetRegistry
             modeleId: $modele->getId(),
             isSharedModele: $modele->isPartage(),
             canManageModele: $canManage,
+            visibilite: $modele->getVisibilite(),
+            composanteId: $composante?->getId(),
+            composanteLabel: $composanteLabel,
+            modeleCode: $modele->getCode(),
         );
     }
 
-    public function resolveSavedModele(ExportV2Filter $filter, ?User $user = null, bool $isAdmin = false): ?ExportV2Modele
+    public function isModeleVisibleForContext(
+        ExportV2Modele $modele,
+        ?User          $user = null,
+        bool           $isGlobalManager = false,
+        ?Composante    $lockedComposante = null,
+    ): bool
     {
-        if ($filter->modeleId === null || $this->modeleRepository === null) {
+        return match ($modele->getVisibilite()) {
+            ExportV2Modele::VISIBILITE_ETABLISSEMENT => true,
+            ExportV2Modele::VISIBILITE_ADMIN_SES => $isGlobalManager,
+            ExportV2Modele::VISIBILITE_COMPOSANTE => $lockedComposante instanceof Composante
+                ? $modele->getComposante()?->getId() === $lockedComposante->getId()
+                : $isGlobalManager,
+            ExportV2Modele::VISIBILITE_PERSONNEL => $user instanceof User
+                && $modele->getAuteur()?->getId() === $user->getId()
+                && (
+                    !$lockedComposante instanceof Composante
+                    || $modele->getComposante() === null
+                    || $modele->getComposante()->getId() === $lockedComposante->getId()
+                ),
+            default => false,
+        };
+    }
+
+    public function canManageModele(
+        ExportV2Modele $modele,
+        ?User          $user = null,
+        bool           $isGlobalManager = false,
+    ): bool
+    {
+        if ($modele->isPersonnel()) {
+            if ($user instanceof User && $modele->getAuteur()?->getId() === $user->getId()) {
+                return true;
+            }
+
+            return $isGlobalManager && $modele->getAuteur() === null;
+        }
+
+        if ($modele->isComposanteScoped()) {
+            return $isGlobalManager
+                || ($user instanceof User && $modele->getAuteur()?->getId() === $user->getId());
+        }
+
+        return $isGlobalManager;
+    }
+
+    public function resolveSavedModele(
+        ExportV2Filter $filter,
+        ?User          $user = null,
+        bool           $isGlobalManager = false,
+        ?Composante    $lockedComposante = null,
+    ): ?ExportV2Modele
+    {
+        if ($this->modeleRepository === null) {
             return null;
         }
 
-        $modele = $this->modeleRepository->find($filter->modeleId);
+        $modele = null;
+        if ($filter->modeleId !== null) {
+            $modele = $this->modeleRepository->find($filter->modeleId);
+        } elseif ($filter->preset !== '' && $filter->preset !== 'custom' && !isset($this->detailDatasets[$filter->preset])) {
+            $modele = $this->modeleRepository->findOneByCode($filter->preset);
+        }
+
         if (!$modele instanceof ExportV2Modele) {
             return null;
         }
 
-        if ($isAdmin || $modele->isPartage()) {
-            return $modele;
-        }
-
-        if ($user instanceof User && $modele->getAuteur()?->getId() === $user->getId()) {
-            return $modele;
-        }
-
-        return null;
+        return $this->isModeleVisibleForContext($modele, $user, $isGlobalManager, $lockedComposante)
+            ? $modele
+            : null;
     }
 
     /**
@@ -260,9 +250,14 @@ final class ExportV2PresetRegistry
     /**
      * @return list<string>
      */
-    public function resolveColumnKeys(ExportV2Filter $filter, ?User $user = null, bool $isAdmin = false): array
+    public function resolveColumnKeys(
+        ExportV2Filter $filter,
+        ?User          $user = null,
+        bool           $isGlobalManager = false,
+        ?Composante    $lockedComposante = null,
+    ): array
     {
-        $preset = $this->getPreset($filter->preset, $user, $isAdmin);
+        $preset = $this->getPreset($filter->preset, $user, $isGlobalManager, $lockedComposante);
         if ($preset->isDetail()) {
             return [];
         }
@@ -294,19 +289,46 @@ final class ExportV2PresetRegistry
         return [];
     }
 
-    public function getPreset(string $code, ?User $user = null, bool $isAdmin = false): ExportV2Preset
+    public function getPreset(
+        string      $code,
+        ?User       $user = null,
+        bool        $isGlobalManager = false,
+        ?Composante $lockedComposante = null,
+    ): ExportV2Preset
     {
-        if (str_starts_with($code, 'modele_') && $this->modeleRepository !== null) {
-            $rawId = substr($code, 7);
-            if (ctype_digit($rawId)) {
-                $modele = $this->modeleRepository->find((int)$rawId);
-                if ($modele instanceof ExportV2Modele && ($isAdmin || $modele->isPartage() || ($user instanceof User && $modele->getAuteur()?->getId() === $user->getId()))) {
-                    return $this->createPresetFromModele($modele, $user, $isAdmin);
+        if ($code === 'custom') {
+            return $this->presets['custom'];
+        }
+
+        if (isset($this->presets[$code])) {
+            return $this->presets[$code];
+        }
+
+        if ($this->modeleRepository !== null) {
+            $modele = null;
+            if (str_starts_with($code, 'modele_')) {
+                $rawId = substr($code, 7);
+                if (ctype_digit($rawId)) {
+                    $modele = $this->modeleRepository->find((int)$rawId);
                 }
+            } else {
+                $modele = $this->modeleRepository->findOneByCode($code);
+            }
+
+            if (
+                $modele instanceof ExportV2Modele
+                && $this->isModeleVisibleForContext($modele, $user, $isGlobalManager, $lockedComposante)
+            ) {
+                return $this->createPresetFromModele($modele, $user, $isGlobalManager);
+            }
+
+            $visible = $this->getSavedModelePresets($user, $isGlobalManager, $lockedComposante);
+            if ($visible !== []) {
+                return $visible[0];
             }
         }
 
-        return $this->presets[$code] ?? $this->presets['synthese'];
+        return $this->presets['custom'];
     }
 
     /**
