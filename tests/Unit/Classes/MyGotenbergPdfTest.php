@@ -266,6 +266,80 @@ final class MyGotenbergPdfTest extends TestCase
         self::assertStringContainsString('#445566', $renderedFooter);
     }
 
+    public function testRenderThrowsServiceUnavailableWhenGotenbergFails(): void
+    {
+        $builder = new class implements BuilderInterface {
+            public function content(string $template, array $context = []): self
+            {
+                return $this;
+            }
+
+            public function header(string $template, array $context = []): self
+            {
+                return $this;
+            }
+
+            public function footer(string $template, array $context = []): self
+            {
+                return $this;
+            }
+
+            public function emulatedMediaType(EmulatedMediaType $mediaType): self
+            {
+                return $this;
+            }
+
+            public function printBackground(): self
+            {
+                return $this;
+            }
+
+            public function paperSize(float $width, float $height): self
+            {
+                return $this;
+            }
+
+            public function margins(float $top, float $bottom, float $left, float $right): self
+            {
+                return $this;
+            }
+
+            public function landscape(): self
+            {
+                return $this;
+            }
+
+            public function fileName(string $fileName): self
+            {
+                return $this;
+            }
+
+            public function generate(): GotenbergFileResult
+            {
+                throw new \Sensiolabs\GotenbergBundle\Exception\ClientException('Gotenberg 503');
+            }
+        };
+
+        $gotenberg = $this->createStub(GotenbergPdfInterface::class);
+        $gotenberg->method('html')->willReturn($builder);
+
+        $kernel = $this->createStub(KernelInterface::class);
+        $kernel->method('getProjectDir')->willReturn($this->projectDir);
+
+        $logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+        $logger->expects(self::once())->method('warning');
+
+        $pdf = new MyGotenbergPdf(
+            $gotenberg,
+            $kernel,
+            new ExportBranding(new ProjectDirProvider($this->projectDir)),
+            $logger,
+        );
+
+        $this->expectException(\Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException::class);
+        $pdf->render('pdf/commentaires.html.twig', ['titre' => 'Test'], 'test');
+    }
+
     protected function setUp(): void
     {
         $this->projectDir = dirname(__DIR__, 3);

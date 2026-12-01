@@ -184,6 +184,26 @@ SQL;
             $sql['FK coherence_analyse.fiche_matiere'] = 'ALTER TABLE coherence_analyse ADD CONSTRAINT FK_COHERENCE_FICHE_MATIERE FOREIGN KEY (fiche_matiere_id) REFERENCES fiche_matiere (id) ON DELETE CASCADE';
         }
 
+        if (!$this->tableExists('export_v2_modele')) {
+            $sql['Création export_v2_modele'] = <<<'SQL'
+CREATE TABLE export_v2_modele (
+    id INT AUTO_INCREMENT NOT NULL,
+    auteur_id INT DEFAULT NULL,
+    libelle VARCHAR(120) NOT NULL,
+    description VARCHAR(255) DEFAULT NULL,
+    column_keys JSON NOT NULL,
+    default_alternance_only TINYINT NOT NULL,
+    partage TINYINT NOT NULL,
+    created_at DATETIME NOT NULL,
+    updated_at DATETIME NOT NULL,
+    INDEX IDX_EXPORT_V2_MODELE_AUTEUR (auteur_id),
+    INDEX IDX_EXPORT_V2_MODELE_PARTAGE (partage),
+    PRIMARY KEY(id)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci ENGINE = InnoDB
+SQL;
+            $sql['FK export_v2_modele.auteur'] = 'ALTER TABLE export_v2_modele ADD CONSTRAINT FK_EXPORT_V2_MODELE_AUTEUR FOREIGN KEY (auteur_id) REFERENCES `user` (id) ON DELETE SET NULL';
+        }
+
         return $sql;
     }
 

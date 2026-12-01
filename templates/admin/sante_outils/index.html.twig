@@ -1,0 +1,310 @@
+{% extends 'base.html.twig' %}
+
+{% block bouton_header %}
+    <twig:Button
+            href="{{ path('app_admin_sante_outils_index') }}"
+            variant="info"
+            icon="icon:refresh"
+            label="Actualiser les diagnostics"
+    />
+    <twig:Button
+            href="{{ path('app_log_viewer_index') }}"
+            variant="secondary"
+            :outline="true"
+            icon="icon:document"
+            label="Logs applicatifs"
+    />
+{% endblock %}
+
+{% block content %}
+    {% set summary = diagnostics.summary %}
+    {% set gotenberg = diagnostics.gotenberg %}
+
+    <div class="space-y-6">
+        {# Résumé KPI #}
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <twig:Kpi
+                    title="Services opérationnels"
+                    :value="summary.ok"
+                    description="Outils et API répondant normalement"
+                    variant="success"
+                    icon="icon:check-circle"
+            />
+            <twig:Kpi
+                    title="Avertissements"
+                    :value="summary.warning"
+                    description="Non configurés ou mode dégradé"
+                    variant="warning"
+                    icon="icon:warning"
+            />
+            <twig:Kpi
+                    title="En erreur"
+                    :value="summary.error"
+                    description="Services injoignables ou KO"
+                    variant="danger"
+                    icon="icon:danger"
+            />
+            <twig:Kpi
+                    title="Messages Messenger en échec"
+                    :value="summary.failedMessages"
+                    description="File failed à inspecter"
+                    :variant="summary.failedMessages > 0 ? 'warning' : 'secondary'"
+                    icon="icon:inbox"
+            />
+        </div>
+
+        {# Carte dédiée Gotenberg + Action de relance #}
+        {% set gotenbergVariant = gotenberg.status == 'ok' ? 'success' : (gotenberg.status == 'warning' ? 'warning' : 'danger') %}
+        <section class="rounded-xl border border-secondary-200 bg-surface p-5 shadow-sm dark:border-secondary-700">
+            <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                <div class="space-y-2">
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <h2 class="text-base font-semibold text-text flex items-center gap-2">
+                            {{ ux_icon('icon:print', {class: 'h-5 w-5 text-primary-600 dark:text-primary-400'}) }}
+                            Service PDF — Gotenberg
+                        </h2>
+                        <twig:Badge
+                                :label="gotenberg.summary"
+                                :variant="gotenbergVariant"
+                                size="sm"
+                        />
+                        {% if gotenberg.latencyMs is not null %}
+                            <twig:Badge
+                                    :label="gotenberg.latencyMs ~ ' ms'"
+                                    variant="secondary"
+                                    size="sm"
+                                    icon="icon:clock"
+                            />
+                        {% endif %}
+                    </div>
+                    <p class="text-xs text-secondary-500 dark:text-secondary-400 font-mono break-all">
+                        Endpoint : {{ gotenberg.endpoint }}
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <form
+                            method="post"
+                            action="{{ path('app_admin_sante_outils_restart_gotenberg') }}"
+                            onsubmit="return confirm('Relancer le service Gotenberg ? Les générations PDF en cours peuvent être interrompues.');"
+                    >
+                        <input type="hidden" name="_token" value="{{ csrf_token('sante_outils_restart_gotenberg') }}">
+                        <twig:Button
+                                type="submit"
+                                variant="warning"
+                                :soft="false"
+                                size="sm"
+                                icon="icon:sync"
+                                label="Relancer Gotenberg"
+                                :disabled="not gotenberg.restart.canRestart"
+                                :tooltip="gotenberg.restart.hint"
+                        />
+                    </form>
+                </div>
+            </div>
+
+            {% if gotenberg.warning %}
+                <div class="mt-4">
+                    {{ component('alerte', { type: gotenberg.status == 'error' ? 'danger' : 'warning', message: gotenberg.warning }) }}
+                </div>
+            {% endif %}
+
+            <dl class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                {% for label, value in gotenberg.details %}
+                    <div class="rounded-lg border border-secondary-200 bg-bg p-3 dark:border-secondary-700">
+                        <dt class="text-[11px] font-semibold uppercase tracking-wider text-secondary-500 dark:text-secondary-400">{{ label }}</dt>
+                        <dd class="mt-1 text-sm font-medium text-text break-all">{{ value }}</dd>
+                    </div>
+                {% endfor %}
+            </dl>
+
+            {% if not gotenberg.restart.canRestart %}
+                <div class="mt-4 rounded-lg border border-info-200 bg-info-50 p-3 text-xs text-info-800 dark:border-info-700 dark:bg-info-900/30 dark:text-info-200">
+                    <p class="font-semibold flex items-center gap-1.5">
+                        {{ ux_icon('icon:info', {class: 'h-4 w-4 shrink-0'}) }}
+                        Relance automatique non activée depuis le conteneur PHP
+                    </p>
+                    <p class="mt-1">
+                        {{ gotenberg.restart.hint }}
+                        Pour activer le bouton, configurez <code class="font-mono">GOTENBERG_RESTART_COMMAND</code> dans
+                        <code class="font-mono">.env.local</code>
+                        (ex. webhook ou commande <code class="font-mono">sudo systemctl restart gotenberg</code>), ou
+                        relancez manuellement sur l’hôte :
+                        <code class="font-mono">docker compose restart gotenberg</code> / <code class="font-mono">docker
+                            restart app_gotenberg</code>.
+                    </p>
+                </div>
+            {% endif %}
+        </section>
+
+        {# Section Outils annexes & Infrastructure #}
+        <section class="space-y-3">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-secondary-500 dark:text-secondary-400 flex items-center gap-2">
+                {{ ux_icon('icon:gear', {class: 'h-4 w-4'}) }}
+                Outils annexes &amp; Infrastructure
+            </h2>
+
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {% for tool in diagnostics.tools %}
+                    {% set badgeVariant = tool.status == 'ok' ? 'success' : (tool.status == 'warning' ? 'warning' : 'danger') %}
+                    <article
+                            class="flex flex-col justify-between rounded-xl border border-secondary-200 bg-surface p-4 shadow-sm dark:border-secondary-700">
+                        <div>
+                            <div class="flex items-start justify-between gap-2">
+                                <h3 class="text-sm font-semibold text-text">{{ tool.name }}</h3>
+                                <twig:Badge :label="tool.summary" :variant="badgeVariant" size="sm"/>
+                            </div>
+                            <p class="mt-1 text-xs font-mono text-secondary-500 dark:text-secondary-400 break-all">
+                                {{ tool.endpoint }}
+                            </p>
+
+                            {% if tool.warning %}
+                                <p class="mt-3 rounded-lg border border-warning-200 bg-warning-50 px-3 py-2 text-xs text-warning-800 dark:border-warning-700 dark:bg-warning-900/30 dark:text-warning-200">
+                                    {{ tool.warning }}
+                                </p>
+                            {% endif %}
+                        </div>
+
+                        <dl class="mt-4 space-y-1.5 border-t border-secondary-200 pt-3 text-xs dark:border-secondary-700">
+                            {% if tool.latencyMs is not null %}
+                                <div class="flex items-center justify-between gap-2">
+                                    <dt class="text-secondary-500 dark:text-secondary-400">Latence</dt>
+                                    <dd class="font-mono font-medium text-text">{{ tool.latencyMs }} ms</dd>
+                                </div>
+                            {% endif %}
+                            {% for dLabel, dValue in tool.details %}
+                                <div class="flex items-start justify-between gap-2">
+                                    <dt class="text-secondary-500 dark:text-secondary-400 shrink-0">{{ dLabel }}</dt>
+                                    <dd class="font-medium text-text text-right break-all">{{ dValue }}</dd>
+                                </div>
+                            {% endfor %}
+                        </dl>
+                    </article>
+                {% endfor %}
+            </div>
+        </section>
+
+        {# Section APIs externes #}
+        <section class="space-y-3">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-secondary-500 dark:text-secondary-400 flex items-center gap-2">
+                {{ ux_icon('icon:globe', {class: 'h-4 w-4'}) }}
+                APIs externes
+            </h2>
+
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {% for api in diagnostics.apis %}
+                    {% set badgeVariant = api.status == 'ok' ? 'success' : (api.status == 'warning' ? 'warning' : 'danger') %}
+                    <article
+                            class="flex flex-col justify-between rounded-xl border border-secondary-200 bg-surface p-4 shadow-sm dark:border-secondary-700">
+                        <div>
+                            <div class="flex items-start justify-between gap-2">
+                                <h3 class="text-sm font-semibold text-text">{{ api.name }}</h3>
+                                <twig:Badge :label="api.summary" :variant="badgeVariant" size="sm"/>
+                            </div>
+                            <p class="mt-1 text-xs font-mono text-secondary-500 dark:text-secondary-400 break-all">
+                                {{ api.endpoint }}
+                            </p>
+
+                            {% if api.warning %}
+                                <p class="mt-3 rounded-lg border border-warning-200 bg-warning-50 px-3 py-2 text-xs text-warning-800 dark:border-warning-700 dark:bg-warning-900/30 dark:text-warning-200">
+                                    {{ api.warning }}
+                                </p>
+                            {% endif %}
+                        </div>
+
+                        <dl class="mt-4 space-y-1.5 border-t border-secondary-200 pt-3 text-xs dark:border-secondary-700">
+                            {% if api.latencyMs is not null %}
+                                <div class="flex items-center justify-between gap-2">
+                                    <dt class="text-secondary-500 dark:text-secondary-400">Latence</dt>
+                                    <dd class="font-mono font-medium text-text">{{ api.latencyMs }} ms</dd>
+                                </div>
+                            {% endif %}
+                            {% for dLabel, dValue in api.details %}
+                                <div class="flex items-start justify-between gap-2">
+                                    <dt class="text-secondary-500 dark:text-secondary-400 shrink-0">{{ dLabel }}</dt>
+                                    <dd class="font-medium text-text text-right break-all">{{ dValue }}</dd>
+                                </div>
+                            {% endfor %}
+                        </dl>
+                    </article>
+                {% endfor %}
+            </div>
+        </section>
+
+        {# Files Messenger & Environnement PHP #}
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <section class="rounded-xl border border-secondary-200 bg-surface p-4 shadow-sm dark:border-secondary-700">
+                <h2 class="text-sm font-semibold text-text mb-3 flex items-center gap-2">
+                    {{ ux_icon('icon:layers', {class: 'h-4 w-4 text-primary-600 dark:text-primary-400'}) }}
+                    Détail des files Messenger
+                </h2>
+                {% if diagnostics.messengerQueues is empty %}
+                    <p class="text-sm text-secondary-500 dark:text-secondary-400">Aucun message en attente ou en échec
+                        dans <code class="font-mono">messenger_messages</code>.</p>
+                {% else %}
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="text-left text-[11px] font-semibold uppercase tracking-wider text-secondary-500 dark:text-secondary-400">
+                            <tr>
+                                <th class="py-2 pr-4">File</th>
+                                <th class="py-2 text-right">Messages</th>
+                            </tr>
+                            </thead>
+                            <tbody class="divide-y divide-secondary-200 dark:divide-secondary-700">
+                            {% for item in diagnostics.messengerQueues %}
+                                <tr>
+                                    <td class="py-2 pr-4 font-mono text-xs text-text">{{ item.queue }}</td>
+                                    <td class="py-2 text-right">
+                                        <twig:Badge
+                                                :label="item.count ~ ''"
+                                                :variant="item.queue == 'failed' and item.count > 0 ? 'danger' : 'secondary'"
+                                                size="sm"
+                                        />
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% endif %}
+            </section>
+
+            <section class="rounded-xl border border-secondary-200 bg-surface p-4 shadow-sm dark:border-secondary-700">
+                <h2 class="text-sm font-semibold text-text mb-3 flex items-center gap-2">
+                    {{ ux_icon('icon:info', {class: 'h-4 w-4 text-info-600 dark:text-info-400'}) }}
+                    Environnement PHP &amp; Droits
+                </h2>
+                {% set env = diagnostics.environment %}
+                <dl class="space-y-2 text-xs">
+                    <div class="flex justify-between gap-2">
+                        <dt class="text-secondary-500 dark:text-secondary-400">PHP / APP_ENV</dt>
+                        <dd class="font-mono font-medium text-text">{{ env.phpVersion }} ({{ env.symfonyEnv }})</dd>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                        <dt class="text-secondary-500 dark:text-secondary-400">memory_limit / max_execution_time</dt>
+                        <dd class="font-mono font-medium text-text">{{ env.memoryLimit }} / {{ env.maxExecutionTime }}
+                            s
+                        </dd>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                        <dt class="text-secondary-500 dark:text-secondary-400">Droits écriture (var/log, var/cache)</dt>
+                        <dd class="flex gap-1.5">
+                            <twig:Badge :label="env.writableLogs ? 'var/log OK' : 'var/log KO'"
+                                        :variant="env.writableLogs ? 'success' : 'danger'" size="sm"/>
+                            <twig:Badge :label="env.writableCache ? 'var/cache OK' : 'var/cache KO'"
+                                        :variant="env.writableCache ? 'success' : 'danger'" size="sm"/>
+                        </dd>
+                    </div>
+                    <div class="flex items-start justify-between gap-2 pt-1">
+                        <dt class="text-secondary-500 dark:text-secondary-400">Extensions PHP</dt>
+                        <dd class="flex flex-wrap justify-end gap-1">
+                            {% for ext, loaded in env.extensions %}
+                                <twig:Badge :label="ext" :variant="loaded ? 'success' : 'warning'" size="sm"/>
+                            {% endfor %}
+                        </dd>
+                    </div>
+                </dl>
+            </section>
+        </div>
+    </div>
+{% endblock %}

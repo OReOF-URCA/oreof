@@ -1,0 +1,46 @@
+{% set _nb_cols = columns|length > 0 ? columns|length : 1 %}
+{% set _primary = xls_branding.colors.primary|default('#1E1B4B') %}
+<table data-xls-sheet="{{ sheet_title|default('Export V2') }}"
+       data-xls-autosize="true"
+       data-xls-freeze="A5"
+       data-xls-autofilter="A4:{{ last_col|default('A') }}4">
+    <thead>
+    {% include 'excel/_partials/_bandeau.html.twig' with {nb_cols: _nb_cols} %}
+    <tr data-xls-height="22">
+        {% for col in columns %}
+            <th data-xls-bg-color="{{ _primary }}"
+                data-xls-font-color="#FFFFFF"
+                data-xls-font-bold="true"
+                data-xls-border="thin"
+                data-xls-align="{{ col.align }}"
+                data-xls-valign="center">{{ col.label }}</th>
+        {% else %}
+            <th data-xls-bg-color="{{ _primary }}"
+                data-xls-font-color="#FFFFFF"
+                data-xls-font-bold="true"
+                data-xls-border="thin"
+                data-xls-align="left"
+                data-xls-valign="center">Données
+            </th>
+        {% endfor %}
+    </tr>
+    </thead>
+    <tbody>
+    {% for row in rows %}
+        <tr>
+            {% for idx, col in columns %}
+                {% set value = row[idx] is defined ? row[idx] : '' %}
+                <td data-xls-border="thin"
+                    data-xls-align="{{ col.align }}"
+                    data-xls-valign="top"
+                    {% if col.wrap %}data-xls-wrap="true"{% endif %}
+                        {% if col.type == 'number' and value is not same as('') %}data-xls-type="number"{% endif %}>{{ value }}</td>
+            {% endfor %}
+        </tr>
+    {% else %}
+        <tr>
+            <td colspan="{{ _nb_cols }}" data-xls-align="center">Aucune donnée disponible pour ces critères</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>

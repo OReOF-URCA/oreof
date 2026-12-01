@@ -13,15 +13,19 @@ use App\Entity\Parcours;
 use App\Service\Export\ExportBranding;
 use App\Service\ProjectDirProvider;
 use App\Utils\Tools;
+use Psr\Log\LoggerInterface;
 use Sensiolabs\GotenbergBundle\Builder\Pdf\HtmlPdfBuilder;
 use Sensiolabs\GotenbergBundle\Enumeration\EmulatedMediaType;
+use Sensiolabs\GotenbergBundle\Exception\ClientException as GotenbergClientException;
 use Sensiolabs\GotenbergBundle\GotenbergPdfInterface;
 use Sensiolabs\GotenbergBundle\Processor\FileProcessor;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
 use Symfony\Component\HttpKernel\KernelInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExceptionInterface;
 
 class MyGotenbergPdf
 {
@@ -39,6 +43,7 @@ class MyGotenbergPdf
         private readonly GotenbergPdfInterface $gotenberg,
         KernelInterface $kernel,
         ?ExportBranding $branding = null,
+        private readonly ?LoggerInterface $logger = null,
     ) {
         $projectDir = $kernel->getProjectDir();
         $this->basePath = $projectDir . '/public';
@@ -47,9 +52,24 @@ class MyGotenbergPdf
 
     public function render(string $template, array $context = [], string $name = 'fichier', array $options = []): Response
     {
-        $result = $this->buildBuilder($template, $context, $name, $options)
-            ->fileName($this->valideName($name))
-            ->generate();
+        try {
+            $result = $this->buildBuilder($template, $context, $name, $options)
+                ->fileName($this->valideName($name))
+                ->generate();
+        } catch (GotenbergClientException|HttpClientExceptionInterface $e) {
+            $this->logger?->warning('Échec de la génération PDF via Gotenberg.', [
+                'template' => $template,
+                'name' => $name,
+                'exception' => $e::class,
+                'message' => $e->getMessage(),
+            ]);
+
+            throw new ServiceUnavailableHttpException(
+                30,
+                'Le service de génération PDF (Gotenberg) est temporairement indisponible. Veuillez réessayer dans quelques instants.',
+                $e
+            );
+        }
 
         if (array_key_exists('attachment', $this->options) && $this->options['attachment'] === false) {
             $result->setDisposition(HeaderUtils::DISPOSITION_INLINE);
@@ -107,10 +127,26 @@ class MyGotenbergPdf
     {
         $validName = $this->valideName($name);
 
-        $this->buildBuilder($template, $context, $name, $options)
-            ->generate()
-            ->processor(new FileProcessor(new Filesystem(), $dir))
-            ->process();
+        try {
+            $this->buildBuilder($template, $context, $name, $options)
+                ->generate()
+                ->processor(new FileProcessor(new Filesystem(), $dir))
+                ->process();
+        } catch (GotenbergClientException|HttpClientExceptionInterface $e) {
+            $this->logger?->warning('Échec de la génération PDF (sauvegarde) via Gotenberg.', [
+                'template' => $template,
+                'name' => $name,
+                'dir' => $dir,
+                'exception' => $e::class,
+                'message' => $e->getMessage(),
+            ]);
+
+            throw new ServiceUnavailableHttpException(
+                30,
+                'Le service de génération PDF (Gotenberg) est temporairement indisponible. Veuillez réessayer dans quelques instants.',
+                $e
+            );
+        }
 
         return $validName;
     }

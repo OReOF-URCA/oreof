@@ -3,6 +3,18 @@ framework:
         scoped_clients:
             gotenberg.client:
                 base_uri: '%env(GOTENBERG_DSN)%'
+                timeout: 60
+                retry_failed:
+                    enabled: true
+                    max_retries: 2
+                    delay: 500
+                    multiplier: 2
+                    http_codes:
+                        0: { code: 0, methods: [ 'GET', 'POST' ] }
+                        429: { code: 429, methods: [ 'GET', 'POST' ] }
+                        502: { code: 502, methods: [ 'GET', 'POST' ] }
+                        503: { code: 503, methods: [ 'GET', 'POST' ] }
+                        504: { code: 504, methods: [ 'GET', 'POST' ] }
                 # or you can leverage this endpoint for fast testing without Docker
                 # base_uri: 'https://demo.gotenberg.dev'
 

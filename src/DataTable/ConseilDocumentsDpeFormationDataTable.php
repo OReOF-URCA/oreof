@@ -111,8 +111,9 @@ final class ConseilDocumentsDpeFormationDataTable extends AbstractAppDataTable
                 ->setOrderable(true)
                 ->setSearchable(true),
             SearchableTemplateColumn::new('formation', 'Formation')
-                ->setField('formation.libelle')
-                ->setSearchField('formation.libelle')
+                ->setField('formation.sigle')
+                ->setSearchField('formation.sigle')
+                ->setSearchPredicate(static fn(QueryBuilder $qb, string $alias, string $value, string $paramName): ?string => \App\DataTable\Helper\FormationSearchHelper::buildSearchPredicate($qb, $alias, 'formation', $value, $paramName))
                 ->setTemplate('conseils/documents/_datatable_formation.html.twig'),
             TextColumn::new('etape', 'Étape')
                 ->setOrderable(true)

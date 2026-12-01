@@ -69,19 +69,12 @@ class FicheMatiereController extends BaseController
         }
 
         $tabStates = $statesRepo->indexByTabKey($ficheMatiere);
-        $referer = $request->headers->get('referer');
-
-        if ($referer === null || false === str_contains($referer, 'parcours')) {
-            $source = 'liste';
-        } else {
-            //todo: gérer le retour et gérer retour vers hors diploôme
-            $source = 'parcours';
-            $link = $referer . '?step=4';
-        }
+        ['source' => $source, 'link' => $link] = $this->resolveReturnNavigation($request, $ficheMatiere);
 
         $parameters = [
             'tab' => 'identite',
             'source' => $source,
+            'link' => $link,
             'fiche_matiere' => $ficheMatiere,
             'form' => $this->createForm(FicheMatiereStep1Type::class, $ficheMatiere),
             'titre' => 'Identité de la fiche matière',
@@ -269,13 +262,7 @@ class FicheMatiereController extends BaseController
             return $response;
         }
 
-        $referer = $request->headers->get('referer');
-
-        if ($referer === null || false === str_contains($referer, 'parcours')) {
-            $source = 'liste';
-        } else {
-            $source = 'parcours';
-        }
+        ['source' => $source, 'link' => $link] = $this->resolveReturnNavigation($request, $ficheMatiere);
 
         $formation = $ficheMatiere->getParcours()?->getFormation();
         $isBut = $formation?->getTypeDiplome()?->getLibelleCourt() === 'BUT';
@@ -379,6 +366,7 @@ class FicheMatiereController extends BaseController
             'texte_help' => $texte_help,
             'tabStates' => $tabStates,
             'source' => $source,
+            'link' => $link,
             'isBut' => $isBut,
             'isHd' => $isHd,
             'formation' => $formation,
@@ -413,5 +401,43 @@ class FicheMatiereController extends BaseController
     ): Response
     {
         return $this->redirectToRoute('fiche_matiere_v2_tabs', ['id' => $ficheMatiere->getId(), 'tab' => $tab]);
+    }
+
+    /**
+     * @return array{source: 'liste'|'parcours', link: ?string}
+     */
+    private function resolveReturnNavigation(Request $request, FicheMatiere $ficheMatiere): array
+    {
+        $referer = $request->headers->get('referer');
+
+        if ($referer !== null && str_contains($referer, 'parcours')) {
+            if (str_contains($referer, '/parcours/v2/') || str_contains($referer, 'step=')) {
+                $link = $referer;
+            } else {
+                $separator = str_contains($referer, '?') ? '&' : '?';
+                $link = $referer . $separator . 'step=4';
+            }
+
+            return [
+                'source' => 'parcours',
+                'link' => $link,
+            ];
+        }
+
+        $parcours = $ficheMatiere->getParcours();
+        if ($referer === null && $parcours !== null) {
+            return [
+                'source' => 'liste',
+                'link' => $this->generateUrl('parcours_v2_tabs', [
+                    'parcours' => $parcours->getId(),
+                    'tab' => 'maquette',
+                ]),
+            ];
+        }
+
+        return [
+            'source' => 'liste',
+            'link' => null,
+        ];
     }
 }

@@ -23,6 +23,8 @@ class ChangeRfTableFactory
     public function create(CampagneCollecte $campagneCollecte, string $etat, ?Composante $composante): array
     {
         $this->builder
+            ->addBaseJoin('left', 'e.formation', 'formation_0')
+            ->addBaseJoin('left', 'formation_0.mention', 'formation_mention')
             ->addBaseWhere('IDENTITY(e.campagneCollecte) = :campagneCollecteId')
             ->addBaseParameter('campagneCollecteId', $campagneCollecte->getId())
             ->addBaseWhere('JSON_CONTAINS(e.etatDemande, :etatDpe) = 1')
@@ -52,11 +54,13 @@ class ChangeRfTableFactory
                 'filter_expression' => 'composantePorteuse_1.libelle',
                 'class' => 'min-w-[12rem]',
             ])
-            ->addColumn('formation.libelle', [
+            ->addColumn('formation.sigle', [
                 'label' => 'Formation',
                 'sortable' => true,
                 'filterable' => true,
                 'searchable' => true,
+                'sort_expression' => 'COALESCE(formation_mention.libelle, formation_0.mentionTexte, formation_0.sigle)',
+                'filter_expression' => "CONCAT(COALESCE(formation_mention.libelle, ''), ' ', COALESCE(formation_0.mentionTexte, ''), ' ', COALESCE(formation_0.sigle, ''))",
                 'template' => 'validation/datatable/_formation_change_rf.html.twig',
                 'class' => 'min-w-[18rem]',
             ])

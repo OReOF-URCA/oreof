@@ -116,4 +116,46 @@ class HistoriqueParcoursRepository extends ServiceEntityRepository
 
         return $qb->getQuery()->getResult();
     }
+
+    /**
+     * Retourne les derniers historiques par parcours et par étape demandée.
+     *
+     * @param list<int> $parcoursIds
+     * @param list<string> $steps
+     *
+     * @return array<int, array<string, HistoriqueParcours>>
+     */
+    public function findLatestStepsIndexedByParcours(array $parcoursIds, array $steps): array
+    {
+        if ($parcoursIds === [] || $steps === []) {
+            return [];
+        }
+
+        /** @var list<HistoriqueParcours> $rows */
+        $rows = $this->createQueryBuilder('h')
+            ->where('IDENTITY(h.parcours) IN (:parcoursIds)')
+            ->andWhere('h.etape IN (:steps)')
+            ->setParameter('parcoursIds', $parcoursIds)
+            ->setParameter('steps', $steps)
+            ->orderBy('h.date', 'DESC')
+            ->addOrderBy('h.created', 'DESC')
+            ->addOrderBy('h.id', 'DESC')
+            ->getQuery()
+            ->getResult();
+
+        $indexed = [];
+        foreach ($rows as $row) {
+            $parcoursId = $row->getParcours()?->getId();
+            $etape = $row->getEtape();
+            if ($parcoursId === null || $etape === null) {
+                continue;
+            }
+            if (!isset($indexed[$parcoursId][$etape])) {
+                $indexed[$parcoursId][$etape] = $row;
+            }
+        }
+
+        return $indexed;
+    }
 }
+

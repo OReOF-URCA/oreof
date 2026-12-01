@@ -49,7 +49,11 @@ final class PilotageCoherenceDataTable extends AbstractAppDataTable
                 TextFilter::new('libelle')->label('Parcours')
             )
             ->add(
-                TextFilter::new('formation.libelle')->label('Formation')
+                TextFilter::new('formation.libelle')
+                    ->label('Formation')
+                    ->query(static function (QueryBuilder $qb, mixed $value, string $alias): void {
+                        \App\DataTable\Helper\FormationSearchHelper::applyTextFilter($qb, $alias, 'formation', $value);
+                    })
             )
             ->add(
                 ChoiceFilter::new('campagne')
@@ -118,7 +122,9 @@ final class PilotageCoherenceDataTable extends AbstractAppDataTable
                 ->setOrderable(true)
                 ->setTemplate('admin/pilotage/coherence/column/_parcours.html.twig'),
             SearchableTemplateColumn::new('formation', 'Formation & Composante')
-                ->setSearchField('formation.libelle')
+                ->setField('formation.sigle')
+                ->setSearchField('formation.sigle')
+                ->setSearchPredicate(static fn(QueryBuilder $qb, string $alias, string $value, string $paramName): ?string => \App\DataTable\Helper\FormationSearchHelper::buildSearchPredicate($qb, $alias, 'formation', $value, $paramName))
                 ->setTemplate('admin/pilotage/coherence/column/_formation.html.twig'),
             TemplateColumn::new('coherenceAnalyse', 'Cohérence')
                 ->setOrderable(false)

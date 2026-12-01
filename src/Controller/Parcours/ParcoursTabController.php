@@ -33,6 +33,12 @@ final class ParcoursTabController extends AbstractController
             return new Response('Forbidden', 403);
         }
 
+        try {
+            ParcoursTabRegistry::assertTab($tabKey);
+        } catch (\InvalidArgumentException $e) {
+            throw $this->createNotFoundException($e->getMessage(), $e);
+        }
+
         $field = (string)$request->request->get('field');
         $value = $request->request->get('value');
 
@@ -67,7 +73,11 @@ final class ParcoursTabController extends AbstractController
             return new Response('Forbidden', 403);
         }
 
-        ParcoursTabRegistry::assertTab($tabKey);
+        try {
+            ParcoursTabRegistry::assertTab($tabKey);
+        } catch (\InvalidArgumentException $e) {
+            throw $this->createNotFoundException($e->getMessage(), $e);
+        }
 
         $state = $states->getOrCreate($parcours, $tabKey);
 

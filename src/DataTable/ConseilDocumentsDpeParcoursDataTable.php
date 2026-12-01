@@ -120,8 +120,9 @@ final class ConseilDocumentsDpeParcoursDataTable extends AbstractAppDataTable
                 ->setOrderable(true)
                 ->setSearchable(true),
             SearchableTemplateColumn::new('formation', 'Formation')
-                ->setField('parcours.formation.libelle')
-                ->setSearchField('parcours.formation.libelle')
+                ->setField('parcours.formation.sigle')
+                ->setSearchField('parcours.formation.sigle')
+                ->setSearchPredicate(static fn(QueryBuilder $qb, string $alias, string $value, string $paramName): ?string => \App\DataTable\Helper\FormationSearchHelper::buildSearchPredicate($qb, $alias, 'parcours.formation', $value, $paramName))
                 ->setTemplate('conseils/documents/_datatable_formation.html.twig'),
             SearchableTemplateColumn::new('parcours', 'Parcours')
                 ->setField('parcours.libelle')

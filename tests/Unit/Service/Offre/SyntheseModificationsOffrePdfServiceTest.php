@@ -92,11 +92,14 @@ final class SyntheseModificationsOffrePdfServiceTest extends TestCase
             ->setParcours($parcoursModifie)
             ->setEtatReconduction(TypeModificationDpeEnum::OUVERT);
 
-        // Parcours nouvellement créé avec années dans le désordre
+        // Parcours nouvellement créé avec années dans le désordre et plusieurs régimes sur l'année 1
         $parcoursCree = (new Parcours($formation))->setLibelle('Nouveau Parcours');
         $this->setId($parcoursCree, 202);
         $newA2 = (new Annee())->setOrdre(2)->setParcours($parcoursCree)->setRegimeInscription([RegimeInscription::FC]);
-        $newA1 = (new Annee())->setOrdre(1)->setParcours($parcoursCree)->setRegimeInscription([RegimeInscription::FI]);
+        $newA1 = (new Annee())->setOrdre(1)->setParcours($parcoursCree)->setRegimeInscription([
+            RegimeInscription::FC,
+            RegimeInscription::FI,
+        ]);
         $parcoursCree->addAnnee($newA2);
         $parcoursCree->addAnnee($newA1);
 
@@ -106,7 +109,7 @@ final class SyntheseModificationsOffrePdfServiceTest extends TestCase
             ->setParcours($parcoursCree)
             ->setEtatReconduction(TypeModificationDpeEnum::CREATION);
 
-        // Autre formation avec modification d'intitulé uniquement
+        // Autre formation avec modification d'intitulé de formation et de parcours (sans changement de régime)
         $formation2Origine = (new Formation())
             ->setTypeDiplome($typeDiplome)
             ->setMention((new Mention())->setLibelle('Ancien Nom'))
@@ -122,18 +125,29 @@ final class SyntheseModificationsOffrePdfServiceTest extends TestCase
             ->setFormationOrigineCopie($formation2Origine);
         $this->setId($formation2, 103);
 
-        $parcoursF2Orig = (new Parcours($formation2Origine))->setLibelle('Unique');
+        $parcoursF2Orig = (new Parcours($formation2Origine))->setLibelle('Ancien Parcours Unique');
         $this->setId($parcoursF2Orig, 203);
+        $f2OrigA1 = (new Annee())->setOrdre(1)->setParcours($parcoursF2Orig)->setRegimeInscription([
+            RegimeInscription::FI,
+            RegimeInscription::FC,
+        ]);
+        $parcoursF2Orig->addAnnee($f2OrigA1);
+
         $parcoursF2 = (new Parcours($formation2))
-            ->setLibelle('Unique')
+            ->setLibelle('Nouveau Parcours Unique')
             ->setParcoursOrigineCopie($parcoursF2Orig);
         $this->setId($parcoursF2, 204);
+        $f2CurrA1 = (new Annee())->setOrdre(1)->setParcours($parcoursF2)->setRegimeInscription([
+            RegimeInscription::FI,
+            RegimeInscription::FC,
+        ]);
+        $parcoursF2->addAnnee($f2CurrA1);
 
         $dpF2 = (new DpeParcours())
             ->setCampagneCollecte($campagne)
             ->setFormation($formation2)
             ->setParcours($parcoursF2)
-            ->setEtatReconduction(TypeModificationDpeEnum::OUVERT);
+            ->setEtatReconduction(TypeModificationDpeEnum::MODIFICATION_INTITULE);
 
         $demandeParcours = (new DpeDemande())
             ->setCampagneCollecte($campagne)
@@ -152,7 +166,7 @@ final class SyntheseModificationsOffrePdfServiceTest extends TestCase
         self::assertSame(0, $report['stats']['total_formations_creees']);
         self::assertSame(1, $report['stats']['total_formations_modifiees']);
         self::assertSame(1, $report['stats']['total_parcours_crees']);
-        self::assertSame(1, $report['stats']['total_parcours_modifies']);
+        self::assertSame(2, $report['stats']['total_parcours_modifies']);
         self::assertSame(1, $report['stats']['total_composantes_avec_modifs']);
 
         $formations = $report['composantes'][0]['formations'];
@@ -162,7 +176,7 @@ final class SyntheseModificationsOffrePdfServiceTest extends TestCase
         self::assertSame([], $f1Entry['modifications']);
         self::assertCount(2, $f1Entry['parcours']);
 
-        // Parcours modifié : uniquement le delta par année et libellé parlant
+        // Parcours modifié : toutes les années listées + delta sur l'année modifiée + libellé parlant
         $pModifEntry = $f1Entry['parcours'][0];
         self::assertFalse($pModifEntry['is_creation']);
         self::assertCount(1, $pModifEntry['modifications']);
@@ -174,11 +188,24 @@ final class SyntheseModificationsOffrePdfServiceTest extends TestCase
         self::assertSame([RegimeInscription::FI_APPRENTISSAGE], $regModif['annees'][0]['ajouts']);
         self::assertSame([], $regModif['annees'][0]['suppressions']);
 
-        // Parcours créé : années triées, pas de clé 'regimes' au niveau parcours
+        self::assertCount(2, $pModifEntry['annees_regimes']);
+        self::assertSame(1, $pModifEntry['annees_regimes'][0]['ordre']);
+        self::assertSame([RegimeInscription::FI], $pModifEntry['annees_regimes'][0]['regimes']);
+        self::assertSame([], $pModifEntry['annees_regimes'][0]['ajouts']);
+        self::assertSame(3, $pModifEntry['annees_regimes'][1]['ordre']);
+        self::assertSame(
+            [RegimeInscription::FI, RegimeInscription::FI_APPRENTISSAGE],
+            $pModifEntry['annees_regimes'][1]['regimes']
+        );
+        self::assertSame([RegimeInscription::FI_APPRENTISSAGE], $pModifEntry['annees_regimes'][1]['ajouts']);
+
+        // Parcours créé : années triées, pas de clé 'regimes' au niveau parcours, pas de +/- sur création
         $pCreeEntry = $f1Entry['parcours'][1];
         self::assertTrue($pCreeEntry['is_creation']);
         self::assertArrayNotHasKey('regimes', $pCreeEntry['creation_details']);
         self::assertSame([1, 2], array_column($pCreeEntry['creation_details']['annees'], 'ordre'));
+        self::assertSame([1, 2], array_column($pCreeEntry['annees_regimes'], 'ordre'));
+        self::assertSame([], $pCreeEntry['annees_regimes'][0]['ajouts']);
 
         // Rendu Twig réel en strict_variables => true
         $projectDir = dirname(__DIR__, 4);
@@ -197,7 +224,7 @@ final class SyntheseModificationsOffrePdfServiceTest extends TestCase
             'oreofBranding' => $branding->getPalette(),
         ]);
 
-        // Aucun badge bleu ni rappel des régimes inchangés / par parcours / par formation
+        // Aucun badge bleu ni rappel par parcours / par formation
         self::assertStringNotContainsString('tag-regime', $html);
         self::assertStringNotContainsString('Avant :', $html);
         self::assertStringNotContainsString('Après :', $html);
@@ -220,15 +247,33 @@ final class SyntheseModificationsOffrePdfServiceTest extends TestCase
             strpos($html, "Modification de l'intitulé de la formation")
         );
 
-        // Affichage à l'année uniquement (et pas les années inchangées)
+        // Parcours modifié : toutes les années listées à la virgule + pastille + sur l'année modifiée uniquement
         $posParcoursA = strpos($html, 'Parcours : Parcours A');
         $posParcoursCree = strpos($html, 'Parcours : Nouveau Parcours');
+        $posFormation2 = strpos($html, 'Licence - Nouveau Nom');
         self::assertIsInt($posParcoursA);
         self::assertIsInt($posParcoursCree);
+        self::assertIsInt($posFormation2);
+
         $parcoursABlock = substr($html, $posParcoursA, $posParcoursCree - $posParcoursA);
+        self::assertStringContainsString('Année 1 :', $parcoursABlock);
+        self::assertStringContainsString('Formation Initiale', $parcoursABlock);
         self::assertStringContainsString('Année 3 :', $parcoursABlock);
+        self::assertStringContainsString('Formation Initiale, Formation Initiale en apprentissage', $parcoursABlock);
         self::assertStringContainsString('+ Formation Initiale en apprentissage', $parcoursABlock);
-        self::assertStringNotContainsString('Année 1 :', $parcoursABlock);
+
+        // Parcours créé : liste à virgule sans pastille +
+        $parcoursCreeBlock = substr($html, $posParcoursCree, $posFormation2 - $posParcoursCree);
+        self::assertStringContainsString('Année 1 :', $parcoursCreeBlock);
+        self::assertStringContainsString('Formation Continue, Formation Initiale', $parcoursCreeBlock);
+        self::assertStringContainsString('Année 2 :', $parcoursCreeBlock);
+        self::assertStringNotContainsString('tag-added', $parcoursCreeBlock);
+
+        // Parcours avec simple changement d'intitulé : affiche aussi ses années à virgule
+        $formation2Block = substr($html, $posFormation2);
+        self::assertStringContainsString('Parcours : Nouveau Parcours Unique', $formation2Block);
+        self::assertStringContainsString('Année 1 :', $formation2Block);
+        self::assertStringContainsString('Formation Continue, Formation Initiale', $formation2Block);
     }
 
     private function setId(object $entity, int $id): void

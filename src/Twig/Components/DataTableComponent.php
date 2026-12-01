@@ -575,7 +575,9 @@ class DataTableComponent
         $orX = $qb->expr()->orX();
         foreach ($searchableColumns as $column) {
             if (($column['type'] ?? 'text') === 'text') {
-                $fieldPath = $this->getFieldPath($column['field']);
+                $fieldPath = !empty($column['filter_expression'])
+                    ? $column['filter_expression']
+                    : $this->getFieldPath($column['field']);
                 $orX->add($qb->expr()->like($fieldPath, ':globalSearch'));
             }
         }

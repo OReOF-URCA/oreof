@@ -227,6 +227,13 @@ final readonly class AdministrationMenuProvider implements MenuProviderInterface
                         icon: 'mdi:api',
                     )->inColumn('menu.config.menu_developpement'),
 
+                    MenuItem::link(
+                        key: 'administration.sante_outils',
+                        label: 'menu.config.sante_outils',
+                        route: 'app_admin_sante_outils_index',
+                        icon: 'mdi:heart-pulse',
+                    )->inColumn('menu.config.menu_developpement'),
+
                     MenuItem::info(
                         key: 'administration.support',
                         label: 'Aide & Support',

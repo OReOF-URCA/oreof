@@ -40,7 +40,7 @@
             />
         </div>
 
-        {% if source == 'liste' %}
+        {% if source == 'liste' or link|default('') == '' %}
             <twig:Button
                     href="{{ path('structure_fiche_matiere_index') }}"
                     variant="success"

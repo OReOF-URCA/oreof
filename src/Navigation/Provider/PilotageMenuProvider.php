@@ -157,6 +157,16 @@ final readonly class PilotageMenuProvider implements MenuProviderInterface
                     'route' => 'app_etablissement',
                     'subject' => 'etablissement',
                 ])->inColumn('menu.admin.menu_publication'),
+
+                MenuItem::link(
+                    'pilotage.exports_v2',
+                    'menu.admin.exports_v2',
+                    'app_export_v2_index',
+                    icon: 'ph:table-light',
+                )->requires('SHOW', [
+                    'route' => 'app_etablissement',
+                    'subject' => 'etablissement',
+                ])->inColumn('menu.admin.menu_publication'),
             ],
         )->asMegaMenu()->withPosition(20);
     }
@@ -268,6 +278,14 @@ final readonly class PilotageMenuProvider implements MenuProviderInterface
                 route: 'app_export_composante_index',
                 routeParams: ['composante' => $composante->getId()],
                 icon: 'icon:download',
+            )->inColumn($column);
+
+            $children[] = MenuItem::link(
+                key: sprintf('pilotage_composante.%s.exports_v2', $composante->getId()),
+                label: 'menu.compo.exports_v2',
+                route: 'app_export_v2_composante_index',
+                routeParams: ['composante' => $composante->getId()],
+                icon: 'ph:table-light',
             )->inColumn($column);
 
             $children[] = MenuItem::link(

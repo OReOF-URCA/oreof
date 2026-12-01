@@ -17,10 +17,22 @@ readonly class WorkflowEmailNotificationHandler
 
     public function __invoke(WorkflowEmailNotification $message): void
     {
+        $recipients = array_values(array_filter(
+            array_map(
+                static fn(mixed $recipient): string => is_string($recipient) ? trim($recipient) : '',
+                $message->getRecipients()
+            ),
+            static fn(string $recipient): bool => $recipient !== ''
+        ));
+
+        if ($recipients === []) {
+            return;
+        }
+
         $email = (new Email())
             ->from(Mailer::MAIL_GENERIC)
             ->replyTo(Mailer::MAIL_GENERIC)
-            ->to(...$message->getRecipients())
+            ->to(...$recipients)
             ->subject($message->getSubject())
             ->html($message->getHtml());
 

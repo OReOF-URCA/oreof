@@ -7,7 +7,9 @@ bandeau, un en-tête/pied de page ou la feuille `À propos`.
 (`options['sigle'|'logo'|'couleurPrimaire'|'couleurAccent']`), `src/Form/EtablissementBrandingType.php`,
 `templates/pdf/header.html.twig`, `templates/pdf/footer.html.twig`, `templates/pdf/base-pdf.html.twig`,
 `templates/pdf/_partials/_doc_banner.html.twig`, `templates/excel/_partials/_bandeau.html.twig`,
-`templates/offre_v2/export/_header_annexe.html.twig`, logos dans `public/images/`.
+`templates/offre_v2/export/_header_annexe.html.twig`, logos dans `public/images/`,
+`src/Controller/ExportV2Controller.php`, `src/Entity/ExportV2Modele.php`, `src/Service/ExportV2/**`,
+`templates/export_v2/*.html.twig`, `assets/controllers/export_v2*.js`.
 
 ## Architecture
 
@@ -105,9 +107,40 @@ Dans les templates de contenu héritant de `pdf/base-pdf.html.twig`, utiliser le
 `--oreof-accent`, etc.) et le partiel `pdf/_partials/_doc_banner.html.twig` (`kicker`, `title`, `subtitle`, `meta`,
 `badge_label`, `badge_tone`). Ne jamais toucher au style composante de `templates/pdf/formation_plaquette.html.twig`.
 
+## Exports configurables V2 (`src/Service/ExportV2/`)
+
+Remplace progressivement les exports tabulaires redondants de `src/Controller/ExportController.php`
+(`src/Classes/Export/*`, V1 conservée non dépréciée tant que la V2 est en validation).
+
+- **Routes (`src/Controller/ExportV2Controller.php`)** :
+  - `/export/v2` (`app_export_v2_index`, périmètre toutes composantes ou composantes retenues) et
+    `/export/v2/composante/{composante}` (`app_export_v2_composante_index`, verrouillé sur une composante) : sélecteur
+    compact de modèle + panneau dépliable de colonnes par entité + Card 1 *Périmètre* (composantes, formations,
+    parcours) + Card 2 *Filtres complémentaires* + aperçu live avec cases à cocher par ligne (`selectedDpeIds[]`).
+  - `/export/v2/constructeur` (`app_export_v2_builder`) et `/export/v2/composante/{composante}/constructeur`
+    (`app_export_v2_composante_builder`), plus `POST /export/v2/constructeur/save` et
+    `POST /export/v2/modele/{modele}/delete` : constructeur dédié pour assembler et réordonner les colonnes disponibles
+    par entité et enregistrer des modèles personnels ou partagés (`App\Entity\ExportV2Modele`, table
+    `export_v2_modele`).
+  - `/export/v2/scope-options` (`app_export_v2_scope_options`, JSON formations/parcours filtrés), `/export/v2/preview`
+    (Turbo Frame limité à 100 lignes), `/export/v2/download` (`.xlsx` complet ou restreint aux lignes cochées).
+- **Socle + catalogue de colonnes par entité (`ExportV2ColumnCatalog`)** : les exports au niveau parcours partagent 6
+  colonnes socle (`ExportV2BaseRowBuilder` : `Composante`, `Type de diplôme`, `Mention`, `Parcours`, `Type du parcours`,
+  `Lieu`) et sélectionnent des champs individuels groupés par entité (`Formation`, `Parcours`, `DpeParcours`, `User` /
+  responsables, `Régimes d'inscription`, `SemestreParcours`, `VolumeHoraireParcours`, `Identifiants techniques`).
+- **Datasets détaillés (`ExportV2DetailDatasetInterface`)** : extractions dédiées taggées `app.export_v2_detail_dataset`
+  (`CapDetailDataset`, `FiabilisationDetailDataset`, `EcDetailDataset`, `FichesMatieresDetailDataset`).
+- **Orchestration & rendu** : `ExportV2PresetRegistry` (presets métier, modèles enregistrés `modele_<id>`, `custom` +
+  datasets détaillés) → `ExportV2QueryService` + `ExportV2TableBuilder` (préchargement batch de `ExportV2Context`) →
+  `ExportV2ExcelExporter` via `OreofSpreadsheetRenderer` (`official: false`, `bannerBottomRow: 2`, template
+  `templates/export_v2/export_excel.html.twig`).
+
 ## Vérification
 
 - Tests unitaires associés : `tests/Unit/Service/Export/ExportBrandingTest.php`,
   `tests/Unit/Service/Export/OreofSpreadsheetRendererTest.php`, `tests/Unit/Classes/MyGotenbergPdfTest.php`,
-  `tests/Unit/Service/Parcours/PilotageParcoursExcelExporterTest.php`, `tests/Unit/Classes/Excel/ExcelWriterTest.php`.
+  `tests/Unit/Service/Parcours/PilotageParcoursExcelExporterTest.php`, `tests/Unit/Classes/Excel/ExcelWriterTest.php`,
+  `tests/Unit/Service/ExportV2/ExportV2PresetRegistryTest.php`,
+  `tests/Unit/Service/ExportV2/ExportV2ExcelExporterTest.php`.
+- Tests fonctionnels : `tests/Functional/Controller/ExportV2ControllerTest.php`.
 - Toujours tester les templates Twig d'export avec `strict_variables => true` (actif en environnement `test`).

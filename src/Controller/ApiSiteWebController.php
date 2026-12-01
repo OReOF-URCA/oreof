@@ -93,28 +93,30 @@ class ApiSiteWebController extends AbstractController
     public function indexVersioningJson(
         Filesystem $fs
     ) : Response {
+        $filePath = __DIR__ . '/../../public/api_json/api_json_urca_versioning.json';
 
-        $filename = "api_json_urca_versioning.json";
-        $path = __DIR__ . "/../../public/api_json/";
-
-        if($fs->exists($path . $filename) === true){
-            $api = file_get_contents($path . $filename);
-            return new JsonResponse($api, json: true);
-        }
-
-        return new JsonResponse(["error" => "API File does not exist."]);
+        return $this->serveJsonFile($fs, $filePath, 'API File does not exist.');
     }
 
     #[Route('/api/site/web/v2', name: 'api_site_web_v2_index', methods: ['GET'])]
-    public function indexApiJsonV2(Filesystem $fs): Response 
+    public function indexApiJsonV2(Filesystem $fs): Response
     {
-        $filename = "api_json_urca_versioning_v2.json";
-        $path = __DIR__ . "/../../public/api_json_v2/";
+        $filePath = __DIR__ . '/../../public/api_json_v2/api_json_urca_versioning_v2.json';
 
-        if($fs->exists($path . $filename) === true){
-            return new JsonResponse(file_get_contents($path . $filename), json: true);
+        return $this->serveJsonFile($fs, $filePath, 'API V2 File is not available.');
+    }
+
+    private function serveJsonFile(Filesystem $fs, string $filePath, string $notFoundMessage): JsonResponse
+    {
+        if (!$fs->exists($filePath) || !is_file($filePath) || !is_readable($filePath)) {
+            return new JsonResponse(['error' => $notFoundMessage], Response::HTTP_NOT_FOUND);
         }
 
-        return new JsonResponse(['error' => "API V2 File is not available."]);
+        $content = @file_get_contents($filePath);
+        if (!is_string($content) || $content === '' || !json_validate($content)) {
+            return new JsonResponse(['error' => 'API File is temporarily unavailable.'], Response::HTTP_SERVICE_UNAVAILABLE);
+        }
+
+        return new JsonResponse($content, Response::HTTP_OK, [], true);
     }
 }

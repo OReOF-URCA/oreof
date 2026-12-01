@@ -18,6 +18,8 @@ app_admin_pilotage_liens_courts_index.description: 'Revue et édition des liens 
 app_admin_pilotage_liens_courts_index.title: 'Pilotage des liens courts des parcours'
 app_admin_pilotage_parcours_descriptifs.description: 'Revue et édition des textes de présentation en haut de page (automatiques ou spécifiques) des parcours de la campagne en cours.'
 app_admin_pilotage_parcours_descriptifs.title: 'Pilotage des descriptifs haut de page'
+app_admin_sante_outils_index.description: 'État de santé en temps réel de Gotenberg, de l''infrastructure interne (BDD, Messenger, Mercure, LDAP, Mail, Python) et des APIs externes, avec relance Gotenberg.'
+app_admin_sante_outils_index.title: 'Santé des outils annexes & API'
 app_admin_statistiques_visites_index.description: "Connexions, utilisateurs uniques et pages vues, calculés à partir des journaux de l'application."
 app_admin_statistiques_visites_index.title: 'Statistiques de visites'
 app_admin_workflow_index.description: "Visualisation interactive, matrice des transitions et audit des règles de validation de l'application."
@@ -66,6 +68,14 @@ app_export_composante_index.description: 'Exporter les données de formation de 
 app_export_index.description: "Accéder aux exports des données de l'offre de formation"
 app_export_index.title: 'Gestion des Exports'
 app_export_my_exports.title: 'Liste des exports demandés'
+app_export_v2_builder.description: 'Assemblez votre export sur mesure en choisissant et réordonnant les champs disponibles dans chaque entité, puis enregistrez votre modèle.'
+app_export_v2_builder.title: 'Constructeur de modèles — Export V2'
+app_export_v2_composante_builder.description: 'Assemblez un modèle d''export sur mesure pour la composante à partir des champs des entités.'
+app_export_v2_composante_builder.title: 'Constructeur de modèles — Composante'
+app_export_v2_composante_index.description: 'Export Excel configurable de la composante : modèle d''export, sélection formations/parcours, filtres complémentaires et aperçu live.'
+app_export_v2_composante_index.title: 'Export configurable V2 — Composante'
+app_export_v2_index.description: 'Export Excel configurable : sélection du modèle, périmètre composantes/formations/parcours, filtres complémentaires et aperçu live.'
+app_export_v2_index.title: 'Exports configurables V2'
 app_faq.description: 'Liste des questions et réponses fréquemment posées pour vous aider à mieux comprendre et utiliser la plateforme.'
 app_faq.title: 'Centre des Questions Fréquemment Posées'
 app_faq_edit.description: 'Créez ou modifiez une question pour une page spécifique.'

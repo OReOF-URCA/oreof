@@ -104,6 +104,12 @@ final class SyntheseModificationsOffrePdfService
      *                 is_creation: bool,
      *                 creation_details: ?array<string, mixed>,
      *                 modifications: list<array<string, mixed>>,
+     *                 annees_regimes: list<array{
+     *                     ordre: ?int,
+     *                     regimes: list<string>,
+     *                     ajouts: list<string>,
+     *                     suppressions: list<string>
+     *                 }>,
      *                 demande_justification: ?string
      *             }>
      *         }>
@@ -261,6 +267,7 @@ final class SyntheseModificationsOffrePdfService
 
                 $parcoursCreationDetails = null;
                 $parcoursModifications = [];
+                $anneesRegimes = [];
                 $demandeJustification = ($demandesByParcours[$parcours->getId()] ?? null)?->getArgumentaireDemande();
 
                 if ($isParcoursCreation) {
@@ -272,6 +279,12 @@ final class SyntheseModificationsOffrePdfService
                     $anneesDetails = [];
                     foreach ($parcours->getAnnees() as $annee) {
                         $aRegs = $this->normalizeRegimes($annee->getRegimeInscriptionValues());
+                        $anneesRegimes[] = [
+                            'ordre' => $annee->getOrdre(),
+                            'regimes' => $aRegs,
+                            'ajouts' => [],
+                            'suppressions' => [],
+                        ];
                         if (!empty($aRegs)) {
                             $anneesDetails[] = [
                                 'ordre' => $annee->getOrdre(),
@@ -280,6 +293,7 @@ final class SyntheseModificationsOffrePdfService
                         }
                     }
                     usort($anneesDetails, static fn(array $a, array $b): int => ($a['ordre'] ?? 0) <=> ($b['ordre'] ?? 0));
+                    usort($anneesRegimes, static fn(array $a, array $b): int => ($a['ordre'] ?? 0) <=> ($b['ordre'] ?? 0));
 
                     $parcoursCreationDetails = [
                         'libelle' => $parcours->getLibelle() ?: $parcours->getDisplay(),
@@ -320,16 +334,27 @@ final class SyntheseModificationsOffrePdfService
                             ? $this->normalizeRegimes($anneeOrigine->getRegimeInscriptionValues())
                             : [];
                         $newAReg = $this->normalizeRegimes($annee->getRegimeInscriptionValues());
+                        $ajouts = array_values(array_diff($newAReg, $oldAReg));
+                        $suppressions = array_values(array_diff($oldAReg, $newAReg));
+
+                        $anneesRegimes[] = [
+                            'ordre' => $ordre,
+                            'regimes' => $newAReg,
+                            'ajouts' => $ajouts,
+                            'suppressions' => $suppressions,
+                        ];
 
                         if ($oldAReg !== $newAReg) {
                             $anneesModifs[] = [
                                 'ordre' => $ordre,
-                                'ajouts' => array_values(array_diff($newAReg, $oldAReg)),
-                                'suppressions' => array_values(array_diff($oldAReg, $newAReg)),
+                                'regimes' => $newAReg,
+                                'ajouts' => $ajouts,
+                                'suppressions' => $suppressions,
                             ];
                         }
                     }
                     usort($anneesModifs, static fn(array $a, array $b): int => ($a['ordre'] ?? 0) <=> ($b['ordre'] ?? 0));
+                    usort($anneesRegimes, static fn(array $a, array $b): int => ($a['ordre'] ?? 0) <=> ($b['ordre'] ?? 0));
 
                     if (!empty($anneesModifs)) {
                         $allAjouts = [];
@@ -376,6 +401,7 @@ final class SyntheseModificationsOffrePdfService
                         'is_creation' => $isParcoursCreation,
                         'creation_details' => $parcoursCreationDetails,
                         'modifications' => $parcoursModifications,
+                        'annees_regimes' => $anneesRegimes,
                         'demande_justification' => $demandeJustification,
                     ];
                 }

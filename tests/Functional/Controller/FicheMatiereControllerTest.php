@@ -72,4 +72,41 @@ final class FicheMatiereControllerTest extends WebTestCase
             $client->getResponse()->headers->get('Location')
         );
     }
+
+    public function testModifierAndTabsFullPageWithAndWithoutParcoursReferer(): void
+    {
+        $client = static::createClient();
+        $em = static::getContainer()->get('doctrine.orm.entity_manager');
+
+        $admin = $em->getRepository(User::class)->findOneBy(['username' => 'admin-test']);
+        $fiche = $em->getRepository(FicheMatiere::class)->findOneBy([]);
+        $campagne = $em->getRepository(CampagneCollecte::class)->findOneBy(['defaut' => true])
+            ?? $em->getRepository(CampagneCollecte::class)->findOneBy([]);
+
+        self::assertNotNull($admin);
+        self::assertNotNull($fiche);
+        self::assertNotNull($campagne);
+
+        $client->loginUser($admin);
+        $client->request('GET', '/');
+        $client->getRequest()->getSession()->set('campagneCollecte', $campagne->getId());
+
+        // Sans Referer
+        $client->request('GET', sprintf('/fiche-matiere/v2/%d/modifier', $fiche->getId()));
+        self::assertResponseIsSuccessful();
+
+        // Avec Referer contenant parcours (full page tabs -> anciennement TypeError Button::$href = null)
+        $client->request(
+            'GET',
+            sprintf('/fiche-matiere/v2/%d/modifier/tabs/identite', $fiche->getId()),
+            [],
+            [],
+            ['HTTP_REFERER' => 'https://oreof.univ-reims.fr/parcours/v2/10/tabs/maquette']
+        );
+        self::assertResponseIsSuccessful();
+        $html = (string)$client->getResponse()->getContent();
+        self::assertStringContainsString('Retour au parcours', $html);
+        self::assertStringContainsString('/parcours/v2/10/tabs/maquette', $html);
+        self::assertStringNotContainsString('?step=4', $html);
+    }
 }

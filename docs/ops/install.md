@@ -37,7 +37,8 @@ make reset-passwords APP=v2                                   # tous les mots de
 - Prérequis : PHP 8.4+ (`ctype`, `iconv`, `zip`, `intl`, `pdo_mysql`, `opcache`), MariaDB/MySQL, Composer 2,
   Node.js 20+, Nginx/Apache avec document root `public/`.
 - Variables d'environnement système (jamais dans un `.env` versionné) : `APP_ENV=prod`, `APP_DEBUG=0`, `APP_SECRET`,
-  `DATABASE_URL`, `MAILER_DSN`, `LDAP_*`, `MERCURE_*` selon usage.
+  `DATABASE_URL`, `MAILER_DSN`, `LDAP_*`, `MERCURE_*`, `GOTENBERG_DSN` (et `GOTENBERG_RESTART_COMMAND` pour autoriser la
+  relance depuis l'admin `/administration/sante-outils`) selon usage.
 - Écriture pour l'utilisateur web : `var/cache/`, `var/log/`, `var/sessions/`, `translations/`.
 
 ```bash

@@ -373,52 +373,46 @@
                                         Parcours : {{ parcours.libelle ?: parcours.display }}
                                     </div>
 
-                                    {# Création de parcours : régimes ouverts par année uniquement #}
-                                    {% if pEntry.is_creation and pEntry.creation_details and pEntry.creation_details.annees|length > 0 %}
+                                    {# Modifications d'intitulé de parcours #}
+                                    {% for modif in pEntry.modifications %}
+                                        {% if modif.type == 'LIBELLE' %}
+                                            <div class="change-row">
+                                                <span class="change-label">Intitulé :</span>
+                                                <span class="diff-original">{{ modif.ancien }}</span>
+                                                &nbsp;&rarr;&nbsp;
+                                                <span class="diff-new">{{ modif.nouveau }}</span>
+                                            </div>
+                                        {% endif %}
+                                    {% endfor %}
+
+                                    {# Régimes d'inscription proposés par année (liste à virgule + pastilles d'évolution) #}
+                                    {% if pEntry.annees_regimes is defined and pEntry.annees_regimes|length > 0 %}
                                         <div class="change-row">
                                             <span class="change-label">Régimes d'inscription par année :</span>
-                                            {% for aDetail in pEntry.creation_details.annees %}
+                                            {% for anneeReg in pEntry.annees_regimes %}
                                                 <div class="annee-change-row">
                                                     &bull; <span
-                                                            class="font-semibold">Année {{ aDetail.ordre }} :</span>
-                                                    {% for reg in aDetail.regimes %}
-                                                        <span class="tag tag-added">+ {{ reg }}</span>
-                                                    {% endfor %}
+                                                            class="font-semibold">Année {{ anneeReg.ordre }} :</span>
+                                                    {% if anneeReg.regimes|length > 0 %}
+                                                        {{ anneeReg.regimes|join(', ') }}
+                                                    {% elseif anneeReg.suppressions|length > 0 %}
+                                                        <span class="text-muted italic">Aucun</span>
+                                                    {% else %}
+                                                        <span class="text-muted italic">Non renseigné</span>
+                                                    {% endif %}
+                                                    {% if anneeReg.ajouts|length > 0 or anneeReg.suppressions|length > 0 %}
+                                                        <span style="margin-left: 4px;">
+                                                            {% for a in anneeReg.ajouts %}
+                                                                <span class="tag tag-added">+ {{ a }}</span>
+                                                            {% endfor %}
+                                                            {% for s in anneeReg.suppressions %}
+                                                                <span class="tag tag-removed">- {{ s }}</span>
+                                                            {% endfor %}
+                                                        </span>
+                                                    {% endif %}
                                                 </div>
                                             {% endfor %}
                                         </div>
-                                    {% endif %}
-
-                                    {# Modifications de parcours #}
-                                    {% if pEntry.modifications|length > 0 %}
-                                        {% for modif in pEntry.modifications %}
-                                            <div class="change-row">
-                                                {% if modif.type == 'LIBELLE' %}
-                                                    <div>
-                                                        <span class="change-label">Intitulé :</span>
-                                                        <span class="diff-original">{{ modif.ancien }}</span>
-                                                        &nbsp;&rarr;&nbsp;
-                                                        <span class="diff-new">{{ modif.nouveau }}</span>
-                                                    </div>
-                                                {% elseif modif.type == 'REGIMES' and modif.annees is defined and modif.annees|length > 0 %}
-                                                    <div>
-                                                        <span class="change-label">Régimes d'inscription par année :</span>
-                                                        {% for anneeModif in modif.annees %}
-                                                            <div class="annee-change-row">
-                                                                &bull; <span
-                                                                        class="font-semibold">Année {{ anneeModif.ordre }} :</span>
-                                                                {% for a in anneeModif.ajouts %}
-                                                                    <span class="tag tag-added">+ {{ a }}</span>
-                                                                {% endfor %}
-                                                                {% for s in anneeModif.suppressions %}
-                                                                    <span class="tag tag-removed">- {{ s }}</span>
-                                                                {% endfor %}
-                                                            </div>
-                                                        {% endfor %}
-                                                    </div>
-                                                {% endif %}
-                                            </div>
-                                        {% endfor %}
                                     {% endif %}
 
                                     {% if pEntry.demande_justification %}

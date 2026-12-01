@@ -9,6 +9,7 @@
 
 namespace App\Classes;
 
+use Psr\Log\LoggerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mailer\MailerInterface;
@@ -25,7 +26,8 @@ class Mailer
      * MyMailer constructor.
      */
     public function __construct(
-        protected MailerInterface $mailer
+        protected MailerInterface         $mailer,
+        private readonly ?LoggerInterface $logger = null,
     ) {
         $this->from = new Address(self::MAIL_GENERIC, 'ORéOF');
     }
@@ -47,21 +49,36 @@ class Mailer
 
         $this->checkTo($to);
         $this->checkCc($options);
+
+        if ($this->mail->getTo() === [] && $this->mail->getCc() === [] && $this->mail->getBcc() === []) {
+            $this->logger?->warning('Envoi email ignoré : aucun destinataire valide (To, Cc ou Bcc).', [
+                'subject' => $subject,
+            ]);
+
+            return;
+        }
+
         $this->mailer->send($this->mail);
     }
 
     private function getReplyTo(array $options): void
     {
-        if (array_key_exists('replyTo', $options) && '' !== $options['replyTo']) {
+        if (array_key_exists('replyTo', $options) && '' !== $options['replyTo'] && null !== $options['replyTo']) {
             if (is_array($options['replyTo'])) {
                 foreach ($options['replyTo'] as $email) {
-                    $this->mail->addReplyTo($this->getEmail($email));
+                    $address = $this->getEmail($email);
+                    if (null !== $address) {
+                        $this->mail->addReplyTo($address);
+                    }
                 }
             } else {
-                $this->mail->replyTo($this->getEmail($options['replyTo']));
+                $address = $this->getEmail($options['replyTo']);
+                if (null !== $address) {
+                    $this->mail->replyTo($address);
+                }
             }
         } else {
-            $this->mail->replyTo($this->getEmail($this->from));
+            $this->mail->replyTo($this->from);
         }
     }
 
@@ -80,17 +97,24 @@ class Mailer
     private function checkTo(array $mails): void
     {
         foreach ($mails as $m) {
-            if (null !== $this->getEmail($m)) {
-                $this->mail->addTo($this->getEmail($m));
+            $address = $this->getEmail($m);
+            if (null !== $address) {
+                $this->mail->addTo($address);
             }
         }
     }
 
     private function checkCc(array $options): void
     {
-        if (array_key_exists('cc', $options) && (is_countable($options['cc']) ? count($options['cc']) : 0) > 0) {
-            foreach ($options['cc'] as $cc) {
-                $this->mail->addCc($this->getEmail($cc));
+        if (!array_key_exists('cc', $options) || null === $options['cc']) {
+            return;
+        }
+
+        $ccs = is_iterable($options['cc']) ? $options['cc'] : [$options['cc']];
+        foreach ($ccs as $cc) {
+            $address = $this->getEmail($cc);
+            if (null !== $address) {
+                $this->mail->addCc($address);
             }
         }
     }

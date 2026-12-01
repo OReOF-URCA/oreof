@@ -116,7 +116,11 @@ final class PilotageParcoursDescriptifDataTable extends AbstractAppDataTable
                     })
             )
             ->add(
-                TextFilter::new('formation.libelle')->label('Formation')
+                TextFilter::new('formation.libelle')
+                    ->label('Formation')
+                    ->query(static function (QueryBuilder $qb, mixed $value, string $alias): void {
+                        \App\DataTable\Helper\FormationSearchHelper::applyTextFilter($qb, $alias, 'formation', $value);
+                    })
             );
     }
 
@@ -130,7 +134,9 @@ final class PilotageParcoursDescriptifDataTable extends AbstractAppDataTable
                 ->setOrderable(true)
                 ->setTemplate('admin/pilotage/descriptifs/column/_parcours.html.twig'),
             SearchableTemplateColumn::new('formation', 'Formation & Composante')
-                ->setSearchField('formation.libelle')
+                ->setField('formation.sigle')
+                ->setSearchField('formation.sigle')
+                ->setSearchPredicate(static fn(QueryBuilder $qb, string $alias, string $value, string $paramName): ?string => \App\DataTable\Helper\FormationSearchHelper::buildSearchPredicate($qb, $alias, 'formation', $value, $paramName))
                 ->setTemplate('admin/pilotage/descriptifs/column/_formation.html.twig'),
             SearchableTemplateColumn::new('descriptifHautPageAutomatique', 'Descriptif automatique')
                 ->setField('descriptifHautPageAutomatique')
