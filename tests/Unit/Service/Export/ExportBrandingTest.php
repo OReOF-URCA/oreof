@@ -253,6 +253,7 @@ final class ExportBrandingTest extends TestCase
         // Vérifie l'idempotence
         $this->branding->prependSheetBanner($sheet, 'CARIF - 01-12-2026', false, dateGeneration: $date);
 
+        self::assertSame('A1', $sheet->getTopLeftCell());
         self::assertSame('CARIF - 01-12-2026', $sheet->getCell('C1')->getValue());
         self::assertSame('ORéOF • URCA • Généré le 01/12/2026 à 11:30', $sheet->getCell('A2')->getValue());
         self::assertSame('Composante*', $sheet->getCell('A4')->getValue());
@@ -260,6 +261,7 @@ final class ExportBrandingTest extends TestCase
         self::assertSame(46.0, $sheet->getRowDimension(1)->getRowHeight());
         self::assertSame(10.0, $sheet->getRowDimension(3)->getRowHeight());
         self::assertSame('F8FAFC', $sheet->getStyle('A1')->getFill()->getStartColor()->getRGB());
+        self::assertSame('1E1B4B', $sheet->getStyle('C1')->getFont()->getColor()->getRGB());
         self::assertSame('CC6600', $sheet->getStyle('A2')->getBorders()->getBottom()->getColor()->getRGB());
 
         $drawings = $sheet->getDrawingCollection();
@@ -268,6 +270,24 @@ final class ExportBrandingTest extends TestCase
         self::assertSame('A1', $drawings[0]->getCoordinates());
         self::assertInstanceOf(Drawing::class, $drawings[1]);
         self::assertSame('B1', $drawings[1]->getCoordinates());
+    }
+
+    public function testPrependSheetBannerProtectsTitleContrastWhenPrimaryColorIsTooLight(): void
+    {
+        $etabClair = (new Etablissement())
+            ->setLibelle('Université Claire')
+            ->setCouleurPrimaire('#FFFFFF');
+        $repo = $this->createStub(EtablissementRepository::class);
+        $repo->method('findOneBy')->willReturn($etabClair);
+
+        $branding = new ExportBranding(new ProjectDirProvider(dirname(__DIR__, 4)), $repo);
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setCellValue('A1', 'Col');
+
+        $branding->prependSheetBanner($sheet, 'Titre contrasté', false);
+
+        self::assertSame('1E1B4B', $sheet->getStyle('C1')->getFont()->getColor()->getRGB());
     }
 
     protected function setUp(): void

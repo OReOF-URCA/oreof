@@ -374,6 +374,7 @@ final class ExportBranding
         $sheet->getRowDimension(1)->setRowHeight(46);
         $sheet->getRowDimension(2)->setRowHeight(20);
         $sheet->getRowDimension(3)->setRowHeight(10);
+        $sheet->setTopLeftCell('A1');
 
         $spacerStyle = $sheet->getStyle(sprintf('A3:%s3', $lastColLetter));
         $spacerStyle->getFill()->setFillType(Fill::FILL_NONE);
@@ -420,12 +421,13 @@ final class ExportBranding
         if ($titleStartCol !== $lastColLetter) {
             $sheet->mergeCells($titleRange);
         }
+        $titleColor = $this->ensureContrastOnLight($primaryColor);
         $sheet->setCellValue($titleStartCol . '1', $title !== '' ? $title : 'Export ' . self::APP_NAME);
         $sheet->getStyle($titleRange)->applyFromArray([
             'font' => [
                 'bold' => true,
                 'size' => 14,
-                'color' => ['rgb' => ltrim($primaryColor, '#')],
+                'color' => ['rgb' => ltrim($titleColor, '#')],
             ],
             'alignment' => [
                 'horizontal' => Alignment::HORIZONTAL_LEFT,
@@ -466,6 +468,17 @@ final class ExportBranding
             ->setFillType(Fill::FILL_SOLID)
             ->getStartColor()->setRGB(ltrim(self::COLOR_SLATE_BG, '#'));
         $this->applyBottomAccentBorder($sheet, $subtitleRange, $official ? $primaryColor : $accentColor);
+    }
+
+    private function ensureContrastOnLight(string $hexColor): string
+    {
+        $r = hexdec(substr($hexColor, 1, 2));
+        $g = hexdec(substr($hexColor, 3, 2));
+        $b = hexdec(substr($hexColor, 5, 2));
+
+        $luminance = (0.299 * $r + 0.587 * $g + 0.114 * $b) / 255;
+
+        return $luminance > 0.45 ? self::COLOR_INDIGO_DARK : $hexColor;
     }
 
     private function ensureColumnWidthForImage(
