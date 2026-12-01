@@ -14,7 +14,7 @@
         {% set activeFilters = activeFilters + 1 %}
     {% endif %}
 
-    {% if params['classique'] is defined and params['classique'] %}
+    {% if (showClassiqueFilter ?? true) and params['classique'] is defined and params['classique'] is not null and params['classique'] is not same as('') %}
         {% set activeFilters = activeFilters + 1 %}
     {% endif %}
 
@@ -191,19 +191,27 @@
                 </select>
             </div>
 
-            <div>
-                <label for="filter-classique"
-                       class="mb-1 block text-xs font-semibold text-secondary-600 dark:text-secondary-300">Type
-                    accrédidation</label>
-                <select id="filter-classique"
-                        class="app-filter-select w-full rounded-lg border border-secondary-300 bg-white px-2.5 py-2 text-xs font-medium text-secondary-700 outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-200 dark:border-secondary-600 dark:bg-secondary-800 dark:text-secondary-100 dark:focus:border-primary-500 dark:focus:ring-primary-900/50"
-                        {{ stimulus_action('crud', 'filter', 'change', {'field': 'classique'}) }}
-                        {{ stimulus_controller('symfony/ux-autocomplete/autocomplete') }}>
-                    <option value="">Toutes</option>
-                    <option value="1">Accrédité</option>
-                    <option value="0">Etablissement</option>
-                </select>
-            </div>
+            {% if showClassiqueFilter ?? true %}
+                <div>
+                    <label for="filter-classique"
+                           class="mb-1 block text-xs font-semibold text-secondary-600 dark:text-secondary-300">Type
+                        accrédidation</label>
+                    <select id="filter-classique"
+                            class="app-filter-select w-full rounded-lg border border-secondary-300 bg-white px-2.5 py-2 text-xs font-medium text-secondary-700 outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-200 dark:border-secondary-600 dark:bg-secondary-800 dark:text-secondary-100 dark:focus:border-primary-500 dark:focus:ring-primary-900/50"
+                            {{ stimulus_action('crud', 'filter', 'change', {'field': 'classique'}) }}
+                            {{ stimulus_controller('symfony/ux-autocomplete/autocomplete') }}>
+                        <option value="">Toutes</option>
+                        <option value="1"
+                                {% if params['classique'] is defined and params['classique'] is same as('1') %}selected{% endif %}>
+                            Accrédité
+                        </option>
+                        <option value="0"
+                                {% if params['classique'] is defined and params['classique'] is same as('0') %}selected{% endif %}>
+                            Etablissement
+                        </option>
+                    </select>
+                </div>
+            {% endif %}
 
 
 

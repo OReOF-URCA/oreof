@@ -208,6 +208,7 @@ class FormationController extends BaseController
     ): Response {
         $isEtablissement = $getFormations->isEtablissement();
         $classiqueParam = $request->query->get('classique');
+        $isTabClassique = in_array($classiqueParam, ['true', 'false'], true);
         $classique = null;
         if ($classiqueParam !== null && $classiqueParam !== '') {
             $classique = filter_var($classiqueParam, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
@@ -261,6 +262,11 @@ class FormationController extends BaseController
             $nbParcours += count($formation->getParcours());
         }
 
+        $templateParams = $request->query->all();
+        if ($isTabClassique) {
+            unset($templateParams['classique']);
+        }
+
         return $this->render('formation/_liste.html.twig', [
             'nbFormations' => $nbFormations,
             'nbParcours' => $nbParcours,
@@ -269,7 +275,8 @@ class FormationController extends BaseController
             'mentions' => $mentions,
             'composantes' => $composantes,
             'typeDiplomes' => $typeDiplomes,
-            'params' => $request->query->all(),
+            'params' => $templateParams,
+            'showClassiqueFilter' => !$isTabClassique,
             'isCfvu' => false,
             'isConseilComposante' => false,
             'process' => $validationProcess->getProcess()
