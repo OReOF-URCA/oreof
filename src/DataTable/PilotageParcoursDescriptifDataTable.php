@@ -127,25 +127,25 @@ final class PilotageParcoursDescriptifDataTable extends AbstractAppDataTable
     public function configureColumns(): iterable
     {
         return [
-            TextColumn::new('id', 'ID')->setOrderable(true),
+            TextColumn::new('id', 'ID')->orderable(true),
             SearchableTemplateColumn::new('libelle', 'Parcours')
-                ->setField('libelle')
-                ->setSearchField('libelle')
-                ->setOrderable(true)
-                ->setTemplate('admin/pilotage/descriptifs/column/_parcours.html.twig'),
+                ->field('libelle')
+                ->searchField('libelle')
+                ->orderable(true)
+                ->template('admin/pilotage/descriptifs/column/_parcours.html.twig'),
             SearchableTemplateColumn::new('formation', 'Formation & Composante')
-                ->setField('formation.sigle')
-                ->setSearchField('formation.sigle')
-                ->setSearchPredicate(static fn(QueryBuilder $qb, string $alias, string $value, string $paramName): ?string => \App\DataTable\Helper\FormationSearchHelper::buildSearchPredicate($qb, $alias, 'formation', $value, $paramName))
-                ->setTemplate('admin/pilotage/descriptifs/column/_formation.html.twig'),
+                ->field('formation.sigle')
+                ->searchField('formation.sigle')
+                ->searchPredicate(static fn(QueryBuilder $qb, string $alias, string $value, string $paramName): ?string => \App\DataTable\Helper\FormationSearchHelper::buildSearchPredicate($qb, $alias, 'formation', $value, $paramName))
+                ->template('admin/pilotage/descriptifs/column/_formation.html.twig'),
             SearchableTemplateColumn::new('descriptifHautPageAutomatique', 'Descriptif automatique')
-                ->setField('descriptifHautPageAutomatique')
-                ->setSearchField('descriptifHautPageAutomatique')
-                ->setTemplate('admin/pilotage/descriptifs/column/_descriptif_auto.html.twig'),
+                ->field('descriptifHautPageAutomatique')
+                ->searchField('descriptifHautPageAutomatique')
+                ->template('admin/pilotage/descriptifs/column/_descriptif_auto.html.twig'),
             SearchableTemplateColumn::new('descriptifHautPage', 'Descriptif manuel')
-                ->setField('descriptifHautPage')
-                ->setSearchField('descriptifHautPage')
-                ->setTemplate('admin/pilotage/descriptifs/column/_descriptif_manuel.html.twig'),
+                ->field('descriptifHautPage')
+                ->searchField('descriptifHautPage')
+                ->template('admin/pilotage/descriptifs/column/_descriptif_manuel.html.twig'),
         ];
     }
 

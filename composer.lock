@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "3cd3ed7de987885c3a6a57779480a4b8",
+    "content-hash": "c48ca918c23912a9e2c7d6ecc81f947c",
     "packages": [
         {
             "name": "apereo/phpcas",
@@ -3428,20 +3428,20 @@
         },
         {
             "name": "pentiminax/ux-datatables",
-            "version": "v1.1.1",
+            "version": "v1.8.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/pentiminax/ux-datatables.git",
-                "reference": "8eadecfae42eb7e1aeb93ee9d2477fa86944b815"
+                "reference": "cbe859a783581115e491c15b03a50dd659dc0135"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/pentiminax/ux-datatables/zipball/8eadecfae42eb7e1aeb93ee9d2477fa86944b815",
-                "reference": "8eadecfae42eb7e1aeb93ee9d2477fa86944b815",
+                "url": "https://api.github.com/repos/pentiminax/ux-datatables/zipball/cbe859a783581115e491c15b03a50dd659dc0135",
+                "reference": "cbe859a783581115e491c15b03a50dd659dc0135",
                 "shasum": ""
             },
             "require": {
-                "php": ">=8.3",
+                "php": ">=8.2",
                 "symfony/config": "^7.0 || ^8.0",
                 "symfony/dependency-injection": "^7.0 || ^8.0",
                 "symfony/deprecation-contracts": "^2.5 || ^3.0",
@@ -3449,6 +3449,7 @@
                 "symfony/property-access": "^7.0 || ^8.0",
                 "symfony/security-bundle": "^7.0 || ^8.0",
                 "symfony/security-csrf": "^7.0 || ^8.0",
+                "symfony/serializer": "^7.0 || ^8.0",
                 "symfony/stimulus-bundle": "^2.0 || ^3.0"
             },
             "conflict": {
@@ -3456,38 +3457,40 @@
             },
             "require-dev": {
                 "api-platform/core": "^3.0 || ^4.0 || ^5.0",
-                "doctrine/orm": "^3.0",
+                "doctrine/orm": "^3.3",
                 "friendsofphp/php-cs-fixer": "^3.95",
-                "openspout/openspout": "^4.0",
-                "phpunit/phpunit": "^12.0",
-                "symfony/asset-mapper": "^7.0 || ^8.0",
+                "openspout/openspout": "^4.13",
+                "phpunit/phpunit": "^11.5 || ^12.0 || ^13.4",
+                "symfony/asset": "^7.0 || ^8.0",
+                "symfony/asset-mapper": "^7.4 || ^8.0",
                 "symfony/browser-kit": "^7.0 || ^8.0",
                 "symfony/css-selector": "^7.0 || ^8.0",
                 "symfony/dom-crawler": "^7.0 || ^8.0",
                 "symfony/expression-language": "^7.0 || ^8.0",
-                "symfony/form": "^7.0 || ^8.0",
-                "symfony/framework-bundle": "^7.0 || ^8.0",
+                "symfony/form": "^7.4 || ^8.0",
+                "symfony/framework-bundle": "^7.4 || ^8.0",
                 "symfony/maker-bundle": "^1.66",
-                "symfony/mercure-bundle": "^0.5.0",
+                "symfony/mercure-bundle": "^0.7.0",
                 "symfony/phpunit-bridge": "^7.0 || ^8.0",
                 "symfony/property-info": "^7.0 || ^8.0",
                 "symfony/translation": "^7.0 || ^8.0",
-                "symfony/twig-bundle": "^7.0 || ^8.0",
+                "symfony/twig-bundle": "^7.4 || ^8.0",
                 "symfony/var-dumper": "^7.0 || ^8.0",
-                "symfony/web-profiler-bundle": "^7.0 || ^8.0"
+                "symfony/web-profiler-bundle": "^7.4 || ^8.0"
             },
             "suggest": {
                 "api-platform/core": "To auto-detect columns from API Platform metadata.",
-                "openspout/openspout": "To enable server-side CSV and XLSX export via Button::csv(serverSide: true) and Button::excel(serverSide: true).",
-                "symfony/browser-kit": "To test your tables with Pentiminax\\UX\\DataTables\\Test\\DataTableTestCase.",
-                "symfony/css-selector": "To let DataTableTestCase::dataTableView() locate a rendered table in the page.",
-                "symfony/dom-crawler": "To assert on client-side tables with DataTableTestCase::dataTableView().",
-                "symfony/expression-language": "To use Symfony Expression objects with setPermission().",
-                "symfony/form": "To enable inline edit modal with auto-generated forms.",
+                "doctrine/orm": "To serve Doctrine-backed tables and use the query contracts.",
+                "openspout/openspout": "To enable server-side CSV and XLSX export.",
+                "symfony/browser-kit": "To test your tables with DataTableTestCase.",
+                "symfony/css-selector": "To locate a rendered table in tests.",
+                "symfony/dom-crawler": "To assert on client-side tables in tests.",
+                "symfony/expression-language": "To use expressions with permission().",
+                "symfony/form": "To enable the inline edit modal.",
                 "symfony/maker-bundle": "To use the make:datatable command.",
-                "symfony/mercure-bundle": "To enable real-time DataTable updates via Mercure SSE.",
-                "symfony/translation": "To translate DataTable column titles and the filter bar labels (Filters/Reset/Apply/All).",
-                "symfony/twig-bundle": "To render edit form and TwigColumn"
+                "symfony/mercure-bundle": "To enable real-time updates via Mercure.",
+                "symfony/translation": "To translate column titles and filter bar labels.",
+                "symfony/twig-bundle": "To render the edit form and TwigColumn."
             },
             "type": "symfony-bundle",
             "extra": {
@@ -3519,9 +3522,9 @@
             ],
             "support": {
                 "issues": "https://github.com/pentiminax/ux-datatables/issues",
-                "source": "https://github.com/pentiminax/ux-datatables/tree/v1.1.1"
+                "source": "https://github.com/pentiminax/ux-datatables/tree/v1.8.0"
             },
-            "time": "2026-10-01T13:15:35+00:00"
+            "time": "2026-11-20T19:51:48+00:00"
         },
         {
             "name": "php-http/discovery",

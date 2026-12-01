@@ -36,13 +36,13 @@ final class CampagneCollecteDataTable extends AbstractAppDataTable
     {
         return [
             TextColumn::new('libelle', 'Libellé de la campagne de collecte'),
-            TextColumn::new('anneeUniversitaire', 'Année Universitaire')->setSearchField('anneeUniversitaire.libelle'),
+            TextColumn::new('anneeUniversitaire', 'Année Universitaire')->searchField('anneeUniversitaire.libelle'),
             TemplateColumn::new('timelineDates', 'Dates')
-                ->setTemplate('config/campagne_collecte/_datatable_timeline.html.twig'),
+                ->template('config/campagne_collecte/_datatable_timeline.html.twig'),
             TemplateColumn::new('defaut', 'Collecte DPE active ?')
-                ->setTemplate('config/campagne_collecte/_datatable_defaut.html.twig'),
+                ->template('config/campagne_collecte/_datatable_defaut.html.twig'),
             TemplateColumn::new('enablePublication', 'Configuration de la publication')
-                ->setTemplate('config/campagne_collecte/_datatable_publication.html.twig'),
+                ->template('config/campagne_collecte/_datatable_publication.html.twig'),
         ];
     }
 
@@ -56,7 +56,7 @@ final class CampagneCollecteDataTable extends AbstractAppDataTable
                 'title' => 'Paramétrer les options de publication',
             ])
             ->icon(Icon::Wrench)
-            ->setClassName('inline-flex items-center gap-1 rounded-md border border-primary-300 bg-primary-50 px-2.5 py-1 text-xs font-semibold text-primary-700 transition hover:bg-primary-100 dark:bg-primary-900 dark:text-primary-300 dark:border-primary-500 dark:hover:border-primary-300 dark:hover:text-primary-100');
+            ->className('inline-flex items-center gap-1 rounded-md border border-primary-300 bg-primary-50 px-2.5 py-1 text-xs font-semibold text-primary-700 transition hover:bg-primary-100 dark:bg-primary-900 dark:text-primary-300 dark:border-primary-500 dark:hover:border-primary-300 dark:hover:text-primary-100');
 
         $competencesTransversesAction = Action::new('competences_transverses', 'Compétences transverses')
             ->linkToRoute('app_campagne_collecte_competences_transverses', static fn(CampagneCollecte $c): array => ['id' => $c->getId()])
@@ -64,7 +64,7 @@ final class CampagneCollecteDataTable extends AbstractAppDataTable
                 'title' => 'Gérer les compétences transversales (RNCP) de cette campagne',
             ])
             ->icon(Icon::ListChecks)
-            ->setClassName('inline-flex items-center gap-1 rounded-md border border-info-300 bg-info-50 px-2.5 py-1 text-xs font-semibold text-info-700 transition hover:bg-info-100 dark:bg-info-900 dark:text-info-300 dark:border-info-500 dark:hover:border-info-300 dark:hover:text-info-100');
+            ->className('inline-flex items-center gap-1 rounded-md border border-info-300 bg-info-50 px-2.5 py-1 text-xs font-semibold text-info-700 transition hover:bg-info-100 dark:bg-info-900 dark:text-info-300 dark:border-info-500 dark:hover:border-info-300 dark:hover:text-info-100');
 
         return $actions
             ->add($this->createShowAction('app_campagne_collecte_show', static fn(CampagneCollecte $c): array => ['id' => $c->getId()], modal: false))

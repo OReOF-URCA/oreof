@@ -37,8 +37,8 @@ final class ComposanteDataTable extends AbstractAppDataTable
             TextColumn::new('sigle', 'Sigle'),
             TextColumn::new('codeComposante', 'Code compo.'),
             TextColumn::new('codeApogee', 'Code CIP (Apogée)'),
-            TextColumn::new('directeur', 'Directeur')->setSearchField('directeur.display'),
-            TextColumn::new('responsableDpe', 'Responsable DPE')->setSearchField('responsableDpe.display'),
+            TextColumn::new('directeur', 'Directeur')->searchField('directeur.display'),
+            TextColumn::new('responsableDpe', 'Responsable DPE')->searchField('responsableDpe.display'),
         ];
     } 
 

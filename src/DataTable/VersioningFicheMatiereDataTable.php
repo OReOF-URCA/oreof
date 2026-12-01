@@ -81,22 +81,22 @@ final class VersioningFicheMatiereDataTable extends AbstractAppDataTable
     public function configureColumns(): iterable
     {
         return [
-            TextColumn::new('id', 'ID')->setOrderable(true),
+            TextColumn::new('id', 'ID')->orderable(true),
             SearchableTemplateColumn::new('libelle', 'Fiche Matière')
-                ->setField('libelle')
-                ->setSearchField('libelle')
-                ->setOrderable(true)
-                ->setTemplate('admin/versioning/column/_fiche_libelle.html.twig'),
+                ->field('libelle')
+                ->searchField('libelle')
+                ->orderable(true)
+                ->template('admin/versioning/column/_fiche_libelle.html.twig'),
             SearchableTemplateColumn::new('campagne', 'Campagne')
-                ->setTemplate('admin/versioning/column/_fiche_campagne.html.twig'),
+                ->template('admin/versioning/column/_fiche_campagne.html.twig'),
             SearchableTemplateColumn::new('composante', 'Composante')
-                ->setTemplate('admin/versioning/column/_fiche_composante.html.twig'),
+                ->template('admin/versioning/column/_fiche_composante.html.twig'),
             SearchableTemplateColumn::new('status', 'Statut')
-                ->setTemplate('admin/versioning/column/_fiche_status.html.twig'),
+                ->template('admin/versioning/column/_fiche_status.html.twig'),
             SearchableTemplateColumn::new('derniereVersion', 'Dernière version')
-                ->setTemplate('admin/versioning/column/_fiche_derniere_version.html.twig'),
+                ->template('admin/versioning/column/_fiche_derniere_version.html.twig'),
             SearchableTemplateColumn::new('fichiers', 'Fichiers JSON')
-                ->setTemplate('admin/versioning/column/_fiche_files.html.twig'),
+                ->template('admin/versioning/column/_fiche_files.html.twig'),
         ];
     }
 
@@ -107,7 +107,7 @@ final class VersioningFicheMatiereDataTable extends AbstractAppDataTable
             ->asAjaxRequest(method: 'POST')
             ->icon(Icon::RefreshCw)
             ->askConfirmation('Générer une nouvelle version JSON pour cette fiche matière ?')
-            ->setClassName('inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300');
+            ->className('inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300');
 
         return $actions
             ->add($generateAction)

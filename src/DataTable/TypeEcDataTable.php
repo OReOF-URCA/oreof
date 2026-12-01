@@ -49,9 +49,9 @@ final class TypeEcDataTable extends AbstractAppDataTable
         return [
             TextColumn::new('libelle', 'Libellé du type d\'EC'),
             TemplateColumn::new('typeDiplomes', 'Type(s) de diplôme')
-                ->setTemplate('config/type_ec/_column_type_diplomes.html.twig'),
+                ->template('config/type_ec/_column_type_diplomes.html.twig'),
             TemplateColumn::new('formation', 'Formation')
-                ->setTemplate('config/type_ec/_column_formation.html.twig'),
+                ->template('config/type_ec/_column_formation.html.twig'),
         ];
     }
 

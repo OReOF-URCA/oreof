@@ -18,7 +18,7 @@ class YesNoBadgeColumn extends ChoiceColumn
     ): static {
         $column = parent::new($name, $title);
 
-        $column->setCustomOption(self::OPTION_CHOICES, [
+        $column->customOption(self::OPTION_CHOICES, [
             '1' => $yesLabel,
             'true' => $yesLabel,
             '0' => $noLabel,

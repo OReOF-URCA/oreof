@@ -43,7 +43,7 @@ final class ActualiteDataTable extends AbstractAppDataTable
         return [
             TextColumn::new('titre', 'Titre'),
             DateColumn::new('datePublication', 'Date')
-                ->setFormat('d/m/Y H:i'),
+                ->format('d/m/Y H:i'),
             YesNoBadgeColumn::new('affiche', 'Publié ?'),
         ];
     }

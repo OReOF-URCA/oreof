@@ -67,7 +67,7 @@ final class TypeEpreuveDataTable extends AbstractAppDataTable
             TextColumn::new('libelle', 'Libellé du type d\'épreuve'),
             TextColumn::new('sigle', 'Code'),
             TemplateColumn::new('typeDiplomes', 'Type(s) de diplôme')
-                ->setTemplate('config/type_epreuve/_column_type_diplomes.html.twig'),
+                ->template('config/type_epreuve/_column_type_diplomes.html.twig'),
             YesNoBadgeColumn::new('hasDuree', 'Avec durée ?'),
             YesNoBadgeColumn::new('hasJustification', 'Avec justification ?'),
         ];

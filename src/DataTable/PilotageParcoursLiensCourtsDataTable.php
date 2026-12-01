@@ -97,21 +97,21 @@ final class PilotageParcoursLiensCourtsDataTable extends AbstractAppDataTable
     public function configureColumns(): iterable
     {
         return [
-            TextColumn::new('id', 'ID')->setOrderable(true),
+            TextColumn::new('id', 'ID')->orderable(true),
             SearchableTemplateColumn::new('libelle', 'Parcours')
-                ->setField('libelle')
-                ->setSearchField('libelle')
-                ->setOrderable(true)
-                ->setTemplate('admin/pilotage/liens_courts/column/_parcours.html.twig'),
+                ->field('libelle')
+                ->searchField('libelle')
+                ->orderable(true)
+                ->template('admin/pilotage/liens_courts/column/_parcours.html.twig'),
             SearchableTemplateColumn::new('formation', 'Formation & Composante')
-                ->setField('formation.sigle')
-                ->setSearchField('formation.sigle')
-                ->setSearchPredicate(static fn(QueryBuilder $qb, string $alias, string $value, string $paramName): ?string => \App\DataTable\Helper\FormationSearchHelper::buildSearchPredicate($qb, $alias, 'formation', $value, $paramName))
-                ->setTemplate('admin/pilotage/liens_courts/column/_formation.html.twig'),
+                ->field('formation.sigle')
+                ->searchField('formation.sigle')
+                ->searchPredicate(static fn(QueryBuilder $qb, string $alias, string $value, string $paramName): ?string => \App\DataTable\Helper\FormationSearchHelper::buildSearchPredicate($qb, $alias, 'formation', $value, $paramName))
+                ->template('admin/pilotage/liens_courts/column/_formation.html.twig'),
             SearchableTemplateColumn::new('lienCourt', 'Lien court (permalien)')
-                ->setField('lienCourt')
-                ->setSearchField('lienCourt')
-                ->setTemplate('admin/pilotage/liens_courts/column/_lien_court.html.twig'),
+                ->field('lienCourt')
+                ->searchField('lienCourt')
+                ->template('admin/pilotage/liens_courts/column/_lien_court.html.twig'),
         ];
     }
 
