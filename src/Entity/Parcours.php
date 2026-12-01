@@ -565,7 +565,7 @@ class Parcours
         return $this->nbHeuresProjet ?? null;
     }
 
-    public function setNbHeuresProjet(float $nbHeuresProjet): self
+    public function setNbHeuresProjet(?float $nbHeuresProjet): self
     {
         $this->nbHeuresProjet = $nbHeuresProjet;
 
@@ -979,7 +979,7 @@ class Parcours
         return $this->hasSituationPro;
     }
 
-    public function setHasSituationPro(bool $hasSituationPro): self
+    public function setHasSituationPro(?bool $hasSituationPro): self
     {
         $this->hasSituationPro = $hasSituationPro;
 

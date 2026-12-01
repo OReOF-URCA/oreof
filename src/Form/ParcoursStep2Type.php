@@ -117,7 +117,6 @@ class ParcoursStep2Type extends AbstractType
                             'data-action' => 'change->conditional-field#toggle'
                         ];
                     },
-                    'data' => (bool)$typeDiplome?->isHasSituationPro(),
                 ])
                 ->add('nbHeuresSituationPro', NumberType::class, [
                     'html5' => true,
