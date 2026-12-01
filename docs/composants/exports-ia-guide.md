@@ -36,8 +36,9 @@ changent.
     - Préserver les pieds de page personnalisés existants des modèles MCCC (mentions CFVU).
 - **Exports Excel non officiels (`official: false` explicite)** :
     - Passer explicitement `'official' => false` (Twig/PDF) ou `official: false` (`ExcelWriter`).
-    - Utiliser le partiel `templates/excel/_partials/_bandeau.html.twig` en tête du tableau principal
-      (`bannerBottomRow: 2`).
+    - Sous `OreofSpreadsheetRenderer`, inclure le partiel `templates/excel/_partials/_bandeau.html.twig` en tête du
+      tableau principal (`bannerBottomRow: 2`). Sous `ExcelWriter`, `ExportBranding::prependSheetBanner()` insère
+      automatiquement ce même bandeau 3 lignes sur les feuilles de données (désactivable via `withBanner: false`).
     - L'onglet `À propos` doit être présent en fin de classeur (généré automatiquement par `OreofSpreadsheetRenderer` et
       `ExcelWriter`, avec retour sur l'onglet actif `0` en `A1`).
     - L'onglet `À propos` et le bandeau nécessitent `nb_cols >= 3` pour afficher les deux logos côte à côte ; en

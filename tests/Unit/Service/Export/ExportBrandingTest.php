@@ -178,6 +178,7 @@ final class ExportBrandingTest extends TestCase
             self::assertSame('Université de Test', $branding->getInstitutionName());
             self::assertSame('UTEST', $branding->getInstitutionShort());
             self::assertSame('#123456', $branding->getPrimaryColor());
+            self::assertSame('#3D5974', $branding->getPrimaryUiColor());
             self::assertSame('#ABCDEF', $branding->getAccentColor());
             self::assertSame($customLogoPath, $branding->getUniversityLogoPath());
             self::assertStringStartsWith('data:image/jpeg;base64,', $branding->getUniversityLogoDataUri());
@@ -187,7 +188,11 @@ final class ExportBrandingTest extends TestCase
             self::assertSame('UTEST', $twigContext['institution_short']);
             self::assertSame($customLogoPath, $twigContext['logo_urca_path']);
             self::assertSame('#123456', $twigContext['colors']['primary']);
+            self::assertSame('#3D5974', $twigContext['colors']['primaryUi']);
             self::assertSame('#ABCDEF', $twigContext['colors']['accent']);
+
+            $etabClair = (new Etablissement())->setCouleurPrimaire('#2563EB');
+            self::assertSame('#2563EB', $branding->getPrimaryUiColor($etabClair));
 
             $spreadsheet = new Spreadsheet();
             $branding->applyWorkbookMetadata($spreadsheet, 'Export Test', null, true);
@@ -216,6 +221,7 @@ final class ExportBrandingTest extends TestCase
             $etablissement->setCouleurPrimaire('invalid');
             self::assertSame($tmpProjectDir . '/public/images/logo_urca.png', $branding->getUniversityLogoPath());
             self::assertSame(ExportBranding::COLOR_INDIGO_DARK, $branding->getPrimaryColor());
+            self::assertSame(ExportBranding::COLOR_INDIGO_UI, $branding->getPrimaryUiColor());
 
             // Autre établissement sans sigle renseigné : ne doit pas fuiter "URCA"
             $etabSansSigle = (new Etablissement())->setLibelle('Université Sans Sigle');
@@ -234,6 +240,34 @@ final class ExportBrandingTest extends TestCase
         } finally {
             $filesystem->remove($tmpProjectDir);
         }
+    }
+
+    public function testPrependSheetBannerShiftsCarifTemplateAndAddsDualLogos(): void
+    {
+        $carifTemplate = dirname(__DIR__, 4) . '/public/modeles/export_carif.xlsx';
+        $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($carifTemplate);
+        $sheet = $spreadsheet->getSheet(0);
+
+        $date = new \DateTimeImmutable('2026-12-01 11:30:00');
+        $this->branding->prependSheetBanner($sheet, 'CARIF - 01-12-2026', false, dateGeneration: $date);
+        // Vérifie l'idempotence
+        $this->branding->prependSheetBanner($sheet, 'CARIF - 01-12-2026', false, dateGeneration: $date);
+
+        self::assertSame('CARIF - 01-12-2026', $sheet->getCell('C1')->getValue());
+        self::assertSame('ORéOF • URCA • Généré le 01/12/2026 à 11:30', $sheet->getCell('A2')->getValue());
+        self::assertSame('Composante*', $sheet->getCell('A4')->getValue());
+        self::assertSame(201.75, $sheet->getRowDimension(4)->getRowHeight());
+        self::assertSame(46.0, $sheet->getRowDimension(1)->getRowHeight());
+        self::assertSame(10.0, $sheet->getRowDimension(3)->getRowHeight());
+        self::assertSame('F8FAFC', $sheet->getStyle('A1')->getFill()->getStartColor()->getRGB());
+        self::assertSame('CC6600', $sheet->getStyle('A2')->getBorders()->getBottom()->getColor()->getRGB());
+
+        $drawings = $sheet->getDrawingCollection();
+        self::assertCount(2, $drawings);
+        self::assertInstanceOf(Drawing::class, $drawings[0]);
+        self::assertSame('A1', $drawings[0]->getCoordinates());
+        self::assertInstanceOf(Drawing::class, $drawings[1]);
+        self::assertSame('B1', $drawings[1]->getCoordinates());
     }
 
     protected function setUp(): void

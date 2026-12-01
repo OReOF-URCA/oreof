@@ -303,9 +303,14 @@ class ExcelWriter
         //       }
     }
 
-    public function genereFichier(string $name, bool $grid = false, bool $official = true, bool $withAboutSheet = true): StreamedResponse
+    public function genereFichier(string $name, bool $grid = false, bool $official = true, bool $withAboutSheet = true, bool $withBanner = true): StreamedResponse
     {
         $isOfficial = $official || $this->officialTemplate;
+        if (!$isOfficial && $withBanner) {
+            foreach ($this->spreadsheet->getAllSheets() as $sh) {
+                $this->branding->prependSheetBanner($sh, $name, false);
+            }
+        }
         $this->pageSetup($name, $isOfficial);
         foreach ($this->spreadsheet->getAllSheets() as $shh) {
             $sh = $this->spreadsheet->setActiveSheetIndex($this->spreadsheet->getIndex($shh));
@@ -343,10 +348,15 @@ class ExcelWriter
         );
     }
 
-    public function saveFichier(string $name, string $dir, bool $official = true, bool $withAboutSheet = true): string
+    public function saveFichier(string $name, string $dir, bool $official = true, bool $withAboutSheet = true, bool $withBanner = true): string
     {
         $dir = Tools::formatDir($dir);
         $isOfficial = $official || $this->officialTemplate;
+        if (!$isOfficial && $withBanner) {
+            foreach ($this->spreadsheet->getAllSheets() as $sh) {
+                $this->branding->prependSheetBanner($sh, $name, false);
+            }
+        }
         $this->pageSetup($name, $isOfficial);
         if (!$isOfficial && $withAboutSheet) {
             $this->branding->appendAboutSheet($this->spreadsheet, $name);

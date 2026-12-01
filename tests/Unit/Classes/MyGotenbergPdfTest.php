@@ -252,6 +252,7 @@ final class MyGotenbergPdfTest extends TestCase
         self::assertSame('Université Exemple', $builder->headerContext['institutionName']);
         self::assertSame('UEX', $builder->headerContext['institutionShort']);
         self::assertSame('#112233', $builder->contentContext['oreofBranding']['primary']);
+        self::assertSame('#3C4A58', $builder->contentContext['oreofBranding']['primaryUi']);
         self::assertSame('#445566', $builder->contentContext['oreofBranding']['accent']);
 
         $renderedHeader = $this->twig->render($builder->headerTemplate, $builder->headerContext);

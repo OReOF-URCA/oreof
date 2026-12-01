@@ -201,7 +201,7 @@
     .pdf-alert-info {
         background-color: #EEF2FF;
         border: 1px solid #C7D2FE;
-        border-left: 3px solid #4F46E5;
+        border-left: 3px solid var(--oreof-primary-ui, #4F46E5);
         color: var(--oreof-primary, #1E1B4B);
         padding: 6px 10px;
         border-radius: 3px;
@@ -418,7 +418,7 @@
                                 {% endif %}
                                 {% if parcours.composanteInscription.mailContact %}
                                     <br><span
-                                        style="font-size: 10px; color: #4F46E5;">{{ parcours.composanteInscription.mailContact }}</span>
+                                        style="font-size: 10px; color: var(--oreof-primary-ui, #4F46E5);">{{ parcours.composanteInscription.mailContact }}</span>
                                 {% endif %}
                             </div>
                         {% elseif formation != null and formation.composantesInscription|length > 0 %}
@@ -432,7 +432,8 @@
                                         <br><span style="font-size: 10px;">Tél. : {{ comp.telStandard|tel_format }}</span>
                                     {% endif %}
                                     {% if comp.mailContact %}
-                                        <br><span style="font-size: 10px; color: #4F46E5;">{{ comp.mailContact }}</span>
+                                        <br><span
+                                            style="font-size: 10px; color: var(--oreof-primary-ui, #4F46E5);">{{ comp.mailContact }}</span>
                                     {% endif %}
                                 </div>
                             {% endfor %}
@@ -659,7 +660,8 @@
                             <td><strong>{{ dto.heuresEctsFormation.sommeFormationTpPres }} h</strong></td>
                             <td><strong>{{ dto.heuresEctsFormation.sommeFormationTotalDist() }} h</strong></td>
                             <td><strong>{{ dto.heuresEctsFormation.sommeFormationTePres }} h</strong></td>
-                            <td><strong style="color: #4F46E5;">{{ dto.heuresEctsFormation.sommeFormationEcts }}
+                            <td>
+                                <strong style="color: var(--oreof-primary-ui, #4F46E5);">{{ dto.heuresEctsFormation.sommeFormationEcts }}
                                     ECTS</strong></td>
                         </tr>
                     {% endif %}
@@ -739,7 +741,8 @@
                                 <br><span style="font-size: 10px;">Tél. : {{ contact.telephone|tel_format }}</span>
                             {% endif %}
                             {% if contact.email %}
-                                <br><span style="font-size: 10px; color: #4F46E5;">{{ contact.email }}</span>
+                                <br><span
+                                    style="font-size: 10px; color: var(--oreof-primary-ui, #4F46E5);">{{ contact.email }}</span>
                             {% endif %}
                             {% if contact.adresse != null %}
                                 <br><span style="color: #64748b; font-size: 10px;">{{ contact.adresse.display|raw }}</span>

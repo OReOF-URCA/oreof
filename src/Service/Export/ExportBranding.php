@@ -9,6 +9,7 @@ use App\Repository\EtablissementRepository;
 use App\Service\ProjectDirProvider;
 use DateTimeImmutable;
 use DateTimeInterface;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
@@ -230,7 +231,7 @@ final class ExportBranding
 
         return [
             'primary' => $this->getPrimaryColor($etab),
-            'primaryUi' => self::COLOR_INDIGO_UI,
+            'primaryUi' => $this->getPrimaryUiColor($etab),
             'accent' => $this->getAccentColor($etab),
             'slateBg' => self::COLOR_SLATE_BG,
             'slateAlt' => self::COLOR_SLATE_ALT,
@@ -252,6 +253,31 @@ final class ExportBranding
         return ($color !== null && preg_match('/^#[0-9A-Fa-f]{6}$/', $color) === 1)
             ? strtoupper($color)
             : self::COLOR_INDIGO_DARK;
+    }
+
+    public function getPrimaryUiColor(?Etablissement $etablissement = null): string
+    {
+        $primary = $this->getPrimaryColor($etablissement);
+        if ($primary === self::COLOR_INDIGO_DARK) {
+            return self::COLOR_INDIGO_UI;
+        }
+
+        $r = hexdec(substr($primary, 1, 2));
+        $g = hexdec(substr($primary, 3, 2));
+        $b = hexdec(substr($primary, 5, 2));
+
+        // Éclaircit légèrement les couleurs très sombres pour les liens/bordures UI tout en conservant un fort contraste sur fond blanc.
+        $luminance = (0.299 * $r + 0.587 * $g + 0.114 * $b) / 255;
+        if ($luminance >= 0.35) {
+            return $primary;
+        }
+
+        $factor = 0.18;
+        $uiR = (int)round($r + (255 - $r) * $factor);
+        $uiG = (int)round($g + (255 - $g) * $factor);
+        $uiB = (int)round($b + (255 - $b) * $factor);
+
+        return sprintf('#%02X%02X%02X', $uiR, $uiG, $uiB);
     }
 
     public function getAccentColor(?Etablissement $etablissement = null): string
@@ -287,6 +313,180 @@ final class ExportBranding
 
         if ($subject !== null && $subject !== '') {
             $properties->setSubject($subject);
+        }
+    }
+
+    /**
+     * Insère en tête d'une feuille Excel un bandeau de 3 lignes (logos, titre, sous-titre et bordure d'accent)
+     * aligné sur le partiel Twig `templates/excel/_partials/_bandeau.html.twig`.
+     */
+    public function prependSheetBanner(
+        Worksheet          $sheet,
+        string             $title,
+        bool               $official = false,
+        ?string            $subtitle = null,
+        ?string            $campagne = null,
+        ?DateTimeInterface $dateGeneration = null,
+    ): void
+    {
+        if ($sheet->getTitle() === self::ABOUT_SHEET_TITLE) {
+            return;
+        }
+
+        $etablissement = $this->resolveEtablissement();
+        $institutionName = $this->getInstitutionName($etablissement);
+        $institutionShort = $this->getInstitutionShort($etablissement);
+        $primaryColor = $this->getPrimaryColor($etablissement);
+        $accentColor = $this->getAccentColor($etablissement);
+        $dateGeneration ??= new DateTimeImmutable();
+
+        foreach ($sheet->getDrawingCollection() as $existingDrawing) {
+            if ($existingDrawing->getCoordinates() === 'A1' && str_starts_with($existingDrawing->getName(), 'Logo ')) {
+                return;
+            }
+        }
+
+        $lastColIndex = max(
+            4,
+            Coordinate::columnIndexFromString($sheet->getHighestDataColumn()),
+            Coordinate::columnIndexFromString($sheet->getHighestColumn()),
+        );
+        $lastColLetter = Coordinate::stringFromColumnIndex($lastColIndex);
+
+        $hasContent = $sheet->getHighestDataRow() > 0 || count($sheet->getMergeCells()) > 0;
+        if ($hasContent) {
+            foreach ($sheet->getDrawingCollection() as $existingDrawing) {
+                $coords = $existingDrawing->getCoordinates();
+                if ($coords !== '') {
+                    [$colLetter, $rowNumber] = Coordinate::coordinateFromString($coords);
+                    $existingDrawing->setCoordinates($colLetter . ((int)$rowNumber + 3));
+                }
+            }
+
+            $sheet->insertNewRowBefore(1, 3);
+
+            if ($sheet->getPageSetup()->isRowsToRepeatAtTopSet()) {
+                [$repeatStart, $repeatEnd] = $sheet->getPageSetup()->getRowsToRepeatAtTop();
+                $sheet->getPageSetup()->setRowsToRepeatAtTopByStartAndEnd($repeatStart + 3, $repeatEnd + 3);
+            }
+        }
+
+        $sheet->getRowDimension(1)->setRowHeight(46);
+        $sheet->getRowDimension(2)->setRowHeight(20);
+        $sheet->getRowDimension(3)->setRowHeight(10);
+
+        $spacerStyle = $sheet->getStyle(sprintf('A3:%s3', $lastColLetter));
+        $spacerStyle->getFill()->setFillType(Fill::FILL_NONE);
+        $spacerStyle->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_NONE);
+
+        $sheet->calculateColumnWidths();
+
+        $institutionLogoPath = $this->getUniversityLogoPath($etablissement);
+        $hasInstitutionLogo = is_file($institutionLogoPath);
+        if ($hasInstitutionLogo) {
+            $institutionDrawing = new Drawing();
+            $institutionDrawing->setName('Logo ' . $institutionShort);
+            $institutionDrawing->setPath($institutionLogoPath);
+            $institutionDrawing->setCoordinates('A1');
+            $institutionDrawing->setHeight(36);
+            $institutionDrawing->setOffsetX(8);
+            $institutionDrawing->setOffsetY(5);
+            $institutionDrawing->setWorksheet($sheet);
+
+            $this->ensureColumnWidthForImage($sheet, 'A', $institutionLogoPath, 36, 8);
+        }
+
+        $oreofPath = $official ? '' : $this->getOreofExcelLogoPath();
+        $hasOreofLogo = $oreofPath !== '' && is_file($oreofPath);
+        if ($hasOreofLogo) {
+            $oreofDrawing = new Drawing();
+            $oreofDrawing->setName('Logo ORéOF');
+            $oreofDrawing->setPath($oreofPath);
+            $oreofDrawing->setCoordinates('B1');
+            $oreofDrawing->setHeight(28);
+            $oreofDrawing->setOffsetX(10);
+            $oreofDrawing->setOffsetY(9);
+            $oreofDrawing->setWorksheet($sheet);
+
+            $this->ensureColumnWidthForImage($sheet, 'B', $oreofPath, 28, 10);
+        }
+
+        $titleStartCol = match (true) {
+            $hasInstitutionLogo && $hasOreofLogo => 'C',
+            $hasInstitutionLogo => 'B',
+            default => 'A',
+        };
+        $titleRange = sprintf('%s1:%s1', $titleStartCol, $lastColLetter);
+        if ($titleStartCol !== $lastColLetter) {
+            $sheet->mergeCells($titleRange);
+        }
+        $sheet->setCellValue($titleStartCol . '1', $title !== '' ? $title : 'Export ' . self::APP_NAME);
+        $sheet->getStyle($titleRange)->applyFromArray([
+            'font' => [
+                'bold' => true,
+                'size' => 14,
+                'color' => ['rgb' => ltrim($primaryColor, '#')],
+            ],
+            'alignment' => [
+                'horizontal' => Alignment::HORIZONTAL_LEFT,
+                'vertical' => Alignment::VERTICAL_CENTER,
+            ],
+        ]);
+
+        $subtitleParts = $official
+            ? array_values(array_filter([
+                $institutionName,
+                $campagne !== null && trim($campagne) !== '' ? 'Campagne ' . trim($campagne) : null,
+                'Document généré le ' . $dateGeneration->format('d/m/Y à H:i'),
+            ]))
+            : array_values(array_filter([
+                self::APP_NAME,
+                $institutionShort,
+                $campagne !== null && trim($campagne) !== '' ? 'Campagne ' . trim($campagne) : null,
+                $subtitle !== null && trim($subtitle) !== '' ? trim($subtitle) : null,
+                'Généré le ' . $dateGeneration->format('d/m/Y à H:i'),
+            ]));
+
+        $subtitleRange = sprintf('A2:%s2', $lastColLetter);
+        $sheet->mergeCells($subtitleRange);
+        $sheet->setCellValue('A2', implode($official ? ' — ' : ' • ', $subtitleParts));
+        $sheet->getStyle($subtitleRange)->applyFromArray([
+            'font' => [
+                'italic' => true,
+                'size' => 9,
+                'color' => ['rgb' => ltrim(self::COLOR_TEXT_MUTED, '#')],
+            ],
+            'alignment' => [
+                'horizontal' => Alignment::HORIZONTAL_LEFT,
+                'vertical' => Alignment::VERTICAL_CENTER,
+            ],
+        ]);
+
+        $sheet->getStyle(sprintf('A1:%s2', $lastColLetter))->getFill()
+            ->setFillType(Fill::FILL_SOLID)
+            ->getStartColor()->setRGB(ltrim(self::COLOR_SLATE_BG, '#'));
+        $this->applyBottomAccentBorder($sheet, $subtitleRange, $official ? $primaryColor : $accentColor);
+    }
+
+    private function ensureColumnWidthForImage(
+        Worksheet $sheet,
+        string    $colLetter,
+        string    $imagePath,
+        int       $targetHeight,
+        int       $offsetX,
+    ): void
+    {
+        $imageSize = @getimagesize($imagePath);
+        $scaledWidth = ($imageSize !== false && $imageSize[1] > 0)
+            ? (int)round($targetHeight * $imageSize[0] / $imageSize[1])
+            : 60;
+        $pixelWidth = max(60, $scaledWidth) + $offsetX + 14;
+        $neededCharWidth = max(14.0, round(($pixelWidth - 5) / 7.2, 1));
+
+        $colDimension = $sheet->getColumnDimension($colLetter);
+        if ($colDimension->getWidth() < $neededCharWidth) {
+            $colDimension->setAutoSize(false);
+            $colDimension->setWidth($neededCharWidth);
         }
     }
 

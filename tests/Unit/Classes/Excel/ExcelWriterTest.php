@@ -247,6 +247,10 @@ final class ExcelWriterTest extends TestCase
 
             $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($path);
             self::assertSame(0, $spreadsheet->getActiveSheetIndex());
+            $dataSheet = $spreadsheet->getSheet(0);
+            self::assertSame('export-standard', $dataSheet->getCell('C1')->getValue());
+            self::assertSame('Donnée', $dataSheet->getCell('A4')->getValue());
+            self::assertCount(2, $dataSheet->getDrawingCollection());
             self::assertNotNull($spreadsheet->getSheetByName(\App\Service\Export\ExportBranding::ABOUT_SHEET_TITLE));
         } finally {
             array_map('unlink', glob($tmpDir . '*') ?: []);
@@ -268,6 +272,9 @@ final class ExcelWriterTest extends TestCase
 
             $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($path);
             self::assertSame(0, $spreadsheet->getActiveSheetIndex());
+            $dataSheet = $spreadsheet->getSheet(0);
+            self::assertSame('Donnée officielle', $dataSheet->getCell('A1')->getValue());
+            self::assertCount(0, $dataSheet->getDrawingCollection());
             self::assertNull($spreadsheet->getSheetByName(\App\Service\Export\ExportBranding::ABOUT_SHEET_TITLE));
             self::assertStringStartsWith(
                 \App\Service\Export\ExportBranding::INSTITUTION_NAME,
