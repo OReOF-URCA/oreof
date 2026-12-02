@@ -9,7 +9,9 @@ use App\DataTable\Column\SearchableTemplateColumn;
 use App\Entity\CampagneCollecte;
 use App\Entity\Composante;
 use App\Entity\Parcours;
+use App\Enums\TypeModificationDpeEnum;
 use App\Repository\CampagneCollecteRepository;
+use Doctrine\ORM\Query\Expr\Join;
 use Doctrine\ORM\QueryBuilder;
 use Pentiminax\UX\DataTables\Attribute\AsDataTable;
 use Pentiminax\UX\DataTables\Column\TextColumn;
@@ -154,10 +156,18 @@ final class PilotageParcoursLiensCourtsDataTable extends AbstractAppDataTable
             $campagne = $this->dataUserSession->getCampagneCollecte();
         }
 
-        $qb->leftJoin(sprintf('%s.dpeParcours', $rootAlias), 'filter_dp')
+        $qb->leftJoin(
+            sprintf('%s.dpeParcours', $rootAlias),
+            'filter_dp',
+            Join::WITH,
+            'filter_dp.campagneCollecte = :filterCampagne'
+        )
             ->leftJoin(sprintf('%s.formation', $rootAlias), 'filter_form')
-            ->andWhere('filter_dp.campagneCollecte = :filterCampagne OR filter_form.dpe = :filterCampagne')
-            ->setParameter('filterCampagne', $campagne);
+            ->andWhere('(filter_dp.id IS NOT NULL OR filter_form.dpe = :filterCampagne)')
+            ->andWhere('(filter_dp.id IS NULL OR filter_dp.etatReconduction IS NULL OR filter_dp.etatReconduction NOT IN (:etatsFermes))')
+            ->andWhere('(filter_form.etatReconduction IS NULL OR filter_form.etatReconduction NOT IN (:etatsFermes))')
+            ->setParameter('filterCampagne', $campagne)
+            ->setParameter('etatsFermes', TypeModificationDpeEnum::etatsFermes());
 
         $qb->distinct();
 
