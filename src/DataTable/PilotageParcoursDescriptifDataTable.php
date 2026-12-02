@@ -148,7 +148,7 @@ final class PilotageParcoursDescriptifDataTable extends AbstractAppDataTable
             SearchableTemplateColumn::new('formation', 'Formation & Composante')
                 ->field('formation.sigle')
                 ->searchField('formation.sigle')
-                ->searchPredicate(static fn(QueryBuilder $qb, string $alias, string $value, string $paramName): ?string => \App\DataTable\Helper\FormationSearchHelper::buildSearchPredicate($qb, $alias, 'formation', $value, $paramName))
+                ->searchPredicate(static fn(QueryBuilder $qb, string $alias, string $value, string $paramName): ?string => \App\DataTable\Helper\FormationSearchHelper::buildSearchPredicate($qb, $alias, 'formation', $value, $paramName, avecTypeDiplome: true))
                 ->template('admin/pilotage/descriptifs/column/_formation.html.twig'),
             SearchableTemplateColumn::new('descriptifHautPageAutomatique', 'Descriptif automatique')
                 ->field('descriptifHautPageAutomatique')
