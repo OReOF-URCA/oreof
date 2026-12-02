@@ -10,6 +10,14 @@
                     {{ formation.composantePorteuse.sigle ?: formation.composantePorteuse.libelle }}
                 </span>
             {% endif %}
+            {# Même priorité que les pages offre : lieu choisi dans l'offre, sinon localisation saisie sur le parcours. #}
+            {% set lieu = row.ville ?? row.localisation %}
+            {% if lieu %}
+                <span class="inline-flex items-center gap-1 text-[11px] text-secondary-600 dark:text-secondary-300">
+                    <twig:ux:icon name="mdi:map-marker-outline" class="w-3 h-3" aria-hidden="true"/>
+                    {{ lieu.libelle }}
+                </span>
+            {% endif %}
             {% if formation.typeDiplome %}
                 <span class="text-[11px] text-secondary-400 font-mono">
                     {{ formation.typeDiplome.libelleCourt ?: formation.typeDiplome.libelle }}
