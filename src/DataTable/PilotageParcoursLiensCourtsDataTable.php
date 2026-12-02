@@ -10,6 +10,7 @@ use App\Entity\CampagneCollecte;
 use App\Entity\Composante;
 use App\Entity\Parcours;
 use App\Enums\TypeModificationDpeEnum;
+use App\Entity\TypeDiplome;
 use App\Repository\CampagneCollecteRepository;
 use Doctrine\ORM\Query\Expr\Join;
 use Doctrine\ORM\QueryBuilder;
@@ -88,10 +89,19 @@ final class PilotageParcoursLiensCourtsDataTable extends AbstractAppDataTable
                     })
             )
             ->add(
+                ChoiceFilter::new('formation.typeDiplome')
+                    ->label('Type de diplôme')
+                    ->entity(
+                        class: TypeDiplome::class,
+                        label: 'libelle',
+                        orderBy: ['libelle' => 'ASC']
+                    )
+            )
+            ->add(
                 TextFilter::new('formation.libelle')
                     ->label('Formation')
                     ->query(static function (QueryBuilder $qb, mixed $value, string $alias): void {
-                        \App\DataTable\Helper\FormationSearchHelper::applyTextFilter($qb, $alias, 'formation', $value);
+                        \App\DataTable\Helper\FormationSearchHelper::applyTextFilter($qb, $alias, 'formation', $value, avecTypeDiplome: true);
                     })
             );
     }
@@ -108,7 +118,7 @@ final class PilotageParcoursLiensCourtsDataTable extends AbstractAppDataTable
             SearchableTemplateColumn::new('formation', 'Formation & Composante')
                 ->field('formation.sigle')
                 ->searchField('formation.sigle')
-                ->searchPredicate(static fn(QueryBuilder $qb, string $alias, string $value, string $paramName): ?string => \App\DataTable\Helper\FormationSearchHelper::buildSearchPredicate($qb, $alias, 'formation', $value, $paramName))
+                ->searchPredicate(static fn(QueryBuilder $qb, string $alias, string $value, string $paramName): ?string => \App\DataTable\Helper\FormationSearchHelper::buildSearchPredicate($qb, $alias, 'formation', $value, $paramName, avecTypeDiplome: true))
                 ->template('admin/pilotage/liens_courts/column/_formation.html.twig'),
             SearchableTemplateColumn::new('lienCourt', 'Lien court (permalien)')
                 ->field('lienCourt')
