@@ -1,0 +1,17 @@
+{% extends 'mails/base_mail.html.twig' %}
+
+{% block content %}
+    <p>Bonjour {{ user.display }},</p>
+
+    <p>Un compte utilisateur vient d'être créé pour vous sur l'application {{ product_name }}.</p>
+
+    <p>Vous pouvez y accéder en cliquant sur le lien ci-dessous :</p>
+    <p><a href="{{ product_url }}" target="_blank">{{ product_url }}</a></p>
+
+    <p>Choisissez <strong>« Se connecter avec un login / mot de passe »</strong> puis saisissez les identifiants
+        suivants :</p>
+    <ul>
+        <li><strong>Login :</strong> {{ user.username }}</li>
+        <li><strong>Mot de passe temporaire :</strong> {{ password }}</li>
+    </ul>
+{% endblock %}

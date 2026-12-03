@@ -64,6 +64,12 @@ class EtablissementType extends AbstractType
                 'label' => "Email de contact ORéOF",
                 'required' => false,
             ])
+            ->add('domaine', TextType::class, [
+                'label' => "Domaine email de l'établissement",
+                'required' => false,
+                'help' => "Ex. : @univ-reims.fr. Les adresses d'un autre domaine peuvent faire l'objet d'une création locale sans vérification LDAP.",
+                'attr' => ['placeholder' => Etablissement::DEFAULT_DOMAINE, 'maxlength' => 120],
+            ])
             ->add('etablissement_information', EtablissementInformationType::class, [
                 'label' => "Informations diverses"
             ])

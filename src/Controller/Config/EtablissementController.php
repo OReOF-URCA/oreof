@@ -101,6 +101,7 @@ class EtablissementController extends BaseController
             ->addField('numeroActivite', ['label' => 'Numéro d\'activité', 'empty_text' => 'Non renseigné'])
             ->addField('emailCentral', ['label' => 'Email central', 'empty_text' => 'Non renseigné'])
             ->addField('emailOreof', ['label' => 'Email contact ORéOF', 'empty_text' => 'Non renseigné'])
+            ->addField('domaine', ['label' => 'Domaine email', 'empty_text' => Etablissement::DEFAULT_DOMAINE])
             ->addField('etablissementInformation.calendrierUniversitaire', [
                 'label' => 'Calendrier universitaire',
                 'format' => 'html',
