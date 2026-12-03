@@ -338,6 +338,8 @@ HTML;
             .= "<h3>Calendrier universitaire</h3>"
             . $calendrierUniversitaire;
 
+        $maquetteLienPublication = "";
+
         $dpeParcours = GetDpeParcours::getFromParcours($parcours);
         if ($dpeParcours !== null
             && ($dpeParcours->getEtatReconduction() !== TypeModificationDpeEnum::NON_OUVERTURE
@@ -347,8 +349,11 @@ HTML;
             // N'afficher le lien que sur l'année valide en cours (N)
             && $dpeParcours->getCampagneCollecte()?->getPublicationTag() === CampagnePublicationTagEnum::ANNEE_COURANTE->value
             ) {
-            $organisationPedagogique .= "<h3>Maquette de la formation</h3>"
+            $maquetteLienPublication = "<h3>Maquette de la formation</h3>"
             . "<a href=\"$maquettePdf\" target=\"_blank\">Maquette et modalités de contrôle de la formation au format PDF</a>";
+
+            // Affichage déplacé dans une balise distincte en V2
+            // $organisationPedagogique .= $maquetteLienPublication
         }
 
         /**
@@ -588,6 +593,7 @@ HTML;
             'niveau-entree-libelle' => NiveauFormation::legacyCase($parcours->getFormation()->getNiveauEntreeValue())?->libelle() ?? "0",
             // 'niveau-sortie-code' => $parcours->getFormation()->getNiveauSortieValue(), pour éviter le doublons
             'niveau-sortie-libelle' => NiveauFormation::legacyCase($parcours->getFormation()->getNiveauSortieValue())?->libelle() ?? "0",
+            'maquette-mccc-pdf' => $maquetteLienPublication
         ];
 
         // Nouvelle balise extra - organisation pédagogique
