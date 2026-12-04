@@ -29,7 +29,8 @@ final class FormationTabController extends AbstractController
         EntityManagerInterface      $em,
     ): Response
     {
-        if (!$this->isGranted('EDIT', $formation)) {
+        $canEditGenerique = $this->isGranted('ROLE_SAISIE_FORM_GENERIQUE_DIRECTION') && $formation->isClassique() === false;
+        if (!$this->isGranted('EDIT', $formation) && !$canEditGenerique) {
             return new Response('Forbidden', 403);
         }
 
@@ -75,7 +76,8 @@ final class FormationTabController extends AbstractController
         EntityManagerInterface      $em,
     ): Response
     {
-        if (!$this->isGranted('EDIT', $formation)) {
+        $canEditGenerique = $this->isGranted('ROLE_SAISIE_FORM_GENERIQUE_DIRECTION') && $formation->isClassique() === false;
+        if (!$this->isGranted('EDIT', $formation) && !$canEditGenerique) {
             return new Response('Forbidden', 403);
         }
 
