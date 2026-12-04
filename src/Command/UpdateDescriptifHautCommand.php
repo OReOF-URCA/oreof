@@ -63,7 +63,7 @@ class UpdateDescriptifHautCommand{
                 $p->getFormation()->getDisplay(),
                 $p->getDisplay(),
                 $p->getDescriptifHautPageAffichage(),
-                "",
+                $this->updateDateDescriptifHaut($p->getDescriptifHautPageAffichage()),
             ], $parcoursArray);
             $output = [
                 [   "Type de Diplôme", "Formation", "Parcours", 
@@ -86,5 +86,9 @@ class UpdateDescriptifHautCommand{
 
         $io->warning("Aucune option précisée. Options disponibles : ['changes-dates', 'apply-changes', 'export-to-csv']");
         return Command::INVALID;
+    }
+
+    private function updateDateDescriptifHaut(string $desc) {
+        return preg_replace('/' . self::LIBELLE_ANNEE_ACTUELLE .'/', self::LIBELLE_ANNEE_CIBLE, $desc);
     }
 }
