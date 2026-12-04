@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [2.10.0](https://github.com/OReOF-URCA/oreof/compare/v2.9.0...v2.10.0) (2026-12-04)
+
+
+### Features
+
+* **export:** update child key in parcours export to use 'elements' for better clarity ([3ecd9fe](https://github.com/OReOF-URCA/oreof/commit/3ecd9feb00f16bbecfd8db0a34eb14a376ba86f5))
+
+
+### Bug Fixes
+
+* **deploy:** ne plus bloquer update.sh sur les fichiers régénérés ([303dfe1](https://github.com/OReOF-URCA/oreof/commit/303dfe1640bf3b7db2fc8ef62f0fa10f8ff0506a))
+* **deploy:** ne plus bloquer update.sh sur les fichiers régénérés ([25585be](https://github.com/OReOF-URCA/oreof/commit/25585be859f45a51fc6fc4ccdc4472884b845586))
+
 ## [2.9.0](https://github.com/OReOF-URCA/oreof/compare/v2.8.0...v2.9.0) (2026-12-03)
 
 
