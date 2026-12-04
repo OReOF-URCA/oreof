@@ -1,7 +1,7 @@
 # Installation ORéOF v2
 
 Quand lire : installer un poste de dev, déployer en production, dépanner l'environnement.
-À mettre à jour si : `../docker-compose.yml`, `../Makefile`, prérequis PHP/Node, variables d'environnement, transports Messenger.
+À mettre à jour si : `update.sh`, `../docker-compose.yml`, `../Makefile`, prérequis PHP/Node, variables d'environnement, transports Messenger.
 
 ## Développement (stack Docker `oreof-stack`)
 
@@ -63,6 +63,11 @@ workers → contrôle de `var/log/` et de l'application. Un script `update.sh` (
 #   -g, --group=<nom>   Groupe propriétaire des fichiers (défaut : groupe web www-data)
 #   -b, --branch=<nom>  Branche cible pour git pull (défaut : v2)
 ```
+
+Fichiers modifiés sur le serveur : `package.json`, `package-lock.json`, `composer.lock`, `symfony.lock` et
+`config/reference.php` sont copiés dans `var/update-backups/` puis rétablis s'ils bloquent le `git pull`. Tout autre
+fichier bloquant arrête le script. **Ne jamais lancer `git stash` ou `git reset` en production** : les textes modifiés
+dans l'application (`translations/*.yaml`) seraient perdus. Le script règle `core.filemode` à `false` sur le dépôt.
 
 
 ## Dépannage

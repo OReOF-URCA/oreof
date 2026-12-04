@@ -2,6 +2,47 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [2.9.0](https://github.com/OReOF-URCA/oreof/compare/v2.8.0...v2.9.0) (2026-12-03)
+
+
+### Features
+
+* **coherence:** implement coherence analysis feature for parcours and fiche matière ([390d81f](https://github.com/OReOF-URCA/oreof/commit/390d81f227d368089dbfbc1172bf41ab38f97d60))
+* **datatable:** update DataTables configuration and improve method chaining for better readability ([09b6534](https://github.com/OReOF-URCA/oreof/commit/09b6534e9e44de4fa81233ec0d83325f7da14807))
+* enhance JSON response handling and add filtering for formation stats ([6c2831e](https://github.com/OReOF-URCA/oreof/commit/6c2831eaf52734bfa1b54d28a7411cefcbff6929))
+* **export:** add command to seed default export V2 models and enhance visibility handling ([b8559e1](https://github.com/OReOF-URCA/oreof/commit/b8559e159620e1b2ccc044da1c74b455a809b76e))
+* **export:** introduce Export V2 functionality with new data structures and Excel export capabilities ([f6e9e5a](https://github.com/OReOF-URCA/oreof/commit/f6e9e5ab43a382a9817c3591be35cacbc3591659))
+* **export:** introduce Export V2 functionality with new data structures and Excel export capabilities ([d0dc722](https://github.com/OReOF-URCA/oreof/commit/d0dc722de2f545f2cbbaa80ad41d15480586adc3))
+* **export:** introduce Export V2 functionality with new data structures and Excel export capabilities ([fb7b59d](https://github.com/OReOF-URCA/oreof/commit/fb7b59df4a2c0dfe8067760e0f8b84b46ab09ff2))
+* **exports:** update export functions to include 'official' parameter for better control over document generation ([0faaf06](https://github.com/OReOF-URCA/oreof/commit/0faaf06cae19ecf775d6ddde58481e6c308f407e))
+* **fiche-matiere:** implement getStatsForFormations method and refactor stats calculation in controllers ([312ce3f](https://github.com/OReOF-URCA/oreof/commit/312ce3fca1d1a1286bf73190c4fcf36fdf6b570b))
+* **filters:** implement collapsible filter panel with advanced filter count and update filter UI components ([086f0da](https://github.com/OReOF-URCA/oreof/commit/086f0dafaa77e97b827a88a4ae45d9144680e955))
+* **formation:** enhance classique filter handling and add tests for visibility and selection ([f19249a](https://github.com/OReOF-URCA/oreof/commit/f19249ad8c1628f0718c66c891ad8cd2a2359f30))
+* improve access control for Fiche Matiere and enhance user permission checks ([6f84855](https://github.com/OReOF-URCA/oreof/commit/6f84855bd6fdc7327b6acec35d4bc5d1da417ad2))
+* **logos:** implement logo management with upload, update, and delete functionalities ([922b36f](https://github.com/OReOF-URCA/oreof/commit/922b36f69b463694dc4ceb481299a43b94d26a1d))
+* **parcours:** add export functionality for parcours and links, enhance automatic description recalculation ([782b11e](https://github.com/OReOF-URCA/oreof/commit/782b11e46e3348413e265f6f43327cbc17734de2))
+* **parcours:** add normalized codes Rome handling and update lien court management ([1150d24](https://github.com/OReOF-URCA/oreof/commit/1150d243bec45ca31a2233315c606fe1c3e3f1aa))
+* **parcours:** add normalized codes Rome handling and update lien court management ([e3b80f0](https://github.com/OReOF-URCA/oreof/commit/e3b80f07415a42fd8fccc7015474d21b1bbbf966))
+* **parcours:** add normalized codes Rome handling and update lien court management ([ea21792](https://github.com/OReOF-URCA/oreof/commit/ea217925937c58a1cf97919efc13cde2ad96fa84))
+* **parcours:** affichage du lien cours s'il existe ([7f606ca](https://github.com/OReOF-URCA/oreof/commit/7f606caf202a350bcceaf4569340cbe8cb077d26))
+* **parcours:** enhance query builder to exclude closed parcours and add type modification handling ([ee2e896](https://github.com/OReOF-URCA/oreof/commit/ee2e896daf9eaf1868dc11ca7bf163fea93f1dd5))
+* **parcours:** enhance query builder to exclude closed parcours and add type modification handling ([7318b0f](https://github.com/OReOF-URCA/oreof/commit/7318b0f162d1a99daa7be8aa62d4ed6140d86204))
+* **parcours:** update lien court handling in JSON export for parcours data ([9e06fb4](https://github.com/OReOF-URCA/oreof/commit/9e06fb42d03b619309c6a248a81692ea1e405dd2))
+* **parcours:** update setter methods to allow nullable values and add unit tests for form behavior ([e4f2c1c](https://github.com/OReOF-URCA/oreof/commit/e4f2c1c65e6d0b1b8178457f613a2f6e8557355f))
+* **pilotage:** afficher le lieu du parcours à côté de la composante ([538393d](https://github.com/OReOF-URCA/oreof/commit/538393daa731ae89670f15ebaab72f416fa0018b))
+* **pilotage:** filtrer les descriptifs par type de diplôme ([ee7a233](https://github.com/OReOF-URCA/oreof/commit/ee7a233f0327db3a0add40fd5b3e501565ddc89a))
+* **pilotage:** filtrer les liens courts par type de diplôme ([602255b](https://github.com/OReOF-URCA/oreof/commit/602255b180ef1966d4262a024164d33e487072e4))
+* **pilotage:** filtrer liens courts et descriptifs par type de diplôme ([bb0533f](https://github.com/OReOF-URCA/oreof/commit/bb0533f7945c74a89c2c309ac82b26f7ff227909))
+* refactor access control for Fiche Matiere and improve edit permissions handling ([7ad1307](https://github.com/OReOF-URCA/oreof/commit/7ad1307c48da76f20afccb0f6055ecd5723990de))
+* **user:** implement inline user creation for external accounts with email validation and domain handling ([5e3ee24](https://github.com/OReOF-URCA/oreof/commit/5e3ee247c741f43d502189765685f534bdd7a352))
+* **workflow:** enhance parcours validation with non-classique handling and competence checks ([f6faab2](https://github.com/OReOF-URCA/oreof/commit/f6faab238fd0711c2d7cbe4cc552231e5e0a2689))
+
+
+### Bug Fixes
+
+* **exports MCCC:** gestion des hauteurs de lignes selon les contenus ([baca196](https://github.com/OReOF-URCA/oreof/commit/baca1962e15380bf7813aee33367630f257e01cc))
+* **fiche_matiere:** restore tabsSlugFallback route and update its implementation ([1a82a6a](https://github.com/OReOF-URCA/oreof/commit/1a82a6a75eff6ba9412d5fe71fbfbf068d9df4d1))
+
 ## [2.8.0](https://github.com/OReOF-URCA/oreof/compare/v2.7.0...v2.8.0) (2026-11-20)
 
 

@@ -50,6 +50,12 @@ final class MainMenuProvider implements MenuProviderInterface
                         'route' => 'app_etablissement',
                         'subject' => 'etablissement',
                     ]),
+                    MenuItem::link(
+                        key: 'offre.etablissement_index',
+                        label: 'menu.offre_etablissement_index',
+                        route: 'app_offre_etablissement_index',
+                        icon: 'icon:home'
+                    )->requires('ROLE_SAISIE_FORM_GENERIQUE_DIRECTION'),
                 ]
             )->withPosition(10),
         ];
