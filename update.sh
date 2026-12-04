@@ -316,11 +316,47 @@ merge_prod_translations() {
     log_success "Traductions de production fusionnées avec succès."
 }
 
+# Les fichiers modifiés sur le serveur ET par la mise à jour bloquent 'git pull'.
+# Ceux régénérés par npm/composer sont sauvegardés puis réinitialisés ; les autres
+# arrêtent le script avec un message explicite (un 'git stash' manuel ferait perdre
+# les traductions de production).
+prepare_local_changes_for_pull() {
+    local incoming file backup_dir blocking=()
+    incoming=$(git diff --name-only HEAD...FETCH_HEAD)
+    backup_dir="var/update-backups/$(date +%Y%m%d_%H%M%S)"
+
+    while IFS= read -r file; do
+        grep -Fxq -- "$file" <<< "$incoming" || continue
+        case "$file" in
+            package.json|package-lock.json|composer.lock|symfony.lock|config/reference.php)
+                mkdir -p "$backup_dir/$(dirname "$file")"
+                [ ! -f "$file" ] || cp -p "$file" "$backup_dir/$file" || return 1
+                git checkout HEAD -- "$file" || return 1
+                log_warn "$file modifié sur le serveur : copie dans $backup_dir/, version Git rétablie."
+                ;;
+            *)
+                blocking+=("$file")
+                ;;
+        esac
+    done < <(git diff --name-only HEAD)
+
+    if [ "${#blocking[@]}" -gt 0 ]; then
+        log_error "Fichiers modifiés sur le serveur qui bloquent la mise à jour :"
+        printf '  - %s\n' "${blocking[@]}"
+        log_error "Ne pas utiliser 'git stash' ni 'git reset' : les traductions de production seraient perdues."
+        log_error "Sauvegarder ces fichiers, les rétablir avec 'git checkout HEAD -- <fichier>', puis relancer ce script."
+        return 1
+    fi
+}
+
 trap restore_translations_on_error EXIT
 
 if [ "$DO_GIT_PULL" = true ]; then
     # Éviter l'erreur "fatal: detected dubious ownership in repository" si l'utilisateur courant diffère du propriétaire
     git config --global --add safe.directory "$TARGET_DIR" 2>/dev/null || true
+
+    # Les chmod de ce script ne doivent pas compter comme des modifications locales
+    git config core.filemode false 2>/dev/null || true
 
     # Détecter les fichiers translations/*.yaml modifiés ou ajoutés localement en prod
     MODIFIED_TRANS_FILES=()
@@ -350,7 +386,7 @@ if [ "$DO_GIT_PULL" = true ]; then
             git show "HEAD:$trans_file" > "$TRANS_MERGE_DIR/base/$fname" 2>/dev/null || rm -f "$TRANS_MERGE_DIR/base/$fname"
 
             if git ls-files --error-unmatch "$trans_file" >/dev/null 2>&1; then
-                git checkout HEAD -- "$trans_file" 2>/dev/null || true
+                git checkout HEAD -- "$trans_file" || { log_error "Impossible de réinitialiser $trans_file"; exit 1; }
             else
                 rm -f "$trans_file"
             fi
@@ -359,6 +395,7 @@ if [ "$DO_GIT_PULL" = true ]; then
 
     log_info "Récupération des modifications Git (branche : $BRANCH)..."
     git fetch origin "$BRANCH" || { log_error "Échec du git fetch"; exit 1; }
+    prepare_local_changes_for_pull || { log_error "Mise à jour arrêtée avant git pull."; exit 1; }
     git pull origin "$BRANCH" || { log_error "Échec du git pull"; exit 1; }
     log_success "Dépôt Git synchronisé."
 
