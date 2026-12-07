@@ -350,8 +350,12 @@ HTML;
         $informationsPratiques = preg_replace("/<\/h1>/m", "</h3>", $informationsPratiques);
 
         // Modalités d'admission
+        $admissionTypeDiplome = $parcours->getTypeDiplome()?->getModalitesAdmission() ?? "";
+        $admissionTypeDiplome = preg_replace("/<h1>/", "<h6>", $admissionTypeDiplome);
+        $admissionTypeDiplome = preg_replace("/<\/h1>/", "</h6>", $admissionTypeDiplome);
+        
         $admissionParcours = "<h3>Modalités d'admission</h3><br>";
-        $admissionParcours .= $parcours->getTypeDiplome()?->getModalitesAdmission() ?? "";
+        $admissionParcours .= $admissionTypeDiplome;
         $admissionParcours .= "<h3>Calendrier d'inscription</h3>";
         $admissionParcours .= $etablissementInformation->getCalendrierInscription() ?? "";
 
