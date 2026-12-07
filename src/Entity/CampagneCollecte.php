@@ -106,14 +106,16 @@ class CampagneCollecte
     private Collection $timelineDates;
 
     #[ORM\Column(nullable: true)]
-    private ?bool $enablePublication = null;
+    private ?bool $enablePublication = false;
 
+    /** @deprecated remplacé par le workflow dpeParcoursPublication */
     #[ORM\Column(nullable: true)]
     private ?array $publicationOptions = null;
 
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $publicationTag = null;
 
+    /** @deprecated */
     #[ORM\Column(nullable: true)]
     private ?bool $isFinished = null;
 
@@ -589,7 +591,7 @@ class CampagneCollecte
 
     public function isEnablePublication(): ?bool
     {
-        return $this->enablePublication;
+        return $this->enablePublication ?? false;
     }
 
     public function setEnablePublication(?bool $enablePublication): static
@@ -599,11 +601,13 @@ class CampagneCollecte
         return $this;
     }
 
+    /** @deprecated remplacé par le workflow dpeParcoursPublication */
     public function getPublicationOptions(): ?array
     {
         return $this->publicationOptions;
     }
 
+    /** @deprecated remplacé par le workflow dpeParcoursPublication */
     public function setPublicationOptions(?array $publicationOptions): static
     {
         $this->publicationOptions = $publicationOptions;
@@ -623,11 +627,13 @@ class CampagneCollecte
         return $this;
     }
 
+    /** @deprecated */
     public function isFinished(): ?bool
     {
         return $this->isFinished;
     }
 
+    /** @deprecated */
     public function setIsFinished(?bool $isFinished): static
     {
         $this->isFinished = $isFinished;

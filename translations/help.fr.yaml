@@ -103,6 +103,8 @@ campagne_collecte.helps.timelineDates.help.5.help: campagne_collecte.helps.timel
 campagne_collecte.helps.timelineDates.help.5.help.inTimeline.help: campagne_collecte.helps.timelineDates.help.5.help.inTimeline.help
 campagne_collecte.helps.timelineDates.help.6.help: 'Détails du jalon de la campagne.'
 campagne_collecte.helps.timelineDates.help.6.help.inTimeline.help: 'Afficher ce jalon dans la frise temporelle.'
+campagne_collecte.helps.enablePublication: "Autorise l'inclusion de cette campagne dans la génération de l'index API JSON."
+campagne_collecte.helps.publicationTag: "Permet d'identifier la campagne N ou N+1 lors des exports API JSON et LHEO."
 campagne_collecte.helps.timelineDates.help.__name__.help: 'Détails du jalon de calendrier.'
 campagne_collecte.helps.timelineDates.help.__name__.help.inTimeline.help: 'Afficher ce jalon dans la frise chronologique.'
 campagnecollecte.timelineDates.help: 'Dates jalons de la campagne de collecte.'

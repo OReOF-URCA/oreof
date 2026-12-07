@@ -11,13 +11,12 @@ namespace App\Form;
 
 use App\Entity\AnneeUniversitaire;
 use App\Entity\CampagneCollecte;
+use App\Enums\CampagnePublicationTagEnum;
 use App\Form\Type\CollectionStimulusType;
 use App\Form\Type\YesNoType;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
-use Symfony\Component\Form\Extension\Core\Type\CollectionType;
-use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -62,6 +61,20 @@ class CampagneCollecteType extends AbstractType
                     'Noir' => 'dark',
                     'Blanc' => 'light',
                 ],
+            ])
+            ->add('publicationTag', ChoiceType::class, [
+                'required' => false,
+                'placeholder' => 'Aucun statut (non utilisé pour l\'API)',
+                'label' => 'Statut de publication (API)',
+                'choices' => [
+                    'Année archivée' => CampagnePublicationTagEnum::ANNEE_ARCHIVEE->value,
+                    'Année courante (N)' => CampagnePublicationTagEnum::ANNEE_COURANTE->value,
+                    'Année suivante (N+1)' => CampagnePublicationTagEnum::ANNEE_SUIVANTE->value,
+                ],
+            ])
+            ->add('enablePublication', YesNoType::class, [
+                'label' => 'Activer la publication (API) ?',
+                'required' => true,
             ])
             ->add('timelineDates', CollectionStimulusType::class, [
                 'entry_type' => TimelineDateType::class,

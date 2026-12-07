@@ -1015,10 +1015,6 @@ class ParcoursController extends BaseController
         Parcours            $parcours,
         EntityManagerInterface $entityManager
     ): Response {
-        $optionsArray = GetDpeParcours::getFromParcours($parcours)
-            ->getCampagneCollecte()
-            ->getPublicationOptions() ?? [];
-
         // Pas de PDF pour N+1
         $urlMaquettePdf = "#";
 

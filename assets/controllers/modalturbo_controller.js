@@ -13,6 +13,10 @@ export default class extends Controller {
   static targets = ['wrapper']
 
   async open (event) {
+      if (this.closeTimer) {
+          clearTimeout(this.closeTimer)
+          this.closeTimer = null
+      }
     this.requestController?.abort()
     const requestController = new AbortController()
     this.requestController = requestController
@@ -114,6 +118,19 @@ export default class extends Controller {
   close (event) {
     if (!this.isOpen) return
     if (event?.defaultPrevented) return
+      if (event?.type === 'submit') {
+          if (this.closeTimer) clearTimeout(this.closeTimer)
+          // Defer DOM cleanup until after the synchronous native form submission starts.
+          this.closeTimer = setTimeout(() => {
+              this.closeTimer = null
+              this.close()
+          }, 150)
+          return
+      }
+      if (this.closeTimer) {
+          clearTimeout(this.closeTimer)
+          this.closeTimer = null
+      }
     this.isOpen = false
     this.requestController?.abort()
     for (const [element, previous] of this.inertElements || []) element.inert = previous

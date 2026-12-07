@@ -61,104 +61,103 @@ Exemples visibles dans les templates : préférences notifications (`notication_
 98 occurrences de isSubmitted trouvées (recherche textuelle, commentaires éventuels inclus).
 Le garde de validation peut être imbriqué ; ce tableau ne classe pas chaque occurrence comme un défaut.
 
-| Fichier | Méthode | Ligne auditée | Condition / usage |
-|---|---|---:|---|
-| `src/Controller/Admin/CampagneDuplicationController.php` | `index` | 74 | `if ($form->isSubmitted()) {` |
-| `src/Controller/BlocCompetenceController.php` | `newParcours` | 187 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/BlocCompetenceController.php` | `edit` | 253 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/BugReportController.php` | `modal` | 53 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/CodificationController.php` | `modifier` | 253 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/CompetenceController.php` | `new` | 52 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/CompetenceController.php` | `edit` | 107 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/ActualiteController.php` | `new` | 54 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/ActualiteController.php` | `edit` | 115 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/AnneeUniversitaireController.php` | `new` | 56 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/AnneeUniversitaireController.php` | `edit` | 121 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/CampagneCollecteController.php` | `new` | 73 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/CampagneCollecteController.php` | `edit` | 125 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/CampagneCollecteController.php` | `configurePublication` | 201 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/ComposanteController.php` | `new` | 57 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/ComposanteController.php` | `edit` | 163 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/DomaineController.php` | `new` | 52 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/DomaineController.php` | `edit` | 117 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/EtablissementController.php` | `new` | 53 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/EtablissementController.php` | `edit` | 152 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/EtablissementController.php` | `apiKeys` | 184 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/MentionController.php` | `new` | 106 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/MentionController.php` | `edit` | 205 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/NatureUeEcController.php` | `new` | 52 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/NatureUeEcController.php` | `edit` | 122 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/PlateformAdmissionController.php` | `new` | 57 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/PlateformAdmissionController.php` | `edit` | 144 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/ProfilsController.php` | `new` | 91 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/ProfilsController.php` | `editer` | 117 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/RamificationParcoursController.php` | `newTypeRamification` | 42 | `if($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/RamificationParcoursController.php` | `editTypeRamification` | 98 | `if($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/RythmeFormationController.php` | `new` | 54 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/RythmeFormationController.php` | `edit` | 107 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/TypeDiplomeController.php` | `new` | 75 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/TypeDiplomeController.php` | `edit` | 251 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/TypeEcController.php` | `new` | 55 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/TypeEcController.php` | `edit` | 136 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/TypeEpreuveController.php` | `new` | 56 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/TypeEpreuveController.php` | `edit` | 131 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/TypeUeController.php` | `new` | 57 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/TypeUeController.php` | `edit` | 128 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/UserController.php` | `newLdap` | 66 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/UserController.php` | `newLdap` | 157 | `$form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK` |
-| `src/Controller/Config/UserController.php` | `horsUrca` | 176 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/UserController.php` | `horsUrca` | 228 | `$form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK` |
-| `src/Controller/Config/UserController.php` | `edit` | 311 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/VilleController.php` | `new` | 57 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Config/VilleController.php` | `edit` | 125 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/ConfigEmailController.php` | `new` | 61 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/ConfigEmailController.php` | `edit` | 88 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/DemandeDpeController.php` | `edit` | 236 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/ElementConstitutifController.php` | `new` | 130 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/ElementConstitutifController.php` | `newEnfant` | 252 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/ElementConstitutifController.php` | `edit` | 345 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/ElementConstitutifController.php` | `structureEc` | 552 | `if ($form->isSubmitted()) {` |
-| `src/Controller/ElementConstitutifController.php` | `structureBut` | 648 | `if ($form->isSubmitted()) {` |
-| `src/Controller/FaqAdminController.php` | `new` | 39 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/FaqAdminController.php` | `edit` | 58 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/FicheMatiere/FicheMatiereProcessController.php` | `applyProcess` | 77 | `if ($form->isSubmitted()) {` |
-| `src/Controller/FicheMatiereController.php` | `new` | 78 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/FormationController.php` | `new` | 338 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/FormationController.php` | `editModal` | 386 | `if ($form->isSubmitted()) {` |
-| `src/Controller/FormationResponsableController.php` | `index` | 71 | `if ($form->isSubmitted()) {` |
-| `src/Controller/FormationResponsableController.php` | `validationChangeRf` | 358 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/FormationResponsableController.php` | `validationChangeRf` | 428 | `$status = $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK;` |
-| `src/Controller/FormationResponsableController.php` | `validationChangeRf` | 429 | `if ($form->isSubmitted()) {` |
-| `src/Controller/FormationResponsableController.php` | `reserverChangeRf` | 490 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/FormationResponsableController.php` | `reserverChangeRf` | 540 | `$form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK,` |
-| `src/Controller/FormulaireGeneriqueController.php` | `new` | 69 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/HelpAdminController.php` | `new` | 83 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/HelpAdminController.php` | `edit` | 102 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Parcours/ParcoursBccController.php` | `ecPost` | 69 | `//        if (!$form->isSubmitted()  /  /  !$form->isValid()) {` |
-| `src/Controller/Parcours/ParcoursConfigController.php` | `saisirPost` | 69 | `//        if (!$form->isSubmitted()  /  /  !$form->isValid()) {` |
-| `src/Controller/Parcours/ParcoursController.php` | `dupliquerPost` | 685 | `if (!$form->isSubmitted()  /  /  !$form->isValid()) {` |
-| `src/Controller/Parcours/ParcoursEcController.php` | `new` | 79 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Parcours/ParcoursEcController.php` | `modifier` | 165 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Parcours/ParcoursEcController.php` | `saisirHeures` | 246 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Parcours/ParcoursMcccController.php` | `saisirPost` | 125 | `//        if (!$form->isSubmitted()  /  /  !$form->isValid()) {` |
-| `src/Controller/Parcours/ParcoursProcessController.php` | `applyProcess` | 220 | `if ($form->isSubmitted()) {` |
-| `src/Controller/Parcours/ParcoursProcessController.php` | `applyProcess` | 348 | `//        if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Parcours/ParcoursUeController.php` | `addUe` | 66 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Parcours/ParcoursUeController.php` | `edit` | 151 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/ParcoursContactController.php` | `new` | 54 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/ParcoursContactController.php` | `edit` | 81 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/ParcoursController.php` | `new` | 116 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/ParcoursController.php` | `editModal` | 222 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Prototype/TypeDiplomePrototypeController.php` | `new` | 71 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Prototype/TypeDiplomePrototypeController.php` | `edit` | 99 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/PvConseilController.php` | `index` | 46 | `if ($form->isSubmitted()) {` |
-| `src/Controller/PvConseilController.php` | `changeRfPv` | 134 | `if ($form->isSubmitted()) {` |
-| `src/Controller/RegisterController.php` | `index` | 43 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Structure/UeController.php` | `addUe` | 116 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/Structure/UeController.php` | `edit` | 272 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/UserGestionController.php` | `ajoutUtilisateur` | 63 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/WorkflowBulkController.php` | `apply` | 58 | `if ($form->isSubmitted() && $form->isValid()) {` |
-| `src/Controller/WorkflowBulkController.php` | `apply` | 107 | `$form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK,` |
+| Fichier                                                         | Méthode                | Ligne auditée | Condition / usage                                                                           |
+|-----------------------------------------------------------------|------------------------|--------------:|---------------------------------------------------------------------------------------------|
+| `src/Controller/Admin/CampagneDuplicationController.php`        | `index`                |            74 | `if ($form->isSubmitted()) {`                                                               |
+| `src/Controller/BlocCompetenceController.php`                   | `newParcours`          |           187 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/BlocCompetenceController.php`                   | `edit`                 |           253 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/BugReportController.php`                        | `modal`                |            53 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/CodificationController.php`                     | `modifier`             |           253 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/CompetenceController.php`                       | `new`                  |            52 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/CompetenceController.php`                       | `edit`                 |           107 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Config/ActualiteController.php`                 | `new`                  |            54 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Config/ActualiteController.php`                 | `edit`                 |           115 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Config/AnneeUniversitaireController.php`        | `new`                  |            56 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Config/AnneeUniversitaireController.php`        | `edit`                 |           121 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Config/CampagneCollecteController.php`          | `new`                  |            66 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Config/CampagneCollecteController.php`          | `edit`                 |           126 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Config/ComposanteController.php`                | `new`                  |            57 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Config/ComposanteController.php`                | `edit`                 |           163 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Config/DomaineController.php`                   | `new`                  |            52 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Config/DomaineController.php`                   | `edit`                 |           117 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Config/EtablissementController.php`             | `new`                  |            53 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Config/EtablissementController.php`             | `edit`                 |           152 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Config/EtablissementController.php`             | `apiKeys`              |           184 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Config/MentionController.php`                   | `new`                  |           106 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Config/MentionController.php`                   | `edit`                 |           205 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Config/NatureUeEcController.php`                | `new`                  |            52 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Config/NatureUeEcController.php`                | `edit`                 |           122 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Config/PlateformAdmissionController.php`        | `new`                  |            57 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Config/PlateformAdmissionController.php`        | `edit`                 |           144 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Config/ProfilsController.php`                   | `new`                  |            91 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Config/ProfilsController.php`                   | `editer`               |           117 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Config/RamificationParcoursController.php`      | `newTypeRamification`  |            42 | `if($form->isSubmitted() && $form->isValid()) {`                                            |
+| `src/Controller/Config/RamificationParcoursController.php`      | `editTypeRamification` |            98 | `if($form->isSubmitted() && $form->isValid()) {`                                            |
+| `src/Controller/Config/RythmeFormationController.php`           | `new`                  |            54 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Config/RythmeFormationController.php`           | `edit`                 |           107 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Config/TypeDiplomeController.php`               | `new`                  |            75 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Config/TypeDiplomeController.php`               | `edit`                 |           251 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Config/TypeEcController.php`                    | `new`                  |            55 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Config/TypeEcController.php`                    | `edit`                 |           136 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Config/TypeEpreuveController.php`               | `new`                  |            56 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Config/TypeEpreuveController.php`               | `edit`                 |           131 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Config/TypeUeController.php`                    | `new`                  |            57 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Config/TypeUeController.php`                    | `edit`                 |           128 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Config/UserController.php`                      | `newLdap`              |            66 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Config/UserController.php`                      | `newLdap`              |           157 | `$form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK`            |
+| `src/Controller/Config/UserController.php`                      | `horsUrca`             |           176 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Config/UserController.php`                      | `horsUrca`             |           228 | `$form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK`            |
+| `src/Controller/Config/UserController.php`                      | `edit`                 |           311 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Config/VilleController.php`                     | `new`                  |            57 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Config/VilleController.php`                     | `edit`                 |           125 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/ConfigEmailController.php`                      | `new`                  |            61 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/ConfigEmailController.php`                      | `edit`                 |            88 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/DemandeDpeController.php`                       | `edit`                 |           236 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/ElementConstitutifController.php`               | `new`                  |           130 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/ElementConstitutifController.php`               | `newEnfant`            |           252 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/ElementConstitutifController.php`               | `edit`                 |           345 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/ElementConstitutifController.php`               | `structureEc`          |           552 | `if ($form->isSubmitted()) {`                                                               |
+| `src/Controller/ElementConstitutifController.php`               | `structureBut`         |           648 | `if ($form->isSubmitted()) {`                                                               |
+| `src/Controller/FaqAdminController.php`                         | `new`                  |            39 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/FaqAdminController.php`                         | `edit`                 |            58 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/FicheMatiere/FicheMatiereProcessController.php` | `applyProcess`         |            77 | `if ($form->isSubmitted()) {`                                                               |
+| `src/Controller/FicheMatiereController.php`                     | `new`                  |            78 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/FormationController.php`                        | `new`                  |           338 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/FormationController.php`                        | `editModal`            |           386 | `if ($form->isSubmitted()) {`                                                               |
+| `src/Controller/FormationResponsableController.php`             | `index`                |            71 | `if ($form->isSubmitted()) {`                                                               |
+| `src/Controller/FormationResponsableController.php`             | `validationChangeRf`   |           358 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/FormationResponsableController.php`             | `validationChangeRf`   |           428 | `$status = $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK;` |
+| `src/Controller/FormationResponsableController.php`             | `validationChangeRf`   |           429 | `if ($form->isSubmitted()) {`                                                               |
+| `src/Controller/FormationResponsableController.php`             | `reserverChangeRf`     |           490 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/FormationResponsableController.php`             | `reserverChangeRf`     |           540 | `$form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK,`           |
+| `src/Controller/FormulaireGeneriqueController.php`              | `new`                  |            69 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/HelpAdminController.php`                        | `new`                  |            83 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/HelpAdminController.php`                        | `edit`                 |           102 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Parcours/ParcoursBccController.php`             | `ecPost`               |            69 | `//        if (!$form->isSubmitted()  /  /  !$form->isValid()) {`                           |
+| `src/Controller/Parcours/ParcoursConfigController.php`          | `saisirPost`           |            69 | `//        if (!$form->isSubmitted()  /  /  !$form->isValid()) {`                           |
+| `src/Controller/Parcours/ParcoursController.php`                | `dupliquerPost`        |           685 | `if (!$form->isSubmitted()  /  /  !$form->isValid()) {`                                     |
+| `src/Controller/Parcours/ParcoursEcController.php`              | `new`                  |            79 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Parcours/ParcoursEcController.php`              | `modifier`             |           165 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Parcours/ParcoursEcController.php`              | `saisirHeures`         |           246 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Parcours/ParcoursMcccController.php`            | `saisirPost`           |           125 | `//        if (!$form->isSubmitted()  /  /  !$form->isValid()) {`                           |
+| `src/Controller/Parcours/ParcoursProcessController.php`         | `applyProcess`         |           220 | `if ($form->isSubmitted()) {`                                                               |
+| `src/Controller/Parcours/ParcoursProcessController.php`         | `applyProcess`         |           348 | `//        if ($form->isSubmitted() && $form->isValid()) {`                                 |
+| `src/Controller/Parcours/ParcoursUeController.php`              | `addUe`                |            66 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Parcours/ParcoursUeController.php`              | `edit`                 |           151 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/ParcoursContactController.php`                  | `new`                  |            54 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/ParcoursContactController.php`                  | `edit`                 |            81 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/ParcoursController.php`                         | `new`                  |           116 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/ParcoursController.php`                         | `editModal`            |           222 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Prototype/TypeDiplomePrototypeController.php`   | `new`                  |            71 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Prototype/TypeDiplomePrototypeController.php`   | `edit`                 |            99 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/PvConseilController.php`                        | `index`                |            46 | `if ($form->isSubmitted()) {`                                                               |
+| `src/Controller/PvConseilController.php`                        | `changeRfPv`           |           134 | `if ($form->isSubmitted()) {`                                                               |
+| `src/Controller/RegisterController.php`                         | `index`                |            43 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Structure/UeController.php`                     | `addUe`                |           116 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/Structure/UeController.php`                     | `edit`                 |           272 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/UserGestionController.php`                      | `ajoutUtilisateur`     |            63 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/WorkflowBulkController.php`                     | `apply`                |            58 | `if ($form->isSubmitted() && $form->isValid()) {`                                           |
+| `src/Controller/WorkflowBulkController.php`                     | `apply`                |           107 | `$form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK,`           |
 
 ## Inventaire des accès réseau JavaScript
 

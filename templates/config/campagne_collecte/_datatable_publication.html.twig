@@ -1,4 +1,4 @@
-{# Template partiel pour la colonne "Configuration de la publication" #}
+{# Template partiel pour la colonne "Publication / API" #}
 {% set obj = row ?? item ?? entity %}
 {% set isPublished = obj.enablePublication == true %}
 {% set publicationTagStyle = {
@@ -15,10 +15,6 @@
         badgeColor: 'bg-info-50 text-info-700 ring-1 ring-inset ring-info-700/10 dark:bg-info-900/30 dark:text-info-300 dark:ring-info-700'
     }
 } %}
-{% set libelleConfigurationPublication = {
-    'publication_maquette': 'Maquette des enseignements',
-    'publication_mccc': 'MCCC (PDF)'
-} %}
 
 <div class="flex flex-col gap-1">
 {% if obj.publicationTag is not null and obj.publicationTag not in ['none', ''] and obj.publicationTag in publicationTagStyle|keys %}
@@ -34,24 +30,4 @@
         {{ isPublished ? 'Publié' : 'Non publié' }}
     </span>
 </div>
-
-{% if obj.publicationOptions is not null and obj.publicationOptions|length > 0 %}
-    <div class="flex flex-wrap gap-1">
-        {% for optionKey, optionValue in obj.publicationOptions %}
-            {% if optionKey in libelleConfigurationPublication|keys %}
-                <span class="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium {{ optionValue == true ? 'bg-success-50 text-success-700 ring-1 ring-inset ring-success-600/20 dark:bg-success-900/30 dark:text-success-300 dark:ring-success-700' : 'bg-danger-50 text-danger-700 ring-1 ring-inset ring-danger-600/10 dark:bg-danger-900/30 dark:text-danger-300 dark:ring-danger-700' }}">
-                    {{ libelleConfigurationPublication[optionKey] }}
-                </span>
-            {% endif %}
-        {% endfor %}
-    </div>
-{% endif %}
-
-{% if obj.isFinished %}
-    <div>
-        <span class="inline-flex items-center rounded-md bg-secondary-100 px-2 py-0.5 text-xs font-medium text-secondary-700 ring-1 ring-inset ring-secondary-600/20 dark:bg-secondary-900/30 dark:text-secondary-300 dark:ring-secondary-700">
-            Campagne consolidation terminée
-        </span>
-    </div>
-{% endif %}
 </div>

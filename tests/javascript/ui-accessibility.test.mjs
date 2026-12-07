@@ -153,3 +153,36 @@ test('modal cleanup aborts loading, restores background state and trigger focus'
   assert.equal(document.activeElement, instance.returnFocus)
   assert.equal(removedScrollLock, false)
 })
+test('modal close on submit defers DOM cleanup so native form submission is not aborted', async () => {
+    const instance = new Modal()
+    instance.isOpen = true
+    instance.hadScrollLock = false
+    const frames = {
+        modal_title: {innerHTML: 'Titre'},
+        modal_body: {innerHTML: '<form id="modal_form"></form>'},
+        modal_footer: {innerHTML: '<button type="submit"></button>'},
+    }
+    document.documentElement = {
+        classList: {
+            remove() {
+            }
+        }
+    }
+    document.getElementById = id => frames[id] ?? null
+    instance.wrapperTarget = node({
+        classList: {
+            add() {
+            }
+        }
+    })
+    instance.inertElements = new Map()
+
+    instance.close({type: 'submit', defaultPrevented: false})
+    assert.equal(instance.isOpen, true)
+    assert.equal(frames.modal_body.innerHTML, '<form id="modal_form"></form>')
+
+    await new Promise(resolve => setTimeout(resolve, 200))
+    assert.equal(instance.isOpen, false)
+    assert.equal(frames.modal_body.innerHTML, '')
+})
+
