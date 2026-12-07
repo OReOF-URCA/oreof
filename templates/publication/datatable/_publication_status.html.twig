@@ -1,0 +1,26 @@
+<div class="space-y-2 text-xs">
+    <div class="flex flex-wrap items-center gap-1.5">
+        {% if item.isEligiblePublicationMaquettes %}
+            <twig:Badge label="Maquettes éligibles" variant="success" size="sm" icon="icon:check"/>
+        {% elseif item.isEligiblePublicationOffre %}
+            <twig:Badge label="Offre éligible" variant="info" size="sm" icon="icon:check"/>
+        {% else %}
+            <twig:Badge label="Non éligible" variant="secondary" size="sm" icon="icon:clock"/>
+        {% endif %}
+    </div>
+
+    <div class="space-y-0.5 text-secondary-600 dark:text-secondary-300">
+        {% if item.datePublicationOffre is not null %}
+            <div>
+                <span class="font-semibold">Offre :</span>
+                <span>{{ item.datePublicationOffre|date('d/m/Y') }}</span>
+            </div>
+        {% endif %}
+        {% if item.datePublicationMaquettes is not null %}
+            <div>
+                <span class="font-semibold">Maquettes :</span>
+                <span>{{ item.datePublicationMaquettes|date('d/m/Y') }}</span>
+            </div>
+        {% endif %}
+    </div>
+</div>

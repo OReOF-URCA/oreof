@@ -66,6 +66,7 @@ La bascule de schéma entre la version historique (`main` / V1) et la V2 s'artic
 - `element_constitutif_but_apprentissage_critique` : ancienne table de jointure B.U.T. nettoyée dans le socle Doctrine.
 - `langue` : entité supprimée dans la migration `Version20261027224000`. Les données ont été migrées vers les colonnes JSON `fiche_matiere.langue_dispense` et `fiche_matiere.langue_support`.
 - `fiche_matiere_langue_dispense` et `fiche_matiere_langue_support` : tables de jointure supprimées suite à la bascule JSON.
+- `formation_demande` : table et entité historiques inutilisées, supprimées via `Version20261205171000`.
 
 ### 3.2 Colonnes supprimées du mapping ou transférées
 - `formation.capacite_accueil` et `parcours.capacite_accueil` : supprimées (`Version20261106114500`), reportées sur `annee.capacite_accueil`.
@@ -86,8 +87,9 @@ La bascule de schéma entre la version historique (`main` / V1) et la V2 s'artic
   - `structure_semestres` (`JSON DEFAULT NULL`), `remplissage` (`JSON DEFAULT NULL`), `etat_steps` (`JSON NOT NULL`), `etat_dpe` (`JSON DEFAULT NULL`), `etat_reconduction` (`JSON DEFAULT NULL`).
 - **Modifications de types / contraintes** :
   - `niveau_entree`, `niveau_sortie` : devenus nullables (`INT DEFAULT NULL`).
-  - `mention_id` : rendu optionnel / nullable (permet des formations avec `mention_texte` libre).
-- **Suppression** : `capacite_accueil`, `version_parent_id`.
+  - `mention_id` : rendu optionnel / nullable en phase transitoire (`Version20261108201500`).
+- **Suppression** : `capacite_accueil`, `version_parent_id`, `mention_texte` (`Version20261205171000`, qui supprime
+  également la table inutilisée `formation_demande`).
 
 ### `parcours`
 - **Ajout de colonnes** :
@@ -161,6 +163,9 @@ La bascule de schéma entre la version historique (`main` / V1) et la V2 s'artic
   - `auteur_id` (`INT DEFAULT NULL`, FK vers `user`).
 - **`dpe_parcours`** :
   - `etat_validation` (`JSON NOT NULL`), `etat_reconduction` (`VARCHAR(255) DEFAULT NULL`).
+  - `etat_publication` (`JSON NOT NULL`), `date_publication_offre` (`DATE DEFAULT NULL`), `date_publication_maquettes`
+    (`DATE DEFAULT NULL`) (`Version20261204221500`) : état et dates programmées du workflow de publication
+    (`dpeParcoursPublication`), séparé du workflow de validation administrative (`dpeParcours`).
 
 ### `composante`
 - **Ajout de colonnes** :

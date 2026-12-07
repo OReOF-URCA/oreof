@@ -9,6 +9,7 @@ use App\Entity\CampagneCollecte;
 use App\Entity\Composante;
 use App\Entity\DpeParcours;
 use App\Entity\Formation;
+use App\Entity\Mention;
 use App\Entity\Parcours;
 use App\Entity\PlateformeAdmission;
 use App\Entity\PlateformeAdmissionParametre;
@@ -682,7 +683,7 @@ final class OffreAnnexesExportServiceTest extends TestCase
     private function licence(int $id, string $mention): Formation
     {
         $formation = (new Formation(null))
-            ->setMentionTexte($mention)
+            ->setMention((new Mention())->setLibelle($mention))
             ->setTypeDiplome((new TypeDiplome())->setLibelleCourt('L'));
         $this->setId($formation, $id);
 

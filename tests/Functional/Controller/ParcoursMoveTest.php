@@ -8,6 +8,7 @@ use App\Entity\CampagneCollecte;
 use App\Entity\DpeDemande;
 use App\Entity\DpeParcours;
 use App\Entity\Formation;
+use App\Entity\Mention;
 use App\Entity\Parcours;
 use App\Entity\TypeDiplome;
 use App\Entity\User;
@@ -57,16 +58,22 @@ final class ParcoursMoveTest extends WebTestCase
         $campagne = $em->getRepository(CampagneCollecte::class)->findOneBy(['defaut' => true]);
         $typeDiplome = $em->getRepository(TypeDiplome::class)->findOneBy([]);
 
+        $m1 = (new Mention())->setLibelle('Formation Source ' . uniqid());
+        $em->persist($m1);
+
         $f1 = new Formation($campagne);
         $f1->setTypeDiplome($typeDiplome);
-        $f1->setMentionTexte('Formation Source ' . uniqid());
+        $f1->setMention($m1);
         $f1->setSlug('form-src-' . uniqid());
         $f1->setHasParcours(true);
         $em->persist($f1);
 
+        $m2 = (new Mention())->setLibelle('Formation Cible ' . uniqid());
+        $em->persist($m2);
+
         $f2 = new Formation($campagne);
         $f2->setTypeDiplome($typeDiplome);
-        $f2->setMentionTexte('Formation Cible ' . uniqid());
+        $f2->setMention($m2);
         $f2->setSlug('form-target-' . uniqid());
         $f2->setHasParcours(false);
         $em->persist($f2);

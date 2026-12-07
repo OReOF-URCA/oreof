@@ -24,7 +24,7 @@ final readonly class DpeReopeningOperationHandler implements OperationHandlerInt
     private const SUPPORTED_TRANSITIONS = [
         'reouvrir_sans_cfvu',
         'reouvrir_tacite_sans_cfvu',
-        'reouvrir_avant_publie',
+        'reouvrir_etablissement',
         'reouvrir_tacite_mccc',
         // 'reouvrir_mccc' est géré par ReouvrirMcccOperationHandler (un seul handler par transition).
     ];

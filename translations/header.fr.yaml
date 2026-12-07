@@ -146,6 +146,8 @@ app_plateforme_adminission_index.title: "Gestion des plateformes d'admissions"
 app_plateforme_adminission_new.description: "Ajouter une nouvelle plateforme d'admission."
 app_plateforme_adminission_new.title: "Nouvelle plateforme d'admission"
 app_prototype_type_diplome_index.title: 'Prototype CRUD moderne - TypeDiplome'
+app_publication_dpe_index.description: 'Gérer la publication des parcours (offre de formation et maquettes).'
+app_publication_dpe_index.title: 'Gestion des publications'
 app_rythme_formation_index.description: 'Gérer les rythmes de formation.'
 app_rythme_formation_index.title: 'Gestion des rythmes de formations'
 app_search.description: 'Recherche globale de formations, parcours et fiches matières.'

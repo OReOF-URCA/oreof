@@ -97,7 +97,7 @@ class FormationStateComponent
                 return EtatProcessMentionEnum::RESERVE;
             }
 
-            if (($etat === 'valide_cfvu' || $etat==='publie') && $nb === $nbParcours) {
+            if (in_array($etat, ['valide_cfvu', 'valide_sans_cfvu', 'valide_ses'], true) && $nb === $nbParcours) {
                 return EtatProcessMentionEnum::COMPLETE;
             }
         }
@@ -179,27 +179,44 @@ class FormationStateComponent
     private function getEtatPublication(): EtatProcessMentionEnum
     {
         // * Publication
-        //            bleu - le DPE (formation ou parcours) en cours de modification et non validée à publier (en cours de process)
-        //            orange - réserve (est-ce utile ?)
-        //            vert - tous les DPE parcours sont à l'état publication + formation OK
-        list($states, $nbParcours) = $this->getEtatsParcours();
+        //            NON_FAIT - aucun DPE publié ni éligible/programmé
+        //            WIP - offre publiée, publication programmée ou validation en cours
+        //            COMPLETE - tous les DPE parcours ont leurs maquettes publiées + formation OK
+        $nbParcours = $this->formation->getParcours()->count();
+        if ($nbParcours === 0) {
+            return EtatProcessMentionEnum::NON_FAIT;
+        }
 
-        foreach ($states as $etat => $nb) {
-            if ($etat === 'autorisation_saisie') {
-                return EtatProcessMentionEnum::NON_FAIT;
+        $nbMaquettesPubliees = 0;
+        $nbNonPubliesNonEligibles = 0;
+
+        foreach ($this->formation->getParcours() as $parcours) {
+            $dpeParcours = GetDpeParcours::getFromParcours($parcours);
+            if ($dpeParcours === null) {
+                $nbNonPubliesNonEligibles++;
+                continue;
             }
 
-            if ($etat !== 'publie') {
+            if ($dpeParcours->isMaquettesPubliees()) {
+                $nbMaquettesPubliees++;
+                continue;
+            }
+
+            if ($dpeParcours->getEtatPublicationPlace() === 'non_publie' && !$dpeParcours->isEligiblePublicationOffre()) {
+                $nbNonPubliesNonEligibles++;
+            }
+        }
+
+        if ($nbNonPubliesNonEligibles === $nbParcours) {
+            return EtatProcessMentionEnum::NON_FAIT;
+        }
+
+        if ($nbMaquettesPubliees === $nbParcours) {
+            if ($this->getEtatFormation() !== EtatProcessMentionEnum::COMPLETE) {
                 return EtatProcessMentionEnum::WIP;
             }
 
-            if ($nb === $nbParcours) {
-                if ($this->getEtatFormation() !== EtatProcessMentionEnum::COMPLETE) {
-                    return EtatProcessMentionEnum::WIP;
-                }
-
-                return EtatProcessMentionEnum::COMPLETE;
-            }
+            return EtatProcessMentionEnum::COMPLETE;
         }
 
         return EtatProcessMentionEnum::WIP;
@@ -214,7 +231,7 @@ class FormationStateComponent
             $objet = GetDpeParcours::getFromParcours($parcours);
             if (null !== $objet) {
                 try {
-                    $etat = array_keys($this->dpeParcoursWorkflow->getMarking($objet)->getPlaces())[0];
+                    $etat = array_key_first($this->dpeParcoursWorkflow->getMarking($objet)->getPlaces()) ?? 'autorisation_saisie';
                 } catch (Exception $e) {
                     $etat = 'autorisation_saisie';
                 }

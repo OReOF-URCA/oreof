@@ -12,6 +12,7 @@ use App\Entity\BlocCompetence;
 use App\Entity\Competence;
 use App\Entity\ElementConstitutif;
 use App\Entity\Formation;
+use App\Entity\Mention;
 use App\Entity\Parcours;
 use App\Entity\Semestre;
 use App\Entity\SemestreParcours;
@@ -26,7 +27,7 @@ class CalculBccCroiseLicenceTest extends TestCase
     public function testCalculBccCroiseLicenceStructuresDataAndComputesStats(): void
     {
         $formation = new Formation(null);
-        $formation->setMentionTexte('Licence Informatique');
+        $formation->setMention((new Mention())->setLibelle('Licence Informatique'));
 
         $parcours = new Parcours();
         $parcours->setLibelle('Informatique Générale');

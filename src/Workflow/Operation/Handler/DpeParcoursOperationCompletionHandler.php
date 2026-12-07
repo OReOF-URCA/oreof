@@ -24,7 +24,8 @@ final readonly class DpeParcoursOperationCompletionHandler implements OperationC
 
     public function supports(object $subject, WorkflowOperation $operation): bool
     {
-        return $subject instanceof DpeParcours && 'dpeParcours' === $operation->workflowName;
+        return $subject instanceof DpeParcours
+            && in_array($operation->workflowName, ['dpeParcours', 'dpeParcoursPublication'], true);
     }
 
     public function complete(
@@ -40,8 +41,22 @@ final readonly class DpeParcoursOperationCompletionHandler implements OperationC
             ));
         }
 
+        if ('dpeParcoursPublication' === $operation->workflowName) {
+            return;
+        }
+
         if ('valider_cfvu' === $operation->transitionName && null !== $subject->getId()) {
             $this->messageBus->dispatch(new GenerateDpeMcccBackup($subject->getId()));
+        }
+
+        // Réouverture MCCC ou établissement : si les maquettes étaient publiées/programmées,
+        // on rétrograde l'état de publication vers publie_offre (ou non_publie) tout en conservant l'offre publiée.
+        if (in_array($operation->transitionName, ['reouvrir_mccc', 'reouvrir_tacite_mccc', 'reouvrir_etablissement'], true)) {
+            $pubPlace = $subject->getEtatPublicationPlace();
+            if (in_array($pubPlace, ['publie_maquettes', 'a_publier_maquettes'], true)) {
+                $subject->setEtatPublication(null !== $subject->getDatePublicationOffre() ? ['publie_offre' => 1] : ['non_publie' => 1]);
+                $subject->setDatePublicationMaquettes(null);
+            }
         }
 
         $previousPlace = $context->runtime['previous_place'] ?? null;
@@ -69,7 +84,7 @@ final readonly class DpeParcoursOperationCompletionHandler implements OperationC
             }
         }
 
-        if ('soumis_central' === $previousPlace) {
+        if ('soumis_central' === $previousPlace || in_array($targetPlace, ['valide_cfvu', 'valide_sans_cfvu', 'valide_ses'], true)) {
             $demande->setDateCloture(new \DateTime());
         }
     }

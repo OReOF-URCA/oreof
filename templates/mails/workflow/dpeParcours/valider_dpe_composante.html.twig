@@ -1,6 +1,6 @@
 {% extends 'mails/base_mail.html.twig' %}
 {% block content %}
-    <p>Bonjour {{ user.display }},</p>
+    <p>Bonjour{% if user is defined and user != null %} {{ user.display }}{% endif %},</p>
     <p>
         Validation par le DPE de la composante pour
         {% if hasParcours %}

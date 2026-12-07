@@ -37,10 +37,10 @@ final class CampagnePilotageService
             'states' => ['soumis_central', 'soumis_central_sans_cfvu', 'en_cours_redaction_ss_cfvu'],
         ],
         'cfvu_publie' => [
-            'label' => 'CFVU & Publication',
+            'label' => 'CFVU & Validés',
             'color' => 'success',
             'badgeClass' => 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
-            'states' => ['soumis_cfvu', 'valide_cfvu', 'valide_a_publier', 'publie'],
+            'states' => ['soumis_cfvu', 'valide_cfvu', 'valide_sans_cfvu', 'valide_ses'],
         ],
         'reserves' => [
             'label' => 'Réserves & Rejets',
@@ -83,7 +83,7 @@ final class CampagnePilotageService
             $state = $this->extractPrimaryState($dpe);
             $stateCounts[$state] = ($stateCounts[$state] ?? 0) + 1;
 
-            if (in_array($state, ['valide_cfvu', 'valide_a_publier', 'publie'], true)) {
+            if (in_array($state, ['valide_cfvu', 'valide_sans_cfvu', 'valide_ses'], true)) {
                 $validatedCount++;
             }
 
@@ -158,7 +158,7 @@ final class CampagnePilotageService
                 $state = $this->extractPrimaryState($dpe);
                 $stateCounts[$state] = ($stateCounts[$state] ?? 0) + 1;
 
-                if (in_array($state, ['valide_cfvu', 'valide_a_publier', 'publie'], true)) {
+                if (in_array($state, ['valide_cfvu', 'valide_sans_cfvu', 'valide_ses'], true)) {
                     $validatedComp++;
                 }
 
@@ -215,7 +215,7 @@ final class CampagnePilotageService
             $state = $this->extractPrimaryState($dpe);
 
             // Ignorer les états terminaux
-            if (in_array($state, ['publie', 'non_ouverture', 'non_ouverture_ses'], true)) {
+            if (in_array($state, ['valide_cfvu', 'valide_sans_cfvu', 'valide_ses', 'non_ouverture', 'non_ouverture_ses'], true)) {
                 continue;
             }
 

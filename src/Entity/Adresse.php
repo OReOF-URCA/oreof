@@ -13,6 +13,7 @@ use App\Repository\AdresseRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: AdresseRepository::class)]
 class Adresse
@@ -22,18 +23,22 @@ class Adresse
     #[ORM\Column]
     private ?int $id = null;
 
+    #[Assert\Length(max: 255, maxMessage: 'L\'adresse ne peut pas dépasser {{ limit }} caractères.')]
     #[Groups(['parcours_json_versioning', 'formation_json_versioning'])]
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $adresse1 = null;
 
+    #[Assert\Length(max: 255, maxMessage: 'Le complément d\'adresse ne peut pas dépasser {{ limit }} caractères.')]
     #[Groups(['parcours_json_versioning', 'formation_json_versioning'])]
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $adresse2 = null;
 
+    #[Assert\Length(max: 30, maxMessage: 'Le code postal ne peut pas dépasser {{ limit }} caractères.')]
     #[Groups(['parcours_json_versioning', 'formation_json_versioning'])]
     #[ORM\Column(length: 30, nullable: true)]
     private ?string $codePostal = null;
 
+    #[Assert\Length(max: 100, maxMessage: 'La ville ne peut pas dépasser {{ limit }} caractères.')]
     #[Groups(['parcours_json_versioning', 'formation_json_versioning'])]
     #[ORM\Column(length: 100, nullable: true)]
     private ?string $ville = null;

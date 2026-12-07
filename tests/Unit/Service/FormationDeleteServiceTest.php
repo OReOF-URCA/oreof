@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Service;
 
 use App\DTO\FormationDeleteAnalysis;
 use App\Entity\Formation;
+use App\Entity\Mention;
 use App\Entity\Parcours;
 use App\Service\Formation\FormationDeleteService;
 use App\Service\Parcours\ParcoursDeleteService;
@@ -31,7 +32,7 @@ final class FormationDeleteServiceTest extends TestCase
         $parcoursDeleteService = new ParcoursDeleteService($em, new NullLogger(), $security);
 
         $formation = new Formation(null);
-        $formation->setMentionTexte('Formation Sans Parcours');
+        $formation->setMention((new Mention())->setLibelle('Formation Sans Parcours'));
 
         $service = new FormationDeleteService($em, new NullLogger(), $security, $parcoursDeleteService);
         $analysis = $service->analyze($formation);

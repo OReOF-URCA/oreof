@@ -228,14 +228,12 @@ readonly class GetFormations
                 $mentionLibelle = mb_strtolower((string) $formation->getMention()?->getLibelle());
                 $mentionSigle = mb_strtolower((string) $formation->getMention()?->getSigle());
                 $formationSigle = mb_strtolower((string) $formation->getSigle());
-                $mentionTexte = mb_strtolower((string) $formation->getMentionTexte());
                 $display = mb_strtolower((string) $formation->getDisplay());
 
                 if (
                     str_contains($mentionLibelle, $needle) ||
                     str_contains($mentionSigle, $needle) ||
                     str_contains($formationSigle, $needle) ||
-                    str_contains($mentionTexte, $needle) ||
                     str_contains($display, $needle)
                 ) {
                     $found = true;
@@ -342,8 +340,8 @@ readonly class GetFormations
             $tdA = (string) ($a->getTypeDiplome()?->getLibelle() ?? '');
             $tdB = (string) ($b->getTypeDiplome()?->getLibelle() ?? '');
 
-            $mentionA = (string) ($a->getMention()?->getLibelle() ?? $a->getMentionTexte() ?? $a->getDisplay() ?? '');
-            $mentionB = (string) ($b->getMention()?->getLibelle() ?? $b->getMentionTexte() ?? $b->getDisplay() ?? '');
+            $mentionA = (string)($a->getMention()?->getLibelle() ?? $a->getDisplay() ?? '');
+            $mentionB = (string)($b->getMention()?->getLibelle() ?? $b->getDisplay() ?? '');
 
             if ($sort === 'typeDiplome') {
                 $cmp = $this->compareStrings($tdA, $tdB);

@@ -1,0 +1,25 @@
+{% extends 'mails/base_mail.html.twig' %}
+
+{% block content %}
+    <p>Bonjour{{ user is defined and user != null ? ' ' ~ user.display : '' }},</p>
+
+    <p>
+        Le SES a émis une ou des réserve(s) sur la fiche EC/matière
+        {% if fiche is defined and fiche != null %}<strong>{{ fiche.libelle }}</strong>{% endif %}
+        {% if parcours is defined and parcours != null %} du parcours <strong>{{ parcours.libelle }}</strong>{% endif %}
+        {% if formation is defined and formation != null %}, de la formation
+        <strong>{{ formation.displayLong }}</strong>{% endif %}.
+    </p>
+
+    {% if motif is defined and motif %}
+        <p>Détail des réserves :</p>
+        <p>{{ motif|nl2br|raw }}</p>
+    {% endif %}
+
+    {% if fiche is defined and fiche != null and fiche.id != null %}
+        <p>Vous pouvez modifier votre fiche matière en cliquant sur le lien suivant :</p>
+        <p>
+            <a href="{{ url('fiche_matiere_v2_modifier', {'id': fiche.id}) }}">{{ url('fiche_matiere_v2_modifier', {'id': fiche.id}) }}</a>
+        </p>
+    {% endif %}
+{% endblock %}

@@ -24,16 +24,22 @@ final class TransitionModalViewBuilder
     public function __construct(
         #[Target('dpeParcours')]
         private readonly WorkflowInterface $dpeParcoursWorkflow,
+        #[Target('dpeParcoursPublication')]
+        private readonly WorkflowInterface $dpeParcoursPublicationWorkflow,
         private readonly WorkflowOperationInspector $operationInspector,
         private readonly ValidationService $validationService,
     )
     {
     }
 
-    public function build(string $transition, DpeParcours $dpeParcours, array $rawMeta): ?TransitionModalView
+    public function build(string $transition, DpeParcours $dpeParcours, array $rawMeta, string $workflowName = 'dpeParcours'): ?TransitionModalView
     {
+        $workflow = 'dpeParcoursPublication' === $workflowName
+            ? $this->dpeParcoursPublicationWorkflow
+            : $this->dpeParcoursWorkflow;
+
         $inspection = $this->operationInspector->inspect(
-            $this->dpeParcoursWorkflow,
+            $workflow,
             $dpeParcours,
             $transition,
         );

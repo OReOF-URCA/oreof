@@ -6,6 +6,7 @@ namespace App\Tests\Functional\Controller;
 
 use App\Entity\CampagneCollecte;
 use App\Entity\Formation;
+use App\Entity\Mention;
 use App\Entity\Parcours;
 use App\Entity\TypeDiplome;
 use App\Entity\User;
@@ -54,9 +55,12 @@ final class FormationDeleteTest extends WebTestCase
     {
         $campagne = $em->getRepository(CampagneCollecte::class)->findOneBy(['defaut' => true]);
         $typeDiplome = $em->getRepository(TypeDiplome::class)->findOneBy([]);
+        $mention = (new Mention())->setLibelle('Formation Test Deletion ' . uniqid());
+        $em->persist($mention);
+
         $formation = new Formation($campagne);
         $formation->setTypeDiplome($typeDiplome);
-        $formation->setMentionTexte('Formation Test Deletion ' . uniqid());
+        $formation->setMention($mention);
         $formation->setSlug('formation-test-del-' . uniqid());
         $em->persist($formation);
 

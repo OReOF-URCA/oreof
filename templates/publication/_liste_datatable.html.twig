@@ -1,0 +1,49 @@
+<section
+        class="space-y-4 rounded-xl border border-secondary-200 bg-surface p-4 shadow-sm dark:border-secondary-700 dark:bg-secondary-900 sm:p-5"
+        {{ stimulus_controller('validation--bulk-actions', {
+            selectionClass: '.validation-dpe-item'
+        }) }}
+        data-action="change->validation--bulk-actions#refresh check-all:changed@window->validation--bulk-actions#refresh validation:bulk-success@window->validation--bulk-actions#onBulkSuccess submit@document->validation--bulk-actions#submit"
+>
+    {% if table is not null %}
+        {% if bulkTransitions|length > 0 %}
+            <div class="sticky top-2 z-10 rounded-xl border border-primary-200 bg-primary-50/95 p-3 backdrop-blur dark:border-primary-800 dark:bg-primary-950/40">
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <p class="text-xs font-semibold uppercase tracking-wide text-primary-700 dark:text-primary-200">
+                        Actions de publication en lot
+                        <span class="ml-2 text-[11px] font-normal normal-case" {{ stimulus_target('validation--bulk-actions', 'counter') }}>
+                            0 élément sélectionné
+                        </span>
+                    </p>
+                    <div class="flex flex-wrap gap-2" {{ stimulus_target('validation--bulk-actions', 'actions') }}>
+                        {% for keyTrans, transition in bulkTransitions %}
+                            {% set hasMetaForm = transition.meta.form is defined and (transition.meta.form.type is defined or (transition.meta.form.fields is defined and transition.meta.form.fields|length > 0)) %}
+                            {% set btnIcon = transition.meta.button_icon|default('ph:globe') %}
+                            <twig:Button
+                                    variant="{{ transition.meta.button_class|default('primary') }}"
+                                    size="sm"
+                                    tooltip="{{ ('title.validation.parcours.' ~ keyTrans)|trans({}, 'process') }}"
+                                    dataAction="click->modalturbo#open click->validation--bulk-actions#open"
+                                    data-validation--bulk-actions-url-param="{{ path('workflow_bulk_apply', {workflowName: 'dpeParcoursPublication', transition: keyTrans}) }}"
+                                    data-validation--bulk-actions-label-param="{{ ('btn.validation.parcours.' ~ keyTrans)|trans({}, 'process') }}"
+                                    data-validation--bulk-actions-form-param="{{ hasMetaForm ? 'true' : 'false' }}"
+                                    data-validation--bulk-actions-target="trigger"
+                            >
+                                {{ ux_icon(':' in btnIcon ? btnIcon : 'ph:globe', {class: 'h-4 w-4'}) }}
+                                <span>{{ ('btn.validation.parcours.' ~ keyTrans)|trans({}, 'process') }}</span>
+                            </twig:Button>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+
+        {{ component('DataTable', { config: table }) }}
+
+        <div class="mt-3 hidden rounded-xl border border-success-200 bg-success-50 px-4 py-3 text-sm text-success-800 dark:border-success-800 dark:bg-success-950/30 dark:text-success-200" {{ stimulus_target('validation--bulk-actions', 'recap') }}></div>
+    {% else %}
+        <div class="rounded-xl border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-warning-800 dark:border-warning-800 dark:bg-warning-950/30 dark:text-warning-200">
+            Sélectionnez un état de publication pour afficher la liste.
+        </div>
+    {% endif %}
+</section>

@@ -2,7 +2,7 @@
 {# Template: OK intégré en BDD #}
 
 {% block content %}
-    <p>Bonjour {{ user.display }},</p>
+    <p>Bonjour{% if user is defined and user != null %} {{ user.display }}{% endif %},</p>
     <p>
         La démarche a été initialisée pour
         {% if hasParcours %}

@@ -17,11 +17,19 @@ final class WorkflowExplorerService
     private const WORKFLOW_CONFIGS = [
         'dpeParcours' => [
             'label' => 'Validation des Parcours (DPE)',
-            'description' => 'Cycle de validation complet des maquettes de parcours (initialisation, soumission RF, DPE, Conseil, SES, CFVU, publication).',
+            'description' => 'Cycle de validation administrative des maquettes de parcours (initialisation, RF, DPE, Conseil, SES, CFVU).',
             'entityClass' => DpeParcours::class,
             'stateProperty' => 'etatValidation',
             'badge' => 'primary',
             'icon' => 'ph:path',
+        ],
+        'dpeParcoursPublication' => [
+            'label' => 'Publication des Parcours',
+            'description' => 'Cycle de publication administrative (non publié, publication de l’offre, publication des maquettes).',
+            'entityClass' => DpeParcours::class,
+            'stateProperty' => 'etatPublication',
+            'badge' => 'info',
+            'icon' => 'flowbite:bullhorn-outline',
         ],
         'fiche' => [
             'label' => 'Fiches Matières / EC',
@@ -160,6 +168,16 @@ final class WorkflowExplorerService
             $guard = $rawMeta['guard'] ?? null;
             $operation = $rawMeta['operation'] ?? null;
 
+            $timelineModules = $rawMeta['timeline_modules'] ?? (isset($rawMeta['timeline_module']) ? (array)$rawMeta['timeline_module'] : []);
+            if (!is_array($timelineModules)) {
+                $timelineModules = [$timelineModules];
+            }
+            $timelineModules = array_values(array_filter(array_map('strval', $timelineModules)));
+            $timelineFallback = ($timelineModules === [] && ($type === 'reouvrir' || str_starts_with($tName, 'reouvrir')))
+                ? 'dpe'
+                : null;
+            $hideWhenTimelineClosed = (bool)($rawMeta['hide_when_timeline_closed'] ?? false);
+
             $transitionData = [
                 'id' => $tName . '_' . $edgeIndex,
                 'name' => $tName,
@@ -181,6 +199,9 @@ final class WorkflowExplorerService
                 'requiresComment' => $rawMeta['requires_comment'] ?? false,
                 'hasUpload' => $rawMeta['hasUpload'] ?? false,
                 'hasDate' => $rawMeta['hasDate'] ?? false,
+                'timelineModules' => $timelineModules,
+                'timelineFallback' => $timelineFallback,
+                'hideWhenTimelineClosed' => $hideWhenTimelineClosed,
                 'metadata' => $rawMeta,
             ];
 
@@ -195,6 +216,9 @@ final class WorkflowExplorerService
                         'to' => $tos,
                         'type' => $type,
                         'title' => $translatedTitle,
+                        'timelineModules' => $timelineModules,
+                        'timelineFallback' => $timelineFallback,
+                        'hideWhenTimelineClosed' => $hideWhenTimelineClosed,
                     ];
                 }
             }
@@ -205,6 +229,9 @@ final class WorkflowExplorerService
                         'from' => $froms,
                         'type' => $type,
                         'title' => $translatedTitle,
+                        'timelineModules' => $timelineModules,
+                        'timelineFallback' => $timelineFallback,
+                        'hideWhenTimelineClosed' => $hideWhenTimelineClosed,
                     ];
                 }
             }
@@ -265,6 +292,14 @@ final class WorkflowExplorerService
 
         $edges = [];
         foreach ($transitions as $trans) {
+            $baseLabel = $trans['title'] !== $trans['name'] ? $trans['title'] : $trans['name'];
+            $graphLabel = $baseLabel;
+            if ($trans['timelineModules'] !== []) {
+                $graphLabel .= "\n🕒 " . implode(', ', $trans['timelineModules']);
+            } elseif ($trans['timelineFallback'] !== null) {
+                $graphLabel .= "\n🕒 " . $trans['timelineFallback'];
+            }
+
             foreach ($trans['from'] as $source) {
                 foreach ($trans['to'] as $target) {
                     $edgeId = 'e_' . $source . '_' . $trans['name'] . '_' . $target;
@@ -274,12 +309,16 @@ final class WorkflowExplorerService
                             'source' => $source,
                             'target' => $target,
                             'name' => $trans['name'],
-                            'label' => $trans['title'] !== $trans['name'] ? $trans['title'] : $trans['name'],
+                            'label' => $baseLabel,
+                            'graphLabel' => $graphLabel,
                             'type' => $trans['type'],
                             'lineColor' => $this->getEdgeColor($trans['type']),
                             'lineStyle' => $this->getEdgeStyle($trans['type']),
                             'recipients' => $trans['recipients'],
                             'formShortName' => $trans['formShortName'],
+                            'timelineModules' => $trans['timelineModules'],
+                            'timelineFallback' => $trans['timelineFallback'],
+                            'hideWhenTimelineClosed' => $trans['hideWhenTimelineClosed'],
                             'raw' => $trans,
                         ],
                     ];

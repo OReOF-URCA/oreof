@@ -153,7 +153,10 @@ class NewAnneeUniversitaireCommand extends Command
                     $dpeParcoursClone->setParcours($newParcoursDpe);
                     $dpeParcoursClone->setFormation($newFormationDpe);
                     $dpeParcoursClone->setCampagneCollecte($newCampagneCollecte);
-                    $dpeParcoursClone->setEtatValidation(['soumis_central' => 1]);
+                    $dpeParcoursClone->setEtatValidation(['tacite_reconduction' => 1]);
+                    $dpeParcoursClone->setEtatPublication(['non_publie' => 1]);
+                    $dpeParcoursClone->setDatePublicationOffre(null);
+                    $dpeParcoursClone->setDatePublicationMaquettes(null);
                     $dpeParcoursClone->setCreated(new DateTime('now'));
                     $this->entityManager->persist($dpeParcoursClone);
                     $io->progressAdvance();

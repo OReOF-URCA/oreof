@@ -85,14 +85,7 @@ class UeMutualisableRepository extends ServiceEntityRepository
                     $qb->leftJoin(Mention::class, 'ue_m', 'WITH', 'ue_fo.mention = ue_m.id');
                     $joinedUeMention = true;
                 }
-                $qb->addOrderBy(
-                    'CASE
-                        WHEN ue_fo.mention IS NOT NULL THEN ue_m.libelle
-                        WHEN ue_fo.mentionTexte IS NOT NULL THEN ue_fo.mentionTexte
-                        ELSE ue_fo.mentionTexte
-                        END',
-                    $direction
-                );
+                $qb->addOrderBy('ue_m.libelle', $direction);
             } elseif ($sort === 'composante') {
                 if (!$joinedUParcours) {
                     $qb->leftJoin(Parcours::class, 'u_p', 'WITH', 'u.parcours = u_p.id');
@@ -120,14 +113,7 @@ class UeMutualisableRepository extends ServiceEntityRepository
                     $qb->leftJoin(Mention::class, 'u_m', 'WITH', 'u_fo.mention = u_m.id');
                     $joinedUMention = true;
                 }
-                $qb->addOrderBy(
-                    'CASE
-                        WHEN u_fo.mention IS NOT NULL THEN u_m.libelle
-                        WHEN u_fo.mentionTexte IS NOT NULL THEN u_fo.mentionTexte
-                        ELSE u_fo.mentionTexte
-                        END',
-                    $direction
-                );
+                $qb->addOrderBy('u_m.libelle', $direction);
             } elseif ($sort === 'parcours') {
                 if (!$joinedUParcours) {
                     $qb->leftJoin(Parcours::class, 'u_p', 'WITH', 'u.parcours = u_p.id');

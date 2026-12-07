@@ -12,6 +12,7 @@ namespace App\Twig;
 use App\Classes\ValidationProcess;
 use App\Classes\ValidationProcessChangeRf;
 use App\Classes\ValidationProcessFicheMatiere;
+use App\Classes\ValidationPublicationProcess;
 use App\Entity\Historique;
 use App\Entity\HistoriqueFicheMatiere;
 use App\Entity\HistoriqueFormation;
@@ -36,6 +37,7 @@ class HistoriqueExtension extends AbstractExtension
 
     public function __construct(
         private readonly ValidationProcess             $validationProcess,
+        private readonly ValidationPublicationProcess $validationPublicationProcess,
         private readonly ValidationProcessChangeRf     $validationProcessChangeRf,
         private readonly ValidationProcessFicheMatiere $validationProcessFicheMatiere,
     ) {
@@ -68,15 +70,24 @@ class HistoriqueExtension extends AbstractExtension
             return 'cloture';
         }
 
-        if (str_starts_with($etape, 'publie')) {
+        if ($etape === 'publie') {
             return 'publie';
         }
 
         if ($process === 'formation' || $process === 'parcours') {
+            $pubEtape = $this->validationPublicationProcess->getEtapeFromAll($etape);
+            if ($pubEtape !== []) {
+                return (string)($pubEtape['label'] ?? ('publication.' . $etape));
+            }
+
             if (array_key_exists($etape, self::TRADUCTIONS)) {
                 $etape = self::TRADUCTIONS[$etape];
             }
             $label = $this->validationProcess->getEtapeCle($etape, 'label');
+            if ('' === $label) {
+                $fromAll = $this->validationProcess->getEtapeFromAll($etape);
+                $label = (string)($fromAll['label'] ?? '');
+            }
 
             return '' !== $label ? $label : 'validation.'.$etape;
         }
@@ -133,15 +144,26 @@ class HistoriqueExtension extends AbstractExtension
             return 'flowbite:close-outline';
         }
 
-        if (str_starts_with($etape, 'publie')) {
+        if ($etape === 'publie') {
             return 'flowbite:bullhorn-outline';
         }
 
         if ($process === 'formation' || $process === 'parcours') {
+            $pubEtape = $this->validationPublicationProcess->getEtapeFromAll($etape);
+            if ($pubEtape !== []) {
+                $pubIcon = (string)($pubEtape['icon'] ?? '');
+
+                return '' !== $pubIcon ? $pubIcon : 'flowbite:bullhorn-outline';
+            }
+
             if (array_key_exists($etape, self::TRADUCTIONS)) {
                 $etape = self::TRADUCTIONS[$etape];
             }
             $icon = $this->validationProcess->getEtapeCle($etape, 'icon');
+            if ('' === $icon) {
+                $fromAll = $this->validationProcess->getEtapeFromAll($etape);
+                $icon = (string)($fromAll['icon'] ?? '');
+            }
 
             return '' !== $icon ? $icon : self::DEFAULT_ICON;
         }

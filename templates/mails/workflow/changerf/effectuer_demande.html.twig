@@ -1,0 +1,28 @@
+{% extends 'mails/base_mail.html.twig' %}
+
+{% block content %}
+    <p>Bonjour{% if user is defined and user != null %} {{ user.display }}{% endif %},</p>
+
+    <p>
+        Une demande de changement de
+        {% if demande is defined and demande != null and demande.typeRf != null and demande.typeRf.value == 'RF' %}responsable{% else %}co-responsable{% endif %}
+        de la formation
+        {% if formation is defined and formation != null %}<strong>{{ formation.displayLong }}</strong>{% endif %}
+        vient d'être enregistrée et soumise pour examen en conseil de composante.
+    </p>
+
+    {% if demande is defined and demande != null %}
+        <p>
+            Rappel de la demande : remplacement de
+            <strong>{{ demande.ancienResponsable != null ? demande.ancienResponsable.display : 'Pas de responsable' }}</strong>
+            par
+            <strong>{{ demande.nouveauResponsable != null ? demande.nouveauResponsable.display : 'Pas de responsable' }}</strong>.
+        </p>
+    {% endif %}
+
+    {% if formation is defined and formation != null and formation.slug != null %}
+        <p>Vous pouvez consulter la demande depuis ORéOF :<br>
+            <a href="{{ url('formation_v2_modifier', {'slug': formation.slug}) }}">{{ url('formation_v2_modifier', {'slug': formation.slug}) }}</a>
+        </p>
+    {% endif %}
+{% endblock %}

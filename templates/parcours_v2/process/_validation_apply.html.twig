@@ -113,7 +113,8 @@
     action: path('parcours_process_apply', {
         dpeParcours: dpeParcours.id,
         transition: transition,
-        type: metaDto.type
+        type: metaDto.type,
+        workflow: workflowName|default('dpeParcours')
     })
 }) }}
 {{ form_widget(form) }}

@@ -115,14 +115,7 @@ class ParcoursRepository extends ServiceEntityRepository
                     ->addOrderBy('c.libelle', $direction);
             } elseif ($sort === 'mention') {
                 $qb->leftJoin(Mention::class, 'm', 'WITH', 'f.mention = m.id');
-                $qb->addOrderBy(
-                    'CASE
-                            WHEN f.mention IS NOT NULL THEN m.libelle
-                            WHEN f.mentionTexte IS NOT NULL THEN f.mentionTexte
-                            ELSE f.mentionTexte
-                            END',
-                    $direction
-                );
+                $qb->addOrderBy('m.libelle', $direction);
             } else {
                 $validSortFields = ['libelle', 'sigle', 'typeParcours']; // Règle un crash qui arrive parfois quand on supprime ce que l'on a écrit dans la recherche de parcours.
                 if (in_array($sort, $validSortFields)) {
@@ -234,7 +227,7 @@ class ParcoursRepository extends ServiceEntityRepository
                 'p.id AS parcours_id', 'p.libelle AS parcours_libelle', 'p.sigle AS parcours_sigle',
                 'p.typeParcours AS type_parcours', 'p.objectifsParcours', 'p.poursuitesEtudes',
                 'p.contenuFormation', 'p.resultatsAttendus',
-                'f.slug AS formation_slug', 'f.sigle AS formation_sigle', 'f.mentionTexte AS formation_mention_texte',
+                'f.slug AS formation_slug', 'f.sigle AS formation_sigle',
                 'f.contenuFormation AS formation_contenu', 'f.resultatsAttendus AS formation_resultats_attendus',
                 'f.objectifsFormation AS formation_objectifs',
                 'm.libelle AS mention_libelle', 'td.libelle AS type_diplome_libelle',

@@ -103,7 +103,7 @@
                     {% if pCfvu > 0 %}
                         <div style="width: {{ pCfvu }}%"
                              class="bg-emerald-500 dark:bg-emerald-600 h-full transition-all flex items-center justify-center text-[10px] font-bold text-white"
-                             title="CFVU & Publié : {{ overview.phaseCounts.cfvu_publie }} parcours ({{ pCfvu|round(1) }}%)">
+                             title="CFVU / Validés : {{ overview.phaseCounts.cfvu_publie }} parcours ({{ pCfvu|round(1) }}%)">
                             {% if pCfvu >= 7 %}{{ pCfvu|round }}%{% endif %}
                         </div>
                     {% endif %}
@@ -133,7 +133,8 @@
                 </div>
                 <div class="flex items-center gap-2 text-xs p-2 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/50 dark:border-emerald-900/50">
                     <span class="w-3 h-3 rounded-full bg-emerald-500 shrink-0"></span>
-                    <span class="text-slate-700 dark:text-slate-300 font-medium">CFVU / Publié : <strong class="text-emerald-800 dark:text-emerald-300">{{ overview.phaseCounts.cfvu_publie }}</strong></span>
+                    <span class="text-slate-700 dark:text-slate-300 font-medium">CFVU / Validés : <strong
+                                class="text-emerald-800 dark:text-emerald-300">{{ overview.phaseCounts.cfvu_publie }}</strong></span>
                 </div>
                 <div class="flex items-center gap-2 text-xs p-2 rounded-lg bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200/50 dark:border-rose-900/50">
                     <span class="w-3 h-3 rounded-full bg-rose-500 shrink-0"></span>

@@ -25,6 +25,7 @@ class CampagneAccessibilityExtension extends AbstractExtension
             new TwigFunction('module_status', [$this, 'getModuleStatus']),
             new TwigFunction('can_execute_transition', [$this, 'canExecuteTransition']),
             new TwigFunction('transition_disabled_reason', [$this, 'getTransitionDisabledReason']),
+            new TwigFunction('should_hide_transition', [$this, 'shouldHideTransition']),
         ];
     }
 
@@ -36,6 +37,11 @@ class CampagneAccessibilityExtension extends AbstractExtension
     public function getTransitionDisabledReason(string $transitionName, array $metadata = [], ?CampagneCollecte $campagne = null): ?string
     {
         return $this->accessibilityService->getTransitionDisabledReason($transitionName, $metadata, $campagne);
+    }
+
+    public function shouldHideTransition(string $transitionName, array $metadata = [], ?CampagneCollecte $campagne = null): bool
+    {
+        return $this->accessibilityService->shouldHideTransition($transitionName, $metadata, $campagne);
     }
 
     public function isTimelineOpen(?CampagneCollecte $campagne = null): bool

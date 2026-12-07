@@ -56,10 +56,6 @@ class Formation
     #[ORM\ManyToOne(targetEntity: Mention::class, cascade: ['persist'], fetch: 'EAGER', inversedBy: 'formations')]
     private ?Mention $mention = null;
 
-    #[ORM\Column(length: 255, nullable: true)]
-    #[Groups(['formation:read', 'fiche_matiere_versioning', 'formation_json_versioning', 'parcours_json_versioning'])]
-    private ?string $mentionTexte = null;
-
     #[Groups(['parcours_json_versioning', 'formation_json_versioning'])]
     #[ORM\Column(type: Types::INTEGER, nullable: true, enumType: NiveauFormationEnum::class)]
     private ?NiveauFormationEnum $niveauEntree = null;
@@ -284,7 +280,7 @@ class Formation
     #[ORM\PreFlush]
     public function updateSlug(): void
     {
-        $texte = $this->getMention() === null ? $this->getMentionTexte() : $this->getMention()->getLibelle();
+        $texte = $this->getMention()?->getLibelle() ?? $this->getSigle() ?? '';
         $texte = ($this->getTypeDiplome() != null ? $this->getTypeDiplome()->getLibelleCourt() : '') . '-' . $texte . '-' . $this->getDpe()?->getAnneeUniversitaire()?->getAnnee();
 
         $this->setSlug($texte);
@@ -398,18 +394,6 @@ class Formation
     public function setMention(?Mention $mention): self
     {
         $this->mention = $mention;
-
-        return $this;
-    }
-
-    public function getMentionTexte(): ?string
-    {
-        return $this->mentionTexte;
-    }
-
-    public function setMentionTexte(?string $mentionTexte): self
-    {
-        $this->mentionTexte = $mentionTexte;
 
         return $this;
     }
@@ -634,7 +618,7 @@ class Formation
     #[Groups(['formation:read'])]
     public function getDisplay(bool $avecSigle = true): ?string
     {
-        $texte = $this->getMention() === null ? $this->getMentionTexte() : $this->getMention()->getLibelle();
+        $texte = $this->getMention()?->getLibelle();
         if ($texte !== null && trim($texte) === '') {
             $texte = null;
         }

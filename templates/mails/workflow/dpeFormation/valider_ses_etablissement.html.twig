@@ -1,0 +1,11 @@
+{% extends 'mails/base_mail.html.twig' %}
+
+{% block content %}
+    <p>Bonjour{% if user is defined and user != null %} {{ user.display }}{% endif %},</p>
+
+    <p>
+        La formation d'établissement
+        {% if formation is defined and formation != null %}<strong>{{ formation.displayLong }}</strong>{% endif %}
+        a été validée par le Service des Enseignements et de la Scolarité (SES) et publiée.
+    </p>
+{% endblock %}

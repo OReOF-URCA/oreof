@@ -1,0 +1,21 @@
+{% extends 'mails/base_mail.html.twig' %}
+
+{% block content %}
+    <p>Bonjour{% if user is defined and user != null %} {{ user.display }}{% endif %},</p>
+
+    <p>
+        Le Service des Enseignements et de la Scolarité (SES) a émis des réserves et renvoyé pour modifications
+        {% if formation is defined and formation != null %}la formation
+        <strong>{{ formation.displayLong }}</strong>{% else %}la formation{% endif %}.
+    </p>
+
+    {% if motif is defined and motif %}
+        <p><strong>Motif / réserves :</strong><br>{{ motif|nl2br }}</p>
+    {% endif %}
+
+    {% if formation is defined and formation != null and formation.slug != null %}
+        <p>Vous pouvez modifier la formation en cliquant sur le lien suivant :<br>
+            <a href="{{ url('formation_v2_modifier', {'slug': formation.slug}) }}">{{ url('formation_v2_modifier', {'slug': formation.slug}) }}</a>
+        </p>
+    {% endif %}
+{% endblock %}

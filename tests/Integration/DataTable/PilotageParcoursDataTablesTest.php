@@ -9,6 +9,7 @@ use App\DataTable\PilotageParcoursLiensCourtsDataTable;
 use App\Entity\CampagneCollecte;
 use App\Entity\DpeParcours;
 use App\Entity\Formation;
+use App\Entity\Mention;
 use App\Entity\Parcours;
 use App\Enums\TypeModificationDpeEnum;
 use App\Enums\TypeParcoursEnum;
@@ -46,18 +47,21 @@ final class PilotageParcoursDataTablesTest extends TestCase
             ->setModeleMcc('App\\TypeDiplome\\Du\\DuHandler')
             ->setCodeApogee('T');
 
+        $mentionOuverte = (new Mention())->setLibelle('Formation ouverte test');
+        $mentionFermee = (new Mention())->setLibelle('Formation fermee test');
+
         $formationOuverte = (new Formation($campagne))
             ->setSigle('FORM-OUV-' . uniqid('', true))
             ->setTypeDiplome($typeDiplome)
-            ->setMentionTexte('Formation ouverte test');
+            ->setMention($mentionOuverte);
 
         $formationFermee = (new Formation($campagne))
             ->setSigle('FORM-FER-' . uniqid('', true))
             ->setTypeDiplome($typeDiplome)
-            ->setMentionTexte('Formation fermee test')
+            ->setMention($mentionFermee)
             ->setEtatReconduction(TypeModificationDpeEnum::FERMETURE_DEFINITIVE);
 
-        $this->persistAll([$typeDiplome, $campagneOld, $campagne, $formationOuverte, $formationFermee]);
+        $this->persistAll([$typeDiplome, $campagneOld, $campagne, $mentionOuverte, $mentionFermee, $formationOuverte, $formationFermee]);
 
         $createParcours = function (
             Formation                $formation,
@@ -165,10 +169,12 @@ final class PilotageParcoursDataTablesTest extends TestCase
             ->setModeleMcc('App\\TypeDiplome\\Du\\DuHandler')
             ->setCodeApogee('T');
 
+        $mention = (new Mention())->setLibelle('Formation badge test');
+
         $formation = (new Formation($campagne))
             ->setSigle('FORM-BADGE-' . uniqid('', true))
             ->setTypeDiplome($typeDiplome)
-            ->setMentionTexte('Formation badge test');
+            ->setMention($mention);
 
         $pAlternance = (new Parcours($formation))
             ->setLibelle('Parcours Badge Alternance')
@@ -178,7 +184,7 @@ final class PilotageParcoursDataTablesTest extends TestCase
             ->setLibelle('Parcours Standard')
             ->setTypeParcours(TypeParcoursEnum::TYPE_PARCOURS_CLASSIQUE);
 
-        $this->persistAll([$typeDiplome, $campagne, $formation, $pAlternance, $pClassique]);
+        $this->persistAll([$typeDiplome, $campagne, $mention, $formation, $pAlternance, $pClassique]);
 
         /** @var Environment $twig */
         $twig = $this->getService(Environment::class);

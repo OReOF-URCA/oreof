@@ -625,14 +625,11 @@ class FormationController extends BaseController
             if ($form->isValid()) {
                 $formationSesData = $request->request->all('formation_ses');
                 $mentionId = $formationSesData['mention'] ?? null;
-                if ($mentionId !== null && $mentionId !== '' && $mentionId !== 'autre') {
+                if ($mentionId !== null && $mentionId !== '') {
                     $mention = $mentionRepository->find($mentionId);
                     if ($mention !== null) {
-                        $formation->setMentionTexte(null);
                         $formation->setMention($mention);
                     }
-                } elseif ($mentionId === 'autre') {
-                    $formation->setMention(null);
                 }
 
                 $uow = $entityManager->getUnitOfWork();
@@ -735,7 +732,6 @@ class FormationController extends BaseController
                         'domaine' => 'Domaine',
                         'composantePorteuse' => 'Composante',
                         'mention', 'mentionExistante' => 'Mention',
-                        'mentionTexte' => 'Intitulé de la mention',
                         'responsableMention' => 'Responsable de la mention',
                         'coResponsable', 'coResponsableMention' => 'Co-responsable de la mention',
                         'codeMentionApogee' => 'Code mention Apogée',

@@ -1,0 +1,15 @@
+{% extends 'mails/base_mail.html.twig' %}
+
+{% block content %}
+    <p>Bonjour{% if user is defined and user != null %} {{ user.display }}{% endif %},</p>
+
+    <p>
+        {% if formation is defined and formation != null %}La formation
+            <strong>{{ formation.displayLong }}</strong>{% else %}La formation{% endif %}
+        a été validée par la CFVU (avec PV ou laissez-passer conforme) et est désormais publiée.
+    </p>
+
+    {% if date is defined and date %}
+        <p><strong>Date de la CFVU :</strong> {{ date|date('d/m/Y') }}</p>
+    {% endif %}
+{% endblock %}

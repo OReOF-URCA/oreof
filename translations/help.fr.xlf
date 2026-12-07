@@ -85,18 +85,6 @@
         <target>Indiquer la composante porteuse du projet, qui aura en charge le dépôt de la demande de création de la formation</target>
       </segment>
     </unit>
-    <unit id="3c1eav9" name="Si la mention n'existe pas, veuillez la créer dans la section &quot;Autre mention&quot;">
-      <segment>
-        <source>Si la mention n'existe pas, veuillez la créer dans la section "Autre mention"</source>
-        <target></target>
-      </segment>
-    </unit>
-    <unit id="RkoWxLz" name="Si la mention existe, veuillez la sélectionner dans la liste déroulante">
-      <segment>
-        <source>Si la mention existe, veuillez la sélectionner dans la liste déroulante</source>
-        <target></target>
-      </segment>
-    </unit>
     <unit id="9Nut05V" name="formation_step3.helps.semestreDebut.help">
       <segment>
         <source>formation_step3.helps.semestreDebut.help</source>
@@ -244,13 +232,7 @@
     <unit id="3YaUk.4" name="formation_ses.helps.mention">
       <segment>
         <source>formation_ses.helps.mention</source>
-        <target>Si l'intitulé existe, veuillez le sélectionner dans la liste déroulante. Si l'intitulé n'existe pas, veuillez le créer dans la section "Autre mention".</target>
-      </segment>
-    </unit>
-    <unit id="VPFKmGI" name="formation_ses.helps.mentionTexte">
-      <segment>
-        <source>formation_ses.helps.mentionTexte</source>
-        <target>Précisez le libellé de la mention/spécialité si il n'est pas présent dans la liste déroulante du champ précédent.</target>
+        <target>Sélectionnez l'intitulé de la mention/spécialité dans la liste déroulante.</target>
       </segment>
     </unit>
     <unit id="Y71NcVZ" name="formation_step1.helps.localisationMention.help">
@@ -719,7 +701,7 @@
     <unit id="wPgdlle" name="composante.helps.sigle">
       <segment>
         <source>composante.helps.sigle</source>
-        <target>Le cas échéant, indiquez le sigle utilisé pour cette composante.</target>
+        <target>Le cas échéant, indiquez le sigle utilisé pour cette composante (20 caractères maximum).</target>
       </segment>
     </unit>
     <unit id="hx5gQG." name="composante.helps.directeur">

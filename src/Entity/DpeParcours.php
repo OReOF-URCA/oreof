@@ -26,6 +26,15 @@ class DpeParcours
     #[ORM\Column]
     private array $etatValidation = []; //le workflow
 
+    #[ORM\Column]
+    private array $etatPublication = ['non_publie' => 1];
+
+    #[ORM\Column(type: Types::DATE_MUTABLE, nullable: true)]
+    private ?DateTimeInterface $datePublicationOffre = null;
+
+    #[ORM\Column(type: Types::DATE_MUTABLE, nullable: true)]
+    private ?DateTimeInterface $datePublicationMaquettes = null;
+
     #[ORM\Column(length: 10)]
     private ?string $version = '0.1';
 
@@ -43,6 +52,7 @@ class DpeParcours
     {
         $this->created = new DateTime();
         $this->etatReconduction = TypeModificationDpeEnum::CREATION;
+        $this->etatPublication = ['non_publie' => 1];
     }
 
     public function getId(): ?int
@@ -82,6 +92,60 @@ class DpeParcours
     public function setEtatValidation(array $etatValidation): static
     {
         $this->etatValidation = $etatValidation;
+
+        return $this;
+    }
+
+    public function getEtatValidationPlace(): ?string
+    {
+        $place = array_key_first($this->etatValidation);
+
+        return is_string($place) && $place !== '' ? $place : null;
+    }
+
+    public function getEtatPublication(): array
+    {
+        try {
+            return [] === $this->etatPublication ? ['non_publie' => 1] : $this->etatPublication;
+        } catch (\Error) { // @phpstan-ignore catch.neverThrown
+            return ['non_publie' => 1];
+        }
+    }
+
+    public function setEtatPublication(array $etatPublication): static
+    {
+        $this->etatPublication = $etatPublication;
+
+        return $this;
+    }
+
+    public function getEtatPublicationPlace(): string
+    {
+        $place = array_key_first($this->getEtatPublication());
+
+        return is_string($place) && $place !== '' ? $place : 'non_publie';
+    }
+
+    public function getDatePublicationOffre(): ?DateTimeInterface
+    {
+        return $this->datePublicationOffre;
+    }
+
+    public function setDatePublicationOffre(?DateTimeInterface $datePublicationOffre): static
+    {
+        $this->datePublicationOffre = $datePublicationOffre;
+
+        return $this;
+    }
+
+    public function getDatePublicationMaquettes(): ?DateTimeInterface
+    {
+        return $this->datePublicationMaquettes;
+    }
+
+    public function setDatePublicationMaquettes(?DateTimeInterface $datePublicationMaquettes): static
+    {
+        $this->datePublicationMaquettes = $datePublicationMaquettes;
 
         return $this;
     }
@@ -154,9 +218,60 @@ class DpeParcours
 
     public function isPubliable(): bool
     {
-        // vérifier si etatDpe = publiable et date OK
-        //todo: sauvegarder date publication dans DpeParcours ou récupérer depuis l'historique
-        return array_key_exists('valide_a_publier', $this->getEtatValidation());
+        return in_array(
+                $this->getEtatPublicationPlace(),
+                ['a_publier_offre', 'a_republier_offre', 'a_publier_maquettes'],
+                true,
+            ) || array_key_exists('valide_a_publier', $this->getEtatValidation());
+    }
+
+    public function isOffrePubliee(): bool
+    {
+        return in_array(
+                $this->getEtatPublicationPlace(),
+                ['publie_offre', 'a_republier_offre', 'publie_maquettes'],
+                true,
+            ) || (
+                $this->getEtatPublicationPlace() === 'a_publier_maquettes'
+                && $this->datePublicationOffre !== null
+            );
+    }
+
+    public function isMaquettesPubliees(): bool
+    {
+        return $this->getEtatPublicationPlace() === 'publie_maquettes'
+            || array_key_exists('publie', $this->getEtatValidation());
+    }
+
+    public function isPublie(): bool
+    {
+        return $this->isOffrePubliee() || $this->isMaquettesPubliees();
+    }
+
+    public function isEligiblePublicationOffre(): bool
+    {
+        $formation = $this->getFormation() ?? $this->getParcours()?->getFormation();
+        $isClassique = $formation?->isClassique() ?? true;
+        $place = $this->getEtatValidationPlace();
+
+        if ($isClassique) {
+            return in_array($place, ['tacite_reconduction', 'valide_sans_cfvu', 'valide_cfvu'], true);
+        }
+
+        return in_array($place, ['tacite_reconduction', 'valide_ses', 'valide_cfvu'], true);
+    }
+
+    public function isEligiblePublicationMaquettes(): bool
+    {
+        $formation = $this->getFormation() ?? $this->getParcours()?->getFormation();
+        $isClassique = $formation?->isClassique() ?? true;
+        $place = $this->getEtatValidationPlace();
+
+        if ($isClassique) {
+            return $place === 'valide_cfvu';
+        }
+
+        return in_array($place, ['valide_ses', 'valide_cfvu'], true);
     }
 
     public function isReouvert(): bool

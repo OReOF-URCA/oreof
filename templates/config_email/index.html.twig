@@ -1,38 +1,69 @@
 {% extends 'base.html.twig' %}
 
 {% block bouton_header %}
-    <twig:Button
-            href="{{ path('admin_email_template_new') }}"
-            variant="primary"
-            :outline="true"
-            :soft="false"
-            icon="icon:add"
-            label="Ajouter un template"
-            tooltip="Créer un nouveau template d'email"
-    />
+    <div class="flex flex-wrap items-center gap-2">
+        <twig:Button
+                href="{{ path('app_notication_liste') }}"
+                variant="secondary"
+                :outline="true"
+                :soft="false"
+                icon="icon:users"
+                label="Destinataires des workflows"
+                tooltip="Configurer les destinataires des notifications"
+        />
+        <twig:Button
+                href="{{ path('admin_email_template_new') }}"
+                variant="primary"
+                :outline="true"
+                :soft="false"
+                icon="icon:add"
+                label="Ajouter un template"
+                tooltip="Créer un nouveau template d'email"
+        />
+    </div>
 {% endblock %}
 
 {% block content %}
     <section
+            {{ stimulus_controller('email-template') }}
             class="rounded-2xl border border-secondary-200 bg-white shadow-sm dark:border-secondary-700 dark:bg-secondary-900">
-        <div class="border-b border-secondary-200 px-5 py-4 dark:border-secondary-700">
-            <h2 class="text-lg font-semibold text-secondary-900 dark:text-secondary-100">
-                Templates d'emails
-            </h2>
-            <p class="mt-1 text-sm text-secondary-600 dark:text-secondary-300">
-                Gérez les modèles d'emails utilisés par les workflows et les notifications.
-            </p>
+        <div class="flex flex-col gap-3 border-b border-secondary-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between dark:border-secondary-700">
+            <div>
+                <h2 class="text-lg font-semibold text-secondary-900 dark:text-secondary-100">
+                    Templates d'emails
+                </h2>
+                <p class="mt-1 text-sm text-secondary-600 dark:text-secondary-300">
+                    Gérez les modèles d'emails utilisés par les workflows et les notifications. Un template actif
+                    remplace le modèle par défaut de l'événement correspondant.
+                </p>
+            </div>
+            {% if templates|length > 0 %}
+                <div class="relative w-full sm:w-72">
+                    <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                        <twig:UX:Icon name="icon:search" class="h-4 w-4 text-secondary-400"/>
+                    </div>
+                    <input
+                            type="search"
+                            placeholder="Filtrer par clé, étape ou sujet..."
+                            data-action="input->email-template#filterTemplates"
+                            class="block w-full rounded-xl border border-secondary-200 bg-secondary-50/50 py-1.5 pl-9 pr-3 text-xs text-secondary-900 placeholder-secondary-400 focus:border-primary focus:bg-white focus:outline-none focus:ring-1 focus:ring-primary dark:border-secondary-700 dark:bg-secondary-800 dark:text-secondary-100"
+                    />
+                </div>
+            {% endif %}
         </div>
 
-        <div class="max-h-[70vh] overflow-auto">
+        <div class="relative max-h-[70vh] overflow-auto rounded-b-2xl">
             <table class="min-w-full divide-y divide-secondary-200 text-sm dark:divide-secondary-700">
                 <thead class="bg-secondary-50 dark:bg-secondary-800/70">
                 <tr>
                     <th class="sticky top-0 z-20 bg-secondary-50 px-4 py-3 text-left font-semibold text-secondary-700 dark:bg-secondary-800 dark:text-secondary-200">
-                        Clé
+                        Événement / Clé
                     </th>
                     <th class="sticky top-0 z-20 bg-secondary-50 px-4 py-3 text-left font-semibold text-secondary-700 dark:bg-secondary-800 dark:text-secondary-200">
-                        Etape du process
+                        Sujet &amp; options
+                    </th>
+                    <th class="sticky top-0 z-20 bg-secondary-50 px-4 py-3 text-left font-semibold text-secondary-700 dark:bg-secondary-800 dark:text-secondary-200">
+                        Statut
                     </th>
                     <th class="sticky top-0 z-20 bg-secondary-50 px-4 py-3 text-left font-semibold text-secondary-700 dark:bg-secondary-800 dark:text-secondary-200">
                         MAJ
@@ -44,18 +75,74 @@
                 </thead>
                 <tbody class="divide-y divide-secondary-100 dark:divide-secondary-800">
                 {% for t in templates %}
-                    <tr class="hover:bg-secondary-50/70 dark:hover:bg-secondary-800/40">
-                        <td class="px-4 py-3 font-medium text-secondary-800 dark:text-secondary-100">
-                            {{ t.workflow }}
+                    <tr class="hover:bg-secondary-50/70 dark:hover:bg-secondary-800/40"
+                        data-email-template-target="templateRow"
+                        data-search-text="{{ (t.workflow ~ ' ' ~ (t.workflow|afficheProcess) ~ ' ' ~ t.subject)|lower }}">
+                        <td class="px-4 py-3 align-top">
+                            <div class="font-medium text-secondary-900 dark:text-secondary-100">
+                                {{ t.workflow|afficheProcess }}
+                            </div>
+                            <div class="mt-0.5 font-mono text-xs text-secondary-400">
+                                {{ t.workflow }}
+                            </div>
                         </td>
-                        <td class="px-4 py-3 text-secondary-600 dark:text-secondary-300">
-                            {{ t.workflow|afficheProcess }}
+                        <td class="px-4 py-3 align-top">
+                            <div class="max-w-md truncate font-medium text-secondary-700 dark:text-secondary-200"
+                                 title="{{ t.subject }}">
+                                {{ t.subject }}
+                            </div>
+                            <div class="mt-1.5 flex flex-wrap gap-1.5">
+                                {% if t.subjects|length > 0 %}
+                                    <span class="rounded-full bg-primary-50 px-2 py-0.5 text-[10px] font-medium text-primary-700 dark:bg-primary-950/40 dark:text-primary-300">
+                                        {{ t.subjects|length }} variante(s)
+                                    </span>
+                                {% endif %}
+                                {% if t.useBaseLayout %}
+                                    <span class="rounded-full bg-secondary-100 px-2 py-0.5 text-[10px] font-medium text-secondary-700 dark:bg-secondary-800 dark:text-secondary-300">
+                                        Signature ORéOF
+                                    </span>
+                                {% endif %}
+                                {% if t.bodyText %}
+                                    <span class="rounded-full bg-secondary-100 px-2 py-0.5 text-[10px] font-medium text-secondary-700 dark:bg-secondary-800 dark:text-secondary-300">
+                                        Texte brut
+                                    </span>
+                                {% endif %}
+                                {% if t.inAppTitle or t.inAppBody %}
+                                    <span class="rounded-full bg-info-50 px-2 py-0.5 text-[10px] font-medium text-info-700 dark:bg-info-950/40 dark:text-info-300">
+                                        In-app
+                                    </span>
+                                {% endif %}
+                            </div>
                         </td>
-                        <td class="px-4 py-3 text-secondary-600 dark:text-secondary-300">
+                        <td class="px-4 py-3 align-top">
+                            {% if t.active %}
+                                <span class="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+                                    Actif
+                                </span>
+                            {% else %}
+                                <span class="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+                                    Brouillon
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3 align-top text-secondary-600 dark:text-secondary-300">
                             {{ t.updated|date('d/m/Y') }}
                         </td>
-                        <td class="px-4 py-3">
+                        <td class="px-4 py-3 align-top">
                             <div class="flex flex-wrap justify-end gap-2">
+                                <form method="post" action="{{ path('admin_email_template_toggle', {id: t.id}) }}">
+                                    <input type="hidden" name="_token"
+                                           value="{{ csrf_token('toggle_email_template_' ~ t.id) }}">
+                                    <twig:Button
+                                            type="submit"
+                                            variant="{{ t.active ? 'warning' : 'success' }}"
+                                            :outline="true"
+                                            :soft="false"
+                                            size="sm"
+                                            label="{{ t.active ? 'Désactiver' : 'Activer' }}"
+                                            tooltip="{{ t.active ? 'Mettre en brouillon (utiliser le modèle par défaut)' : 'Activer ce modèle personnalisé' }}"
+                                    />
+                                </form>
                                 <twig:Button
                                         href="{{ path('admin_email_template_edit', {id: t.id}) }}"
                                         variant="secondary"
@@ -69,6 +156,7 @@
                                 <form method="post"
                                       action="{{ path('admin_email_template_delete', {id: t.id}) }}"
                                       onsubmit="return confirm('Supprimer ?');">
+                                    <input type="hidden" name="_method" value="DELETE">
                                     <input type="hidden" name="_token"
                                            value="{{ csrf_token('delete_email_template_' ~ t.id) }}">
                                     <twig:Button
@@ -86,8 +174,8 @@
                     </tr>
                 {% else %}
                     <tr>
-                        <td colspan="4" class="px-4 py-8 text-center text-secondary-500 dark:text-secondary-300">
-                            Aucun template
+                        <td colspan="5" class="px-4 py-8 text-center text-secondary-500 dark:text-secondary-300">
+                            Aucun template personnalisé configuré.
                         </td>
                     </tr>
                 {% endfor %}

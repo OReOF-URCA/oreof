@@ -27,6 +27,11 @@ abstract class Access {
         $currentPlace = $places[0] ?? null;
 
         if ($state === 'cfvu') {
+            $formation = $dpeParcours->getFormation() ?? $dpeParcours->getParcours()?->getFormation();
+            if ($formation !== null && !$formation->isClassique()) {
+                return true;
+            }
+
             return $currentPlace !== 'en_cours_redaction_ss_cfvu'
                 && $dpeParcours->getEtatReconduction() !== TypeModificationDpeEnum::MODIFICATION_TEXTE;
         }

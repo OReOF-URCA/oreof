@@ -21,19 +21,20 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Workflow\WorkflowInterface;
 
 #[AsCommand(
     name: 'app:publish-valid-parcours',
-    description: 'Add a short description for your command',
+    description: 'Publie automatiquement les parcours programmés dans le workflow de publication',
 )]
 class PublishValidParcoursCommand extends Command
 {
 
     private EntityManagerInterface $entityManager;
 
-    private WorkflowInterface $dpeParcoursWorkflow;
+    private WorkflowInterface $dpeParcoursPublicationWorkflow;
 
     private GetHistorique $getHistorique;
 
@@ -42,14 +43,15 @@ class PublishValidParcoursCommand extends Command
     public function __construct(
         private GetDateConseilComposante $getDateConseilComposante,
         EntityManagerInterface $entityManager,
-        WorkflowInterface $dpeParcoursWorkflow,
+        #[Target('dpeParcoursPublication')]
+        WorkflowInterface $dpeParcoursPublicationWorkflow,
         GetHistorique $getHistorique,
         Filesystem $filesystem,
     )
     {
         parent::__construct();
         $this->entityManager = $entityManager;
-        $this->dpeParcoursWorkflow = $dpeParcoursWorkflow;
+        $this->dpeParcoursPublicationWorkflow = $dpeParcoursPublicationWorkflow;
         $this->getHistorique = $getHistorique;
         $this->filesystem = $filesystem;
     }
@@ -63,7 +65,7 @@ class PublishValidParcoursCommand extends Command
         )->addOption(
             name: 'export-missing',
             mode: InputOption::VALUE_REQUIRED,
-            description: "Exporte dans un fichier CSV les parcours qui ne sont pas encore valides"
+            description: "Exporte dans un fichier Excel les parcours qui ne sont pas encore valides"
         );
     }
 
@@ -80,55 +82,75 @@ class PublishValidParcoursCommand extends Command
         if ($dateIsToday) {
             $io->writeln("Récupération des parcours à publier aujourd'hui...");
 
-            $dpe = $this->entityManager->getRepository(CampagneCollecte::class)->findOneBy(['defaut' => true]);
+            $campagne = $this->entityManager->getRepository(CampagneCollecte::class)->findOneBy(['defaut' => true]);
+            if (null === $campagne) {
+                $io->warning("Aucune campagne par défaut trouvée.");
+                return Command::SUCCESS;
+            }
 
-            $parcoursArray = $this->entityManager->getRepository(Parcours::class)
-                ->findAllParcoursForDpe($dpe);
+            /** @var list<DpeParcours> $dpeList */
+            $dpeList = $this->entityManager->getRepository(DpeParcours::class)
+                ->findBy(['campagneCollecte' => $campagne]);
 
-            $parcoursArray = array_filter(
-                $parcoursArray,
-                fn($p) => $p->getDpeParcours()->last() instanceof DpeParcours
-                    && $p->getDpeParcours()->last()->getEtatValidation() === ["valide_a_publier" => 1]
-            );
+            $todayStr = (new DateTime('today'))->format('Y-m-d');
+            $aTraiter = [];
 
-            // Récupération des parcours à publier aujourd'hui
-            $parcoursArray = array_filter(
-                $parcoursArray,
-                function ($p) {
-                    $today = new DateTime('now');
-                    $dateHistoriqueValide = $this->getHistorique
-                        ->getHistoriqueParcoursLastStep(
-                            $p->getDpeParcours()->last(), 'valide_cfvu'
-                        )?->getDate();
+            foreach ($dpeList as $dpeParcours) {
+                $pubPlace = $dpeParcours->getEtatPublicationPlace();
+                $transition = null;
+                $dateRef = null;
 
-                    $dateFormat = "d-m-Y";
-
-                    return $dateHistoriqueValide?->format($dateFormat) === $today->format($dateFormat);
+                if ($pubPlace === 'a_publier_offre') {
+                    $dateRef = $dpeParcours->getDatePublicationOffre();
+                    $transition = 'publier_offre';
+                } elseif ($pubPlace === 'a_republier_offre') {
+                    $dateRef = $dpeParcours->getDatePublicationOffre();
+                    $transition = 'republier_offre';
+                } elseif ($pubPlace === 'a_publier_maquettes') {
+                    $dateRef = $dpeParcours->getDatePublicationMaquettes();
+                    $transition = 'publier_maquettes';
                 }
-            );
 
-            $nombreParcours = count($parcoursArray);
+                if (null === $transition || null === $dateRef) {
+                    continue;
+                }
+
+                if ($dateRef->format('Y-m-d') <= $todayStr
+                    && $this->dpeParcoursPublicationWorkflow->can($dpeParcours, $transition)) {
+                    $aTraiter[] = ['dpe' => $dpeParcours, 'place' => $pubPlace, 'transition' => $transition];
+                }
+            }
+
+            $nombreParcours = count($aTraiter);
             $io->writeln("Il y a {$nombreParcours} parcours à traiter.");
 
             try {
                 if ($nombreParcours > 0) {
-                    // Récupérer l'utilisateur admin
                     $adminUser = $this->entityManager->getRepository(User::class)->findOneBy(['username' => 'admin']);
+                    $now = new DateTime();
 
-                    // Pour chacun d'entre eux, créer un historique 'publication' et faire avancer le workflow
-                    foreach($parcoursArray as $p){
-                        $now = new DateTime();
-                        $historiqueParcours = new HistoriqueParcours();
-                        $historiqueParcours->setParcours($p);
-                        $historiqueParcours->setDate($now);
-                        $historiqueParcours->setUser($adminUser);
-                        $historiqueParcours->setEtape('valide_a_publier');
-                        $historiqueParcours->setEtat('valide');
+                    foreach ($aTraiter as $item) {
+                        /** @var DpeParcours $dpeParcours */
+                        $dpeParcours = $item['dpe'];
+                        $transition = $item['transition'];
+                        $place = $item['place'];
+                        $parcours = $dpeParcours->getParcours();
 
-                        $dpeParcours = $p->getDpeParcours()->last();
-                        $this->dpeParcoursWorkflow->apply($dpeParcours, 'publier');
+                        if ('publier_maquettes' === $transition && null === $dpeParcours->getDatePublicationOffre()) {
+                            $dpeParcours->setDatePublicationOffre($now);
+                        }
 
-                        $this->entityManager->persist($historiqueParcours);
+                        $this->dpeParcoursPublicationWorkflow->apply($dpeParcours, $transition);
+
+                        if (null !== $parcours) {
+                            $historiqueParcours = new HistoriqueParcours();
+                            $historiqueParcours->setParcours($parcours);
+                            $historiqueParcours->setDate($now);
+                            $historiqueParcours->setUser($adminUser);
+                            $historiqueParcours->setEtape($place);
+                            $historiqueParcours->setEtat('valide');
+                            $this->entityManager->persist($historiqueParcours);
+                        }
                     }
 
                     $this->entityManager->flush();
@@ -149,8 +171,8 @@ class PublishValidParcoursCommand extends Command
                 return Command::FAILURE;
             }
         }
-        if($exportMissing){
-            if(in_array($exportMissing, ['not-valid', 'no-cfvu-date', 'no-conseil-date']) === false){
+        if ($exportMissing) {
+            if (in_array($exportMissing, ['not-valid', 'no-cfvu-date', 'no-conseil-date']) === false) {
                 $io->warning("Option invalide : ({$exportMissing}) - Options disponibles : ['not-valid', 'no-cfvu-date', 'no-conseil-date']");
                 return Command::INVALID;
             }
@@ -162,67 +184,25 @@ class PublishValidParcoursCommand extends Command
                 ->getRepository(Parcours::class)
                 ->findAllParcoursForDpe($dpe);
 
-            if($exportMissing === "not-valid"){
-                // On garde ceux qui ne sont pas à l'état "valide_a_publier"
-                $parcoursArray = array_filter(
-                    $parcoursArray,
-                    function($p) {
-                        $lastDpe = $p->getDpeParcours()->last();
-                        return $lastDpe instanceof DpeParcours
-                            && $lastDpe->getEtatValidation() !== ["valide_a_publier" => 1];
-                    }
-                );
-                $exportName = "non-valides";
-            }
-            elseif($exportMissing === "no-cfvu-date") {
-                $parcoursArray = array_filter(
-                    $parcoursArray,
-                    function($p) {
-                        $dpeParcours = GetDpeParcours::getFromParcours($p);
-                        $historiqueCfvu = $this->getHistorique
-                            ->getHistoriqueParcoursLastStep($dpeParcours, 'soumis_cfvu')
-                            ?->getDate() === null;
-                        $isValide = $p->getDpeParcours()->last() instanceof DpeParcours
-                        && ($p->getDpeParcours()->last()->getEtatValidation() === ["valide_a_publier" => 1]
-                            || $p->getDpeParcours()->last()->getEtatValidation() === ["publie" => 1]
-                        );
-                        return $historiqueCfvu && $isValide;
-                    }
-                );
-                $exportName = "valides-aucune-date-cfvu";
-            }
-            elseif($exportMissing === "no-conseil-date"){
-                $parcoursArray = array_filter(
-                    $parcoursArray,
-                    function($p) {
-                        $dpeParcours = GetDpeParcours::getFromParcours($p);
-                        $historiqueConseil = $this->getDateConseilComposante->getDateConseilComposante($dpeParcours) === null;
-
-                        // $historiqueConseil = $this->getHistorique
-                        // ->getHistoriqueParcoursLastStep($dpeParcours, 'soumis_conseil')
-                        //?->getDate() === null;
-                        $isValideAPublier = $p
-                                ->getDpeParcours()->last() instanceof DpeParcours
-                            && ($p->getDpeParcours()->last()->getEtatValidation() === ["valide_a_publier" => 1]
-                                || $p->getDpeParcours()->last()->getEtatValidation() === ["publie" => 1]
-                            );
-                        return $historiqueConseil && $isValideAPublier;
-                    }
-                );
-                $exportName = "valides-aucune-date-de-conseil";
-            }
+            $parcoursArray = $this->filterParcoursForMissingExport($parcoursArray, $exportMissing);
+            $exportName = match ($exportMissing) {
+                'not-valid' => 'non-valides',
+                'no-cfvu-date' => 'valides-aucune-date-cfvu',
+                'no-conseil-date' => 'valides-aucune-date-de-conseil',
+            };
 
             $nombreParcours = count($parcoursArray);
             $io->writeln("Il y a {$nombreParcours} parcours qui ne sont pas encore validés");
 
-            $exportExcel = array_map(function($parcours) {
+            $exportExcel = array_map(function ($parcours) {
+                $lastDpe = $parcours->getDpeParcours()->last();
                 return [
                     $parcours->getFormation()->getDisplayLong() . " " . $parcours->getDisplay(),
                     $parcours->getSigle() ?? '---',
                     $parcours->getId(),
-                    $parcours->getDpeParcours()->last()->getEtatValidation()
-                    ? array_keys($parcours->getDpeParcours()->last()->getEtatValidation())[0]
-                    : "---"
+                    $lastDpe instanceof DpeParcours
+                        ? ($lastDpe->getEtatValidationPlace() ?? "---")
+                        : "---"
                 ];
             }, $parcoursArray);
 
@@ -247,5 +227,53 @@ class PublishValidParcoursCommand extends Command
 
         $io->warning("Aucune option spécifiée (--date-is-today ou --export-missing=<type>).");
         return Command::INVALID;
+    }
+
+    /**
+     * @param array<int, Parcours> $parcoursArray
+     * @return array<int, Parcours>
+     */
+    public function filterParcoursForMissingExport(array $parcoursArray, string $exportMissing): array
+    {
+        $validatedPlaces = ['valide_cfvu', 'valide_sans_cfvu', 'valide_ses'];
+
+        return match ($exportMissing) {
+            'not-valid' => array_filter(
+                $parcoursArray,
+                static function (Parcours $p) use ($validatedPlaces): bool {
+                    $lastDpe = $p->getDpeParcours()->last();
+
+                    return $lastDpe instanceof DpeParcours
+                        && !in_array($lastDpe->getEtatValidationPlace(), $validatedPlaces, true);
+                }
+            ),
+            'no-cfvu-date' => array_filter(
+                $parcoursArray,
+                function (Parcours $p): bool {
+                    $dpeParcours = GetDpeParcours::getFromParcours($p);
+                    $historiqueCfvu = $this->getHistorique
+                            ->getHistoriqueParcoursLastStep($dpeParcours, 'soumis_cfvu')
+                            ?->getDate() === null;
+                    $lastDpe = $p->getDpeParcours()->last();
+                    $isValide = $lastDpe instanceof DpeParcours
+                        && ($lastDpe->getEtatValidationPlace() === 'valide_cfvu' || $lastDpe->isMaquettesPubliees());
+
+                    return $historiqueCfvu && $isValide;
+                }
+            ),
+            'no-conseil-date' => array_filter(
+                $parcoursArray,
+                function (Parcours $p): bool {
+                    $dpeParcours = GetDpeParcours::getFromParcours($p);
+                    $historiqueConseil = $this->getDateConseilComposante->getDateConseilComposante($dpeParcours) === null;
+                    $lastDpe = $p->getDpeParcours()->last();
+                    $isValide = $lastDpe instanceof DpeParcours
+                        && ($lastDpe->getEtatValidationPlace() === 'valide_cfvu' || $lastDpe->isMaquettesPubliees());
+
+                    return $historiqueConseil && $isValide;
+                }
+            ),
+            default => [],
+        };
     }
 }

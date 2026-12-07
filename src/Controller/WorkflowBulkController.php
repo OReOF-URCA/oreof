@@ -35,6 +35,10 @@ final class WorkflowBulkController extends BaseController
             throw $this->createNotFoundException('Workflow non pris en charge pour les traitements par lot.');
         }
 
+        if (BulkWorkflowManager::DPE_PARCOURS_PUBLICATION === $workflowName) {
+            $this->denyAccessUnlessGranted('ROLE_ADMIN');
+        }
+
         $selectedIds = $this->selectedIds($request);
         if ([] === $selectedIds) {
             return $turboStream->streamToastError('Aucun élément sélectionné.', true);
@@ -47,6 +51,12 @@ final class WorkflowBulkController extends BaseController
         }
 
         $metadata = $this->workflowMetaMapper->fromArray($rawMetadata);
+
+        $timelineBlockingReason = $this->bulkWorkflowManager->getTimelineBlockingReason($workflowName, $transition, $selectedIds);
+        if (null !== $timelineBlockingReason) {
+            return $turboStream->streamToastError($timelineBlockingReason, true);
+        }
+
         $form = null === $metadata->form
             ? $this->formFactory->createEmpty()
             : $this->formFactory->create(

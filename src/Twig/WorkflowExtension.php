@@ -20,6 +20,7 @@ use App\Utils\Access;
 use App\Workflow\Service\ValidationService;
 use App\Workflow\Service\WorkflowMetadataService;
 use App\Workflow\Validator\ValidationResult;
+use App\Workflow\WorkflowNotificationCatalog;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\Workflow\WorkflowInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -34,11 +35,16 @@ class WorkflowExtension extends AbstractExtension
         private readonly WorkflowInterface $ficheWorkflow,
         #[Target('dpeParcours')]
         private readonly WorkflowInterface $dpeParcoursWorkflow,
+        #[Target('dpeParcoursPublication')]
+        private readonly WorkflowInterface            $dpeParcoursPublicationWorkflow,
         #[Target('changeRf')]
         private readonly WorkflowInterface $changeRfWorkflow,
+        #[Target('dpeFormation')]
+        private readonly WorkflowInterface            $dpeFormationWorkflow,
         private readonly TranslatorInterface     $translatable,
         private readonly WorkflowMetadataService $metadataService,
         private readonly ValidationService       $validationService,
+        private readonly ?WorkflowNotificationCatalog $catalog = null,
     ) {
     }
 
@@ -87,34 +93,39 @@ class WorkflowExtension extends AbstractExtension
             return $process; // Retourne la chaîne d'origine si le format n'est pas correct
         }
 
-        $workflowKey = $parts[0];
+        $workflowKey = WorkflowNotificationCatalog::normalizeWorkflowName($parts[0]);
         $transition = $parts[1];
+
+        if ($this->catalog !== null) {
+            $transitionLabel = $this->catalog->resolveTransitionLabelByName($workflowKey, $transition);
+            if ($transitionLabel !== null) {
+                return $withWorkflow
+                    ? $transitionLabel . ' (' . $workflowKey . ')'
+                    : $transitionLabel;
+            }
+        }
 
         try {
             $workflow = $this->getWorkflow($workflowKey);
             $definition = $workflow->getDefinition();
-            $transitionObject = null;
-            foreach ($definition->getPlaces() as $t) {
-                if ($t === $transition) {
-                    $transitionObject = $t;
+            foreach ($definition->getPlaces() as $place) {
+                if ($place === $transition) {
+                    $meta = $workflow->getMetadataStore()->getPlaceMetadata($place);
+                    if (!empty($meta['label'])) {
+                        $label = $this->translatable->trans((string)$meta['label'], [], 'process');
+
+                        return $withWorkflow ? $label . ' (' . $workflowKey . ')' : $label;
+                    }
                     break;
                 }
             }
-
-            if ($transitionObject !== null) {
-                $meta = $workflow->getMetadataStore()->getPlaceMetadata($transitionObject);
-                if (array_key_exists('label', $meta) && $meta['label']) {
-                    if ($withWorkflow) {
-                        return $this->translatable->trans($meta['label'], [], 'process') . ' (' . $workflowKey . ')';
-                    }
-                    return $this->translatable->trans($meta['label'], [], 'process');
-                }
-            }
-        } catch (\Throwable $e) {
+        } catch (\Throwable) {
             // fallback au nom de la transition en cas d'erreur
         }
 
-        return $this->translatable->trans($transition, [], 'process') . ' (' . $workflowKey . ')';
+        return $withWorkflow
+            ? $this->translatable->trans($transition, [], 'process') . ' (' . $workflowKey . ')'
+            : $this->translatable->trans($transition, [], 'process');
     }
 
     public function isAccessible(DpeParcours|Formation $dpeParcours, string $state = 'cfvu'): bool
@@ -214,18 +225,12 @@ class WorkflowExtension extends AbstractExtension
         } else {
             $dpeParcours = null;
         }
-        //passer par le DpeWorkflow
 
         if (null === $dpeParcours) {
             return false;
         }
 
-        $places = $this->getWorkflow('dpe')->getMarking($dpeParcours)->getPlaces();
-        if (count($places) > 0) {
-            return str_starts_with(array_keys($places)[0], 'publie');
-        }
-
-        return false;
+        return $dpeParcours->isPublie();
     }
 
     public function isOuvrable(Parcours|Formation $entity, string $type = 'parcours'): bool
@@ -236,22 +241,28 @@ class WorkflowExtension extends AbstractExtension
         } elseif ($type === 'parcours') {
             $dpeParcours = GetDpeParcours::getFromParcours($entity);
         }
-        //passer par le DpeWorkflow
 
         if (null === $dpeParcours) {
             return false;
         }
+
+        if ($dpeParcours->isPublie()) {
+            return true;
+        }
+
         $places = $this->getWorkflow('dpe')->getMarking($dpeParcours)->getPlaces();
 
         if (count($places) > 0) {
-            return str_starts_with(array_keys($places)[0], 'publie') ||
-                str_starts_with(array_keys($places)[0], 'soumis_parcours') ||
-                str_starts_with(array_keys($places)[0], 'soumis_dpe_composante') ||
-                str_starts_with(array_keys($places)[0], 'soumis_central') ||
-                str_starts_with(array_keys($places)[0], 'soumis_conseil') ||
-                str_starts_with(array_keys($places)[0], 'valide_a_publier') ||
-                str_starts_with(array_keys($places)[0], 'tacite_reconduction') ||
-                str_starts_with(array_keys($places)[0], 'valide_cfvu');//todo: soumis_central que si pas SES ou Admin. SES peut encore gérer sur cette étable
+            $place = (string)array_keys($places)[0];
+
+            return str_starts_with($place, 'soumis_parcours') ||
+                str_starts_with($place, 'soumis_dpe_composante') ||
+                str_starts_with($place, 'soumis_central') ||
+                str_starts_with($place, 'soumis_conseil') ||
+                str_starts_with($place, 'tacite_reconduction') ||
+                str_starts_with($place, 'valide_cfvu') ||
+                str_starts_with($place, 'valide_sans_cfvu') ||
+                str_starts_with($place, 'valide_ses');
         }
 
         return false;
@@ -275,9 +286,11 @@ class WorkflowExtension extends AbstractExtension
     private function getWorkflow(string $workflow): WorkflowInterface
     {
         return match ($workflow) {
-            'dpe', 'parcours' => $this->dpeParcoursWorkflow,
+            'dpe', 'parcours', 'dpeParcours' => $this->dpeParcoursWorkflow,
+            'publication', 'dpeParcoursPublication' => $this->dpeParcoursPublicationWorkflow,
             'fiche' => $this->ficheWorkflow,
-            'changeRf' => $this->changeRfWorkflow,
+            'rf', 'changeRf' => $this->changeRfWorkflow,
+            'dpeFormation' => $this->dpeFormationWorkflow,
             default => throw new \InvalidArgumentException(sprintf('Workflow "%s" non supporté.', $workflow)),
         };
     }

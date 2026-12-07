@@ -10,6 +10,7 @@
 namespace App\Controller\Parcours;
 
 use App\Classes\ValidationProcess;
+use App\Classes\ValidationPublicationProcess;
 use App\Controller\BaseController;
 use App\Entity\DpeParcours;
 use App\Entity\Parcours;
@@ -23,6 +24,7 @@ use App\Utils\TurboStreamResponseFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -45,18 +47,24 @@ class ParcoursSesController extends BaseController
 
     #[Route('/changer-etat/{dpeParcours}', name: 'changer_etat', methods: ['GET', 'POST'])]
     public function changerEtat(
-        ValidationProcess $validationProcess,
-        Request           $request,
-        DpeParcours       $dpeParcours
+        ValidationProcess            $validationProcess,
+        ValidationPublicationProcess $validationPublicationProcess,
+        Request                      $request,
+        DpeParcours                  $dpeParcours
     ): Response
     {
         $this->denyAccessUnlessGranted('ROLE_ADMIN');
 
         $currentPlace = array_key_first($dpeParcours->getEtatValidation()) ?? '';
+        $currentPublicationPlace = $dpeParcours->getEtatPublicationPlace();
         $process = $validationProcess->getProcessAllForListe();
+        $publicationProcess = $validationPublicationProcess->getProcessAllForListe();
 
         $form = $this->createFormBuilder([
             'etat' => $currentPlace,
+            'etatPublication' => $currentPublicationPlace,
+            'datePublicationOffre' => $dpeParcours->getDatePublicationOffre(),
+            'datePublicationMaquettes' => $dpeParcours->getDatePublicationMaquettes(),
             'etatReconduction' => $dpeParcours->getEtatReconduction(),
             'inHistorique' => false,
         ], [
@@ -70,6 +78,22 @@ class ParcoursSesController extends BaseController
                 'choices' => $process,
                 'choice_translation_domain' => 'process',
                 'autocomplete' => true,
+            ])
+            ->add('etatPublication', ChoiceType::class, [
+                'label' => 'Nouvel état de publication',
+                'choices' => $publicationProcess,
+                'choice_translation_domain' => 'process',
+                'autocomplete' => true,
+            ])
+            ->add('datePublicationOffre', DateType::class, [
+                'label' => 'Date de publication de l’offre',
+                'widget' => 'single_text',
+                'required' => false,
+            ])
+            ->add('datePublicationMaquettes', DateType::class, [
+                'label' => 'Date de publication des maquettes',
+                'widget' => 'single_text',
+                'required' => false,
             ])
             ->add('etatReconduction', EnumType::class, [
                 'class' => TypeModificationDpeEnum::class,
@@ -89,10 +113,14 @@ class ParcoursSesController extends BaseController
         if ($form->isSubmitted() && $form->isValid()) {
             $data = $form->getData();
             $newEtat = $data['etat'];
+            $newEtatPublication = $data['etatPublication'] ?? 'non_publie';
             $newEtatReconduction = $data['etatReconduction'] ?? null;
             $inHistorique = (bool)($data['inHistorique'] ?? false);
 
             $dpeParcours->setEtatValidation([$newEtat => 1]);
+            $dpeParcours->setEtatPublication([$newEtatPublication => 1]);
+            $dpeParcours->setDatePublicationOffre($data['datePublicationOffre'] ?? null);
+            $dpeParcours->setDatePublicationMaquettes($data['datePublicationMaquettes'] ?? null);
             $dpeParcours->setEtatReconduction($newEtatReconduction);
 
             if ($inHistorique) {

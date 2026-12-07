@@ -1,0 +1,22 @@
+{% extends 'mails/base_mail.html.twig' %}
+
+{% block content %}
+    <p>Bonjour{% if user is defined and user != null %} {{ user.display }}{% endif %},</p>
+
+    <p>
+        {% if formation is defined and formation != null %}La formation
+            <strong>{{ formation.displayLong }}</strong>{% else %}La formation{% endif %}
+        a été validée par la CFVU et se trouve désormais en attente du dépôt du procès-verbal (PV) final pour finaliser
+        la publication.
+    </p>
+
+    {% if date is defined and date %}
+        <p><strong>Date de la CFVU :</strong> {{ date|date('d/m/Y') }}</p>
+    {% endif %}
+
+    {% if formation is defined and formation != null and formation.slug != null %}
+        <p>Vous pouvez déposer le PV depuis la fiche formation en cliquant sur le lien suivant :<br>
+            <a href="{{ url('formation_v2_modifier', {'slug': formation.slug}) }}">{{ url('formation_v2_modifier', {'slug': formation.slug}) }}</a>
+        </p>
+    {% endif %}
+{% endblock %}

@@ -156,7 +156,6 @@ export default class extends Controller {
           <li>Formations: <strong>${impact.counts.formations}</strong></li>
           <li>Mentions: <strong>${impact.counts.mentions}</strong></li>
           <li>Fiches matière: <strong>${impact.counts.ficheMatieres}</strong></li>
-          <li>Demandes formation: <strong>${impact.counts.formationDemandes}</strong></li>
           <li>Types EC: <strong>${impact.counts.typeEcs}</strong></li>
           <li>Types UE: <strong>${impact.counts.typeUes}</strong></li>
           <li>Types épreuve: <strong>${impact.counts.typeEpreuves}</strong></li>
