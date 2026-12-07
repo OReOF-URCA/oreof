@@ -73,14 +73,22 @@ class UpdateDescriptifHautCommand{
             ];
 
             if($exportResultToCsv) {
-                $fileName = 'Update-Descriptif-Result-' . (new DateTime())->format('Y-m-d-H-i') . '.csv';
+                $fileName = 'Update-Descriptif-Result-' . (new DateTime())->format('d-m-Y-H-i') . '.csv';
                 $csvContent = $this->serializer->serialize($output, 'csv', [CsvEncoder::NO_HEADERS_KEY => true]);
                 $this->fs->appendToFile(__DIR__ . "/../../export/" . $fileName, $csvContent);
                 $io->writeln("L'export a été enregistré avec succès ! (src/export)");
+            }
+
+            if($applyChanges) {
+                $io->writeln("Enregistrement en base de données...");
+                $this->entityManager->flush();
+                $io->writeln("Changements appliqués avec succès.");
                 return Command::SUCCESS;
             }
 
-            $io->writeln("Aucun changement effectué. Fin de la commande.");
+            $io->writeln("Aucun changement effectué en base de données.");
+            $io->writeln("Pour appliquer les modifications, utiliser 'apply-changes'");
+            $io->writeln("Fin de la commande.");
             return Command::SUCCESS;
         }
 
