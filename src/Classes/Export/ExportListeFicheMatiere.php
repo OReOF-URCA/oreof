@@ -12,6 +12,7 @@ namespace App\Classes\Export;
 use App\Classes\Excel\ExcelWriter;
 use App\Classes\GetHistorique;
 use App\Entity\CampagneCollecte;
+use App\Enums\TypeParcoursEnum;
 use App\Repository\FicheMatiereRepository;
 use App\Service\ProjectDirProvider;
 use App\Utils\Tools;
@@ -51,6 +52,8 @@ class ExportListeFicheMatiere implements ExportInterface
         $this->excelWriter->writeCellXY(5, 1, 'Utilisée ?');
         $this->excelWriter->writeCellXY(6, 1, 'Parcours porteur');
         $this->excelWriter->writeCellXY(7, 1, 'Formation');
+        $this->excelWriter->writeCellXY(8, 1, 'Identifiant du Parcours Porteur');
+        $this->excelWriter->writeCellXY(9, 1, 'Type du Parcours Porteur');
 
         $ligne = 2;
         foreach ($fiches as $fiche) {
@@ -65,7 +68,11 @@ class ExportListeFicheMatiere implements ExportInterface
             $this->excelWriter->writeCellXY(7, $ligne,
                 $fiche->isHorsDiplome() === true ? 'Hors diplôme' : ($fiche->getParcours() !== null && $fiche->getParcours()->getFormation() !== null ? $fiche->getParcours()->getFormation()->getDisplayLong() : ''
                 ));
-
+            $this->excelWriter->writeCellXY(8, $ligne, $fiche->getParcours()?->getId() ?? "");
+            $typeParcours = $fiche->getParcours()?->getTypeParcours();
+            if ($typeParcours !== null && $typeParcours !== TypeParcoursEnum::TYPE_PARCOURS_CLASSIQUE) {
+                $this->excelWriter->writeCellXY(9, $ligne, $typeParcours->libelle());
+            }
             $this->excelWriter->getColumnsAutoSize('A', 'M');
             $ligne++;
         }
@@ -76,13 +83,13 @@ class ExportListeFicheMatiere implements ExportInterface
     public function export(CampagneCollecte $anneeUniversitaire): StreamedResponse
     {
         $this->prepareExport($anneeUniversitaire);
-        return $this->excelWriter->genereFichier($this->fileName);
+        return $this->excelWriter->genereFichier($this->fileName, official: false);
     }
 
     public function exportLink(CampagneCollecte $campagneCollecte): string
     {
         $this->prepareExport($campagneCollecte);
-        $this->excelWriter->saveFichier($this->fileName, $this->dir . 'zip/');
+        $this->excelWriter->saveFichier($this->fileName, $this->dir . 'zip/', official: false);
         return $this->fileName . '.xlsx';
     }
 }

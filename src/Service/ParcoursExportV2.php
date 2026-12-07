@@ -120,6 +120,8 @@ class ParcoursExportV2 {
             'formation_id_old' => $idOldFormation,
             'formation' => $parcours->getFormation()?->getDisplay(),
             'parcours' => $parcours->isParcoursDefaut() ? '' : $parcours->getLibelle(),
+            'lien-court' => $actualParcours->getLienCourt() ?? '',
+            'code-rome' => $actualParcours->getCodesRomeNormalized(),
             'typeDiplome' => $typeDiplome->getLibelle(),
             'composante' => $parcours->getFormation()?->getComposantePorteuse()?->getLibelle(),
             'volumes'=> [
@@ -254,7 +256,7 @@ class ParcoursExportV2 {
 
                                 $nb++;
                                 $tUe['nbChoix'] = $nb;
-                                $tUeEnfant['elements'] = $this->getEcFromUe($ueEnfant, 3, $isVersioning);
+                                $tUeEnfant['elements'] = $this->getEcFromUe($ueEnfant, 3, $isVersioning, $typeDiplome);
 
                                 /**
                                  * UE enfant dans une UE enfant
@@ -301,7 +303,7 @@ class ParcoursExportV2 {
 
                                         $nbDeuxiemeNiveau++;
                                         $tUeEnfant['nbChoix'] = $nbDeuxiemeNiveau;
-                                        $tUeEnfantDeuxiemeNiveau['niveau5'] = $this->getEcFromUe($ueEnfantDeuxiemeNiveau, 4, $isVersioning);
+                                        $tUeEnfantDeuxiemeNiveau['niveau5'] = $this->getEcFromUe($ueEnfantDeuxiemeNiveau, 4, $isVersioning, $typeDiplome);
                                         $tUeEnfant['elements'][] = $tUeEnfantDeuxiemeNiveau;
                                     }
                                 }
@@ -310,7 +312,7 @@ class ParcoursExportV2 {
                             }
                         } else {
                             $tUe['ects'] = $ue->heuresEctsUe->sommeUeEcts;
-                            $tUe['elements'] = $this->getEcFromUe($ue, 2, $isVersioning);
+                            $tUe['elements'] = $this->getEcFromUe($ue, 2, $isVersioning, $typeDiplome);
                         }
                         $semestre['elements'][] = $tUe;
                     }
@@ -324,7 +326,46 @@ class ParcoursExportV2 {
         return $data;
     }
 
-    private function getEcFromUe(StructureUe $ue, int $parentDepth = 0, bool $isVersioning = false): array
+    public function getMaquetteJsonMinimum(Parcours $p, TypeDiplome $td): array
+    {
+        $volumesVides = ['presentiel' => 0, 'distanciel' => 0];
+
+        $data = [
+            'id' => $p->getId(),
+            'uuid' => $this->getUuidForParcours($p),
+            'uuid_parcours' => $this->getUuidForParcours($p),
+            'id_precedent' => $p->getParcoursOrigineCopie()?->getId(),
+            'id_old' => $p->getParcoursOrigineCopie()?->getId(),
+            'formationId' => $p->getFormation()?->getId(),
+            'formationUuid' => $this->getUuidForFormation($p->getFormation()),
+            'uuid_formation' => $this->getUuidForFormation($p->getFormation()),
+            'formation_id_precedent' => $p->getFormation()?->getFormationOrigineCopie()?->getId(),
+            'formation_id_old' => $p->getFormation()?->getFormationOrigineCopie()?->getId(),
+            'formation' => $p->getFormation()?->getDisplay(),
+            'parcours' => $p->isParcoursDefaut() ? '' : $p->getLibelle(),
+            'lien-court' => $p->getLienCourt() ?? '',
+            'code-rome' => $p->getCodesRomeNormalized(),
+            'typeDiplome' => $td->getLibelle(),
+            'composante' => $p->getFormation()?->getComposantePorteuse()?->getLibelle(),
+            'volumes' => [
+                'CM' => $volumesVides,
+                'TD' => $volumesVides,
+                'TP' => $volumesVides,
+                'autonomie' => 0
+            ],
+            'ects' => 0,
+            'elements' => [],
+            'path' => $this->router->generate(
+                'app_parcours_export_maquette_json_minimum_v2',
+                ['parcours' => $p->getId()],
+                UrlGeneratorInterface::ABSOLUTE_URL
+            )
+        ];
+
+        return $data;
+    }
+
+    private function getEcFromUe(StructureUe $ue, int $parentDepth, bool $isVersioning, TypeDiplome $td): array
     {
         $tEcs = [];
         $depth = $parentDepth + 1;
@@ -338,25 +379,25 @@ class ParcoursExportV2 {
                 $tEc['numero'] = $ec->elementConstitutif->getCode();
                 $tEc['libelle'] = $ec->elementConstitutif?->getFicheMatiere()?->getLibelle() ?? '-';
                 $tEc['libelleNiveau'] = $tEc['numero'] . ' - ' . $tEc['libelle'];
-                $childKey = 'niveau' . ($depth + 1);
+                $childKey = 'elements';
                 $tEc[$childKey] =  [];
                 $tEc['description_libre_choix'] =  $ec->elementConstitutif->getTexteEcLibre();
                 $nb = 0;
                 foreach ($ec->elementsConstitutifsEnfants as $ecEnfant) {
-                    $tEc[$childKey][] = $this->getEc($ecEnfant, $isVersioning);
+                    $tEc[$childKey][] = $this->getEc($ecEnfant, $isVersioning, $td);
                     $nb++;
                 }
                 $tEc['nbChoix'] =  $nb;
 
                 $tEcs[] = $tEc;
             } else {
-                $tEcs[] = $this->getEc($ec, $isVersioning);
+                $tEcs[] = $this->getEc($ec, $isVersioning, $td);
             }
         }
         return $tEcs;
     }
 
-    private function getEc(StructureEc $ec, bool $isVersioning = false): array
+    private function getEc(StructureEc $ec, bool $isVersioning, TypeDiplome $td): array
     {
 
         $ficheMatiere = $ec->elementConstitutif->getFicheMatiere();
@@ -406,6 +447,20 @@ class ParcoursExportV2 {
             $ecLibre = false;
         }
 
+        $competencesFM = [];
+        if($ficheMatiere !== null) {
+            if($td->getLibelleCourt() === 'BUT') {
+                $competencesFM = array_map(fn($app) => ['code' => $app->getCode(), 'libelle' => $app->getLibelle()],
+                    $ficheMatiere->getApprentissagesCritiques()?->toArray() ?? []
+                );
+            }
+            else {
+                $competencesFM = array_map(fn($a) => ['code' => $a->getCode(), 'libelle' => $a->getLibelle()],
+                    $ficheMatiere->getCompetences()?->toArray() ?? []
+                );
+            }
+        }
+
         return [
             'id' => $isEcFromBD ? $elementConstitutif->getId() : $ec->elementConstitutif->getId(),
             'typeNiveau' => 'ec',
@@ -450,6 +505,7 @@ class ParcoursExportV2 {
                 ],
                 'autonomie'=> $ec->heuresEctsEc->tePres
             ],
+            'competences' => $competencesFM
         ];
     }
 

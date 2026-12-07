@@ -83,9 +83,12 @@ final class ParcoursHeader
             $this->formation = $this->em->getRepository(Formation::class)->find($this->formationId);
         }
 
+        $isClassique = $this->formation?->isClassique() ?? true;
+        $this->process = $this->validationProcess->getProcess($isClassique);
+
         $this->init();
         $this->getHistorique();
-        $this->processSteps = $this->validationProcess->getProcess();
+        $this->processSteps = $this->process;
         $this->validationOptions = $this->getVisibleValidationOptions();
     }
 
@@ -124,10 +127,7 @@ final class ParcoursHeader
 
     public function isEditable(): bool
     {
-        return in_array($this->place, [
-            'en_cours_redaction',
-            'en_cours_redaction_ss_cfvu',
-        ], true) || Access::isOuvert($this->dpeParcours);
+        return Access::isEditable($this->dpeParcours);
     }
 
     private function getPlace(): string
@@ -286,4 +286,10 @@ final class ParcoursHeader
 
         return $this->em->getRepository(ParcoursVersioning::class)->findLastVersion($this->parcours);
     }
+
+    public function isReouvert(): bool
+    {
+        return $this->dpeParcours !== null && $this->dpeParcours->isReouvert();
+    }
 }
+

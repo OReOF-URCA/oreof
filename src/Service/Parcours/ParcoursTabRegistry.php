@@ -17,7 +17,7 @@ use App\Form\ParcoursStep6Type;
 
 final class ParcoursTabRegistry
 {
-    public const TABS = ['presentation', 'descriptif', 'maquette', 'et_apres', 'admission'];
+    public const TABS = ['presentation', 'descriptif', 'competences', 'maquette', 'et_apres', 'admission'];
 
     public static function assertTab(string $tabKey): void
     {
@@ -26,11 +26,19 @@ final class ParcoursTabRegistry
         }
     }
 
-    public static function formTypeFor(string $tabKey): string
+    /**
+     * Retourne la classe de FormType associée à un onglet standard.
+     * L'onglet `competences` retourne null car son édition et son référentiel
+     * dépendent du TypeDiplome (gérés via ParcoursCompetencesController et TypeDiplomeResolver).
+     */
+    public static function formTypeFor(string $tabKey): ?string
     {
+        self::assertTab($tabKey);
+
         return match ($tabKey) {
             'presentation' => ParcoursStep1Type::class,
             'descriptif' => ParcoursStep2Type::class,
+            'competences' => null,
             'maquette' => ParcoursStep3Type::class,
             'et_apres' => ParcoursStep6Type::class,
             'admission' => ParcoursStep5Type::class,

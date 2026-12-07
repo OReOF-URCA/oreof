@@ -15,6 +15,7 @@ use App\Classes\GetHistorique;
 use App\Entity\CampagneCollecte;
 use App\Enums\RegimeInscriptionEnum;
 use App\Referentiel\ReferentielManager;
+use App\Enums\TypeParcoursEnum;
 use App\Repository\FormationRepository;
 use App\Service\ProjectDirProvider;
 use App\Utils\Tools;
@@ -75,6 +76,8 @@ class ExportRegime implements ExportInterface
             $this->excelWriter->writeCellXY(20 + $i, 1, $label);
             $i++;
         }
+        $this->excelWriter->writeCellXY(24, 1, 'Identifiant');
+        $this->excelWriter->writeCellXY(25, 1, 'Type du Parcours');
 
         $ligne = 2;
         foreach ($formations as $formation) {
@@ -117,6 +120,10 @@ class ExportRegime implements ExportInterface
                     }
                     $i++;
                 }
+                $this->excelWriter->writeCellXY(24, $ligne, $parcours->getId());
+                if($parcours->getTypeParcours() !== TypeParcoursEnum::TYPE_PARCOURS_CLASSIQUE) {
+                    $this->excelWriter->writeCellXY(25, $ligne, $parcours->getTypeParcours()->libelle());
+                }
 
                 $this->excelWriter->getColumnsAutoSize('A', 'Z');
                 $ligne++;
@@ -129,13 +136,13 @@ class ExportRegime implements ExportInterface
     public function export(CampagneCollecte $anneeUniversitaire): StreamedResponse
     {
         $this->prepareExport($anneeUniversitaire);
-        return $this->excelWriter->genereFichier($this->fileName);
+        return $this->excelWriter->genereFichier($this->fileName, official: false);
     }
 
     public function exportLink(CampagneCollecte $campagneCollecte): string
     {
         $this->prepareExport($campagneCollecte);
-        $this->excelWriter->saveFichier($this->fileName, $this->dir . 'zip/');
+        $this->excelWriter->saveFichier($this->fileName, $this->dir . 'zip/', official: false);
         return $this->fileName . '.xlsx';
     }
 }

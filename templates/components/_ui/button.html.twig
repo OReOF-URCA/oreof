@@ -6,7 +6,7 @@ Composant Button — exemples d'usage :
   <twig:Button label="Supprimer" variant="danger" :soft="false" :outline="false" icon="icon:delete" />
 #}
 
-{% set isLink = href|trim != '' %}
+{% set isLink = (href ?? '')|trim != '' %}
 {% set isModalLink = isLink and dataAction|trim != '' %}
 {% set iconSize = 'h-4 w-4' %}
 {% set iconStyle = 'width: 1rem; height: 1rem; min-width: 1rem; min-height: 1rem; flex: 0 0 auto;' %}

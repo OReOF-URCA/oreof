@@ -24,7 +24,7 @@
     "league/commonmark": "^2.8",
     "liip/imagine-bundle": "^2.15",
     "mpdf/mpdf": "^8.1",
-    "pentiminax/ux-datatables": "^1.0",
+    "pentiminax/ux-datatables": "^1.8",
     "phpdocumentor/reflection-docblock": "^6.0.3",
     "phpoffice/phpspreadsheet": "^5.1",
     "psr/http-client": "*",

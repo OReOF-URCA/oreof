@@ -1,0 +1,489 @@
+{% extends 'base.html.twig' %}
+
+{% block bouton_header %}
+    <div class="flex flex-wrap items-center gap-2">
+        <twig:Button
+                variant="secondary"
+                icon="icon:arrow-left"
+                label="Retour à l'export V2"
+                href="{{ backUrl }}"
+        />
+        <twig:Button
+                variant="info"
+                icon="icon:add"
+                label="Nouveau modèle vierge"
+                href="{{ lockedComposante
+                ? path('app_export_v2_composante_builder', {composante: lockedComposante.id, scratch: 1})
+                : path('app_export_v2_builder', {scratch: 1}) }}"
+        />
+    </div>
+{% endblock %}
+
+{% block content %}
+    {% set definitionsPayload = {} %}
+    {% for key, def in definitionsByKey %}
+        {% set definitionsPayload = definitionsPayload|merge({
+            (key): {
+                key: def.key,
+                label: def.label,
+                entityLabel: def.entityLabel,
+                fieldRef: def.fieldRef
+            }
+        }) %}
+    {% endfor %}
+
+    {% set presetsPayload = {} %}
+    {% for preset in starterPresets %}
+        {% set presetsPayload = presetsPayload|merge({
+            (preset.code): preset.defaultColumns
+        }) %}
+    {% endfor %}
+
+    <div
+            {{ stimulus_controller('export-v2-builder', {
+                previewUrl: path('app_export_v2_preview'),
+                exportBaseUrl: backUrl,
+                lockedComposanteId: lockedComposante ? lockedComposante.id : 0,
+                definitions: definitionsPayload,
+                presetColumns: presetsPayload,
+                initialSelected: selectedColumns
+            }) }}
+            class="space-y-6 pb-12"
+    >
+        {# 1. Modèles enregistrés & points de départ #}
+        <twig:Card
+                title="Modèles enregistrés & points de départ"
+                description="Chargez un modèle existant pour adapter ses colonnes, ou gérez les modèles de votre périmètre."
+        >
+            <div class="space-y-4">
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                    <div class="w-full space-y-1.5 sm:max-w-md">
+                        <label for="builder_starter_preset"
+                               class="block text-xs font-semibold text-secondary-700 dark:text-secondary-300">
+                            Pré-remplir les colonnes depuis un modèle existant
+                        </label>
+                        <select
+                                id="builder_starter_preset"
+                                class="app-filter-select w-full rounded-lg border border-secondary-300 px-3 py-2 text-sm dark:border-secondary-600"
+                                {{ stimulus_controller('symfony/ux-autocomplete/autocomplete') }}
+                                data-action="change->export-v2-builder#applyStarterPreset"
+                        >
+                            <option value="">-- Choisir un modèle de départ --</option>
+                            {% for preset in starterPresets %}
+                                <option value="{{ preset.code }}"
+                                        {% if starterPreset == preset.code %}selected{% endif %}>
+                                    {% if preset.composanteLabel and not lockedComposante %}[{{ preset.composanteLabel }}] {% endif %}{{ preset.label }}
+                                    ({{ preset.defaultColumns|length }} col.)
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    {% if editingModele %}
+                        <div class="flex items-center gap-2 rounded-lg border border-info-200 bg-info-50/70 px-3 py-2 text-xs text-info-800 dark:border-info-800 dark:bg-info-900/20 dark:text-info-200">
+                            <twig:UX:Icon name="icon:edit" class="h-4 w-4 shrink-0"/>
+                            <span>
+                                {% if canEditCurrentModele %}
+                                    Édition du modèle : <strong>{{ editingModele.libelle }}</strong>
+                                {% else %}
+                                    Copie depuis
+                                    <strong>{{ editingModele.libelle }}</strong> (lecture seule : l'enregistrement créera un nouveau modèle)
+                                {% endif %}
+                            </span>
+                        </div>
+                    {% endif %}
+                </div>
+
+                {% if savedModeles is not empty %}
+                    <div class="border-t border-secondary-200 pt-3 dark:border-secondary-700">
+                        <div class="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                            <p class="text-xs font-semibold uppercase tracking-wide text-secondary-500 dark:text-secondary-400">
+                                Modèles accessibles ({{ savedModeles|length }})
+                            </p>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <select
+                                        aria-label="Filtrer par portée"
+                                        class="rounded-lg border border-secondary-300 bg-surface px-2.5 py-1 text-xs text-text dark:border-secondary-600 dark:text-secondary-100"
+                                        data-export-v2-builder-target="modeleScopeFilter"
+                                        data-action="change->export-v2-builder#filterSavedModeles"
+                                >
+                                    <option value="">Toutes les portées</option>
+                                    <option value="etablissement">Établissement (tous)</option>
+                                    {% if isGlobalManager %}
+                                        <option value="admin_ses">Réservés SES / Admin</option>
+                                    {% endif %}
+                                    <option value="composante">Composante</option>
+                                    <option value="personnel">Personnels</option>
+                                </select>
+                                <input
+                                        type="text"
+                                        placeholder="Filtrer les modèles..."
+                                        class="rounded-lg border border-secondary-300 bg-surface px-2.5 py-1 text-xs text-text placeholder:text-secondary-400 focus:border-primary-500 focus:outline-none dark:border-secondary-600 dark:text-secondary-100"
+                                        data-export-v2-builder-target="modeleSearchFilter"
+                                        data-action="input->export-v2-builder#filterSavedModeles"
+                                >
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
+                            {% for modele in savedModeles %}
+                                {% set canManage = manageableMap[modele.id] ?? false %}
+                                {% set badgeVariant = modele.visibilite == 'admin_ses'
+                                    ? 'warning'
+                                    : (modele.visibilite == 'etablissement'
+                                    ? 'primary'
+                                    : (modele.visibilite == 'composante' ? 'info' : 'secondary')) %}
+                                <div
+                                        class="flex items-center justify-between gap-2 rounded-xl border border-secondary-200 bg-surface p-3 dark:border-secondary-700 {{ editingModele and editingModele.id == modele.id ? 'ring-2 ring-primary-500' : '' }}"
+                                        data-export-v2-builder-target="savedModeleCard"
+                                        data-visibilite="{{ modele.visibilite }}"
+                                        data-search-text="{{ (modele.libelle ~ ' ' ~ modele.visibiliteLabel ~ ' ' ~ (modele.auteur ? modele.auteur.display : ''))|lower }}"
+                                >
+                                    <div class="min-w-0">
+                                        <div class="flex flex-wrap items-center gap-1.5">
+                                            <span class="truncate text-xs font-bold text-text dark:text-secondary-100">{{ modele.libelle }}</span>
+                                            <twig:Badge
+                                                    label="{{ modele.visibiliteLabel }}"
+                                                    variant="{{ badgeVariant }}"
+                                                    size="sm"
+                                            />
+                                        </div>
+                                        <p class="mt-0.5 text-[11px] text-secondary-500 dark:text-secondary-400">
+                                            {{ modele.columnKeys|length }} colonne(s)
+                                            {% if modele.auteur %} · {{ modele.auteur.display }}{% endif %}
+                                        </p>
+                                    </div>
+                                    <div class="flex shrink-0 items-center gap-1">
+                                        <twig:Button
+                                                size="sm"
+                                                variant="success"
+                                                icon="icon:download"
+                                                tooltip="Utiliser dans Export V2"
+                                                href="{{ lockedComposante
+                                                ? path('app_export_v2_composante_index', {composante: lockedComposante.id, preset: 'modele_' ~ modele.id})
+                                                : path('app_export_v2_index', {preset: 'modele_' ~ modele.id}) }}"
+                                        />
+                                        <twig:Button
+                                                size="sm"
+                                                variant="{{ canManage ? 'warning' : 'secondary' }}"
+                                                icon="{{ canManage ? 'icon:edit' : 'icon:duplicate' }}"
+                                                tooltip="{{ canManage ? 'Modifier ce modèle' : 'Dupliquer / adapter ce modèle' }}"
+                                                href="{{ lockedComposante
+                                                ? path('app_export_v2_composante_builder', {composante: lockedComposante.id, modeleId: modele.id})
+                                                : path('app_export_v2_builder', {modeleId: modele.id}) }}"
+                                        />
+                                        {% if canManage %}
+                                            <form
+                                                    method="post"
+                                                    action="{{ path('app_export_v2_modele_delete', {modele: modele.id}) }}"
+                                                    onsubmit="return confirm('Supprimer ce modèle d\'export ?');"
+                                            >
+                                                <input type="hidden" name="_token"
+                                                       value="{{ csrf_token('export_v2_modele_delete_' ~ modele.id) }}">
+                                                {% if lockedComposante %}
+                                                    <input type="hidden" name="composante"
+                                                           value="{{ lockedComposante.id }}">
+                                                {% endif %}
+                                                <twig:Button
+                                                        type="submit"
+                                                        size="sm"
+                                                        variant="danger"
+                                                        icon="icon:delete"
+                                                        tooltip="Supprimer ce modèle"
+                                                />
+                                            </form>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        </twig:Card>
+
+        {# 2. Espace de construction : Colonnes par entité (gauche) + Ordre & Sauvegarde (droite) #}
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            {# Colonne gauche : champs disponibles par entité #}
+            <div class="lg:col-span-8">
+                <twig:Card
+                        title="Colonnes disponibles par entité"
+                        description="Sélectionnez les champs souhaités dans chaque entité. Le socle offre de formation (6 colonnes) est inclus automatiquement en début de tableau."
+                >
+                    <div class="space-y-4">
+                        <div class="flex flex-col gap-3 rounded-xl border border-secondary-200 bg-secondary-50/70 p-3 sm:flex-row sm:items-center sm:justify-between dark:border-secondary-700 dark:bg-secondary-900/40">
+                            <div class="text-xs text-secondary-600 dark:text-secondary-300">
+                                <strong class="text-text dark:text-secondary-100">Socle toujours inclus :</strong>
+                                Composante · Type de diplôme · Mention · Parcours · Type du parcours · Lieu
+                            </div>
+                            <input
+                                    type="text"
+                                    placeholder="Rechercher un champ (ex: RNCP, Apogée, stage, email)..."
+                                    class="w-full rounded-lg border border-secondary-300 bg-surface px-3 py-1.5 text-xs text-text placeholder:text-secondary-400 focus:border-primary-500 focus:outline-none sm:w-72 dark:border-secondary-600 dark:text-secondary-100"
+                                    data-action="input->export-v2-builder#filterCatalog"
+                            >
+                        </div>
+
+                        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                            {% for group in entityGroups %}
+                                <div class="rounded-xl border border-secondary-200 bg-surface p-4 dark:border-secondary-700"
+                                     data-entity-group="{{ group.key }}">
+                                    <div class="mb-3 flex items-start justify-between gap-2 border-b border-secondary-200 pb-2.5 dark:border-secondary-700">
+                                        <div class="min-w-0">
+                                            <div class="flex items-center gap-2">
+                                                <h3 class="text-sm font-bold text-text dark:text-secondary-100">{{ group.label }}</h3>
+                                                <span class="rounded bg-secondary-100 px-1.5 py-0.5 font-mono text-[10px] text-secondary-700 dark:bg-secondary-800 dark:text-secondary-300">
+                                                    {{ group.entityName }}
+                                                </span>
+                                            </div>
+                                            <p class="mt-0.5 text-[11px] text-secondary-500 dark:text-secondary-400">{{ group.description }}</p>
+                                        </div>
+                                        <label class="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-secondary-200 px-2 py-1 text-[11px] font-semibold text-primary-600 hover:bg-primary-50 dark:border-secondary-700 dark:text-primary-400 dark:hover:bg-primary-900/20">
+                                            <input
+                                                    type="checkbox"
+                                                    class="h-3.5 w-3.5 rounded border-secondary-300 text-primary-600 focus:ring-primary-500"
+                                                    data-export-v2-builder-target="groupToggle"
+                                                    data-group="{{ group.key }}"
+                                                    data-action="change->export-v2-builder#onGroupToggle"
+                                            >
+                                            <span>Tout</span>
+                                        </label>
+                                    </div>
+
+                                    <div class="max-h-72 space-y-1.5 overflow-y-auto pr-1">
+                                        {% for col in group.columns %}
+                                            <label
+                                                    class="flex cursor-pointer items-start gap-2.5 rounded-lg border border-transparent px-2 py-1.5 transition-colors hover:border-secondary-200 hover:bg-secondary-50/70 has-[:checked]:border-primary-200 has-[:checked]:bg-primary-50/40 dark:hover:border-secondary-700 dark:hover:bg-secondary-800/40 dark:has-[:checked]:border-primary-800 dark:has-[:checked]:bg-primary-900/15"
+                                                    data-export-v2-builder-target="columnItem"
+                                                    data-search-text="{{ (col.label ~ ' ' ~ col.fieldRef ~ ' ' ~ col.description ~ ' ' ~ group.label)|lower }}"
+                                            >
+                                                <input
+                                                        type="checkbox"
+                                                        value="{{ col.key }}"
+                                                        class="mt-0.5 h-4 w-4 rounded border-secondary-300 text-primary-600 focus:ring-primary-500"
+                                                        data-export-v2-builder-target="columnCheckbox"
+                                                        data-group="{{ group.key }}"
+                                                        data-action="change->export-v2-builder#onCheckboxChange"
+                                                        {% if col.key in selectedColumns %}checked{% endif %}
+                                                >
+                                                <div class="min-w-0 flex-1">
+                                                    <div class="flex flex-wrap items-center gap-1.5">
+                                                        <span class="text-xs font-semibold text-text dark:text-secondary-100">{{ col.label }}</span>
+                                                        <span class="font-mono text-[10px] text-secondary-500 dark:text-secondary-400">{{ col.fieldRef }}</span>
+                                                    </div>
+                                                    {% if col.description %}
+                                                        <p class="mt-0.5 text-[11px] leading-snug text-secondary-500 dark:text-secondary-400">{{ col.description }}</p>
+                                                    {% endif %}
+                                                </div>
+                                            </label>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </twig:Card>
+            </div>
+
+            {# Colonne droite : Ordre des colonnes & Enregistrement #}
+            <div class="lg:col-span-4">
+                <twig:Card
+                        title="Colonnes retenues & enregistrement"
+                        description="Réordonnez vos colonnes puis enregistrez le modèle pour le réutiliser."
+                >
+                    <form
+                            method="post"
+                            action="{{ path('app_export_v2_builder_save') }}"
+                            data-turbo="false"
+                            data-export-v2-builder-target="saveForm"
+                            class="space-y-4"
+                    >
+                        <input type="hidden" name="_token" value="{{ csrf_token('export_v2_builder_save') }}">
+                        {% if lockedComposante %}
+                            <input type="hidden" name="composante" value="{{ lockedComposante.id }}">
+                        {% endif %}
+                        {% if canEditCurrentModele and editingModele %}
+                            <input type="hidden" name="modeleId" value="{{ editingModele.id }}">
+                        {% endif %}
+
+                        <div class="space-y-1.5">
+                            <label for="modele_libelle"
+                                   class="block text-xs font-semibold text-secondary-700 dark:text-secondary-300">
+                                Nom du modèle <span class="text-danger-600">*</span>
+                            </label>
+                            <input
+                                    id="modele_libelle"
+                                    type="text"
+                                    name="libelle"
+                                    required
+                                    maxlength="120"
+                                    value="{{ editingModele ? editingModele.libelle : '' }}"
+                                    placeholder="Ex : Suivi alternance & RNCP"
+                                    class="w-full rounded-lg border border-secondary-300 bg-surface px-3 py-2 text-sm text-text placeholder:text-secondary-400 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-secondary-600 dark:text-secondary-100"
+                            >
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <label for="modele_description"
+                                   class="block text-xs font-semibold text-secondary-700 dark:text-secondary-300">
+                                Description (optionnel)
+                            </label>
+                            <input
+                                    id="modele_description"
+                                    type="text"
+                                    name="description"
+                                    maxlength="255"
+                                    value="{{ editingModele ? (editingModele.description ?? '') : '' }}"
+                                    placeholder="À quoi sert ce modèle d'export ?"
+                                    class="w-full rounded-lg border border-secondary-300 bg-surface px-3 py-2 text-sm text-text placeholder:text-secondary-400 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-secondary-600 dark:text-secondary-100"
+                            >
+                        </div>
+
+                        <div class="space-y-3">
+                            <div class="space-y-1.5">
+                                <label for="modele_visibilite"
+                                       class="block text-xs font-semibold text-secondary-700 dark:text-secondary-300">
+                                    Portée / visibilité du modèle
+                                </label>
+                                <select
+                                        id="modele_visibilite"
+                                        name="visibilite"
+                                        class="w-full rounded-lg border border-secondary-300 bg-surface px-3 py-2 text-sm text-text focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-secondary-600 dark:text-secondary-100"
+                                        data-export-v2-builder-target="visibiliteSelect"
+                                        data-action="change->export-v2-builder#onVisibiliteChange"
+                                >
+                                    {% if isGlobalManager %}
+                                        <option value="etablissement"
+                                                {% if defaultVisibilite == 'etablissement' %}selected{% endif %}>
+                                            Établissement — accessible à toutes les composantes
+                                        </option>
+                                        <option value="admin_ses"
+                                                {% if defaultVisibilite == 'admin_ses' %}selected{% endif %}>
+                                            Établissement — réservé SES / Admin
+                                        </option>
+                                        <option value="composante"
+                                                {% if defaultVisibilite == 'composante' %}selected{% endif %}>
+                                            Composante spécifique
+                                        </option>
+                                        <option value="personnel"
+                                                {% if defaultVisibilite == 'personnel' %}selected{% endif %}>
+                                            Personnel (visible uniquement par moi)
+                                        </option>
+                                    {% else %}
+                                        <option value="composante"
+                                                {% if defaultVisibilite == 'composante' %}selected{% endif %}>
+                                            Partagé sur la composante
+                                            ({{ lockedComposante.sigle ?: lockedComposante.libelle }})
+                                        </option>
+                                        <option value="personnel"
+                                                {% if defaultVisibilite == 'personnel' %}selected{% endif %}>
+                                            Personnel (visible uniquement par moi)
+                                        </option>
+                                    {% endif %}
+                                </select>
+                            </div>
+
+                            {% if isGlobalManager %}
+                                <div
+                                        data-export-v2-builder-target="composanteField"
+                                        class="{{ defaultVisibilite == 'composante' ? '' : 'hidden' }} space-y-1.5"
+                                >
+                                    <label for="modele_composante_id"
+                                           class="block text-xs font-semibold text-secondary-700 dark:text-secondary-300">
+                                        Composante associée <span class="text-danger-600">*</span>
+                                    </label>
+                                    <select
+                                            id="modele_composante_id"
+                                            name="composanteId"
+                                            class="w-full rounded-lg border border-secondary-300 bg-surface px-3 py-2 text-sm text-text focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-secondary-600 dark:text-secondary-100"
+                                            data-export-v2-builder-target="composanteSelect"
+                                    >
+                                        <option value="">-- Sélectionner une composante --</option>
+                                        {% for comp in composantes %}
+                                            <option value="{{ comp.id }}"
+                                                    {% if defaultComposanteId == comp.id %}selected{% endif %}>
+                                                {{ comp.libelle }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            {% endif %}
+
+                            <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-secondary-700 dark:text-secondary-200">
+                                <input
+                                        type="checkbox"
+                                        name="defaultAlternanceOnly"
+                                        value="1"
+                                        class="h-4 w-4 rounded border-secondary-300 text-primary-600 focus:ring-primary-500"
+                                        {% if editingModele and editingModele.defaultAlternanceOnly %}checked{% endif %}
+                                >
+                                <span>Limiter par défaut à l'alternance</span>
+                            </label>
+                        </div>
+
+                        <div class="border-t border-secondary-200 pt-3 dark:border-secondary-700">
+                            <div class="mb-2 flex items-center justify-between">
+                                <span class="text-xs font-bold text-text dark:text-secondary-100">
+                                    Ordre des colonnes (<span
+                                            data-export-v2-builder-target="selectedCount">{{ selectedColumns|length }}</span>)
+                                </span>
+                                <button
+                                        type="button"
+                                        class="text-[11px] font-medium text-danger-600 hover:underline dark:text-danger-400"
+                                        data-action="click->export-v2-builder#clearSelection"
+                                >
+                                    Tout vider
+                                </button>
+                            </div>
+
+                            <div
+                                    data-export-v2-builder-target="selectedList"
+                                    class="max-h-80 space-y-1.5 overflow-y-auto pr-1"
+                            >
+                                {# Géré dynamiquement par export-v2-builder_controller.js #}
+                            </div>
+
+                            <p
+                                    data-export-v2-builder-target="emptyMessage"
+                                    class="{{ selectedColumns is empty ? '' : 'hidden' }} rounded-lg border border-dashed border-secondary-300 p-4 text-center text-xs text-secondary-500 dark:border-secondary-700 dark:text-secondary-400"
+                            >
+                                Aucune colonne additionnelle sélectionnée. Cochez des champs à gauche.
+                            </p>
+                        </div>
+
+                        <div class="flex flex-col gap-2 border-t border-secondary-200 pt-3 dark:border-secondary-700">
+                            <twig:Button
+                                    type="submit"
+                                    variant="success"
+                                    :soft="false"
+                                    :fullWidth="true"
+                                    icon="icon:save"
+                                    label="{{ canEditCurrentModele ? 'Mettre à jour et utiliser' : 'Enregistrer et utiliser' }}"
+                            />
+                            <a
+                                    href="{{ backUrl }}"
+                                    data-export-v2-builder-target="tryLink"
+                                    class="app-btn app-btn-secondary inline-flex w-full items-center justify-center gap-2 text-xs font-semibold"
+                            >
+                                <twig:UX:Icon name="icon:eye" class="h-4 w-4"/>
+                                <span>Utiliser dans l'export sans enregistrer</span>
+                            </a>
+                        </div>
+                    </form>
+                </twig:Card>
+            </div>
+        </div>
+
+        {# 3. Aperçu immédiat des colonnes configurées #}
+        <section>
+            <turbo-frame
+                    id="export_v2_builder_preview_frame"
+                    src="{{ previewUrl }}"
+                    data-export-v2-builder-target="previewFrame"
+            >
+                <div class="rounded-xl border border-secondary-200 bg-surface p-6 text-center text-sm text-secondary-500 dark:border-secondary-700 dark:text-secondary-400">
+                    Chargement de l'aperçu du modèle...
+                </div>
+            </turbo-frame>
+        </section>
+    </div>
+{% endblock %}

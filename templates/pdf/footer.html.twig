@@ -1,3 +1,4 @@
+{% set _useTemplateFooter = withTemplate is defined and withTemplate == true and image is defined and image is not empty %}
 <!doctype html>
 <html lang="fr">
 <head>
@@ -13,14 +14,15 @@
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
             font-size: 8px;
-            color: #64748b;
+            color: #64748B;
             width: 100%;
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
         }
 
-        {% if withTemplate is defined and withTemplate == true %}
+        {% if _useTemplateFooter %}
         footer {
+            position: relative;
             margin: 0;
             bottom: 0;
             width: 100%;
@@ -42,30 +44,69 @@
             max-width: 100%;
             object-fit: cover;
         }
+
+        .plaquette-oreof-mention {
+            position: absolute;
+            left: 1.2cm;
+            bottom: 4px;
+            font-size: 6.5px;
+            color: #64748B;
+            background: rgba(255, 255, 255, 0.85);
+            padding: 1px 5px;
+            border-radius: 2px;
+        }
         {% else %}
-        footer {
+        .footer-wrapper {
+            width: 100%;
+            padding: 0 1.2cm;
+        }
+
+        .footer-grid {
             display: table;
             width: 100%;
             table-layout: fixed;
-            padding: 4px 1.2cm 0 1.2cm;
-            border-top: 1px solid #e2e8f0;
+            padding-top: 5px;
+            border-top: 1px solid #CBD5E1;
         }
 
         .footer-col-left {
             display: table-cell;
-            width: 35%;
+            width: 36%;
             vertical-align: middle;
             text-align: left;
             color: #475569;
             font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .footer-brand-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .footer-icon {
+            height: 11px;
+            width: 11px;
+            object-fit: contain;
+        }
+
+        .footer-brand {
+            font-weight: 700;
+            color: {{ branding.primary|default('#1E1B4B') }};
+        }
+
+        .footer-sep {
+            color: {{ branding.accent|default('#CC6600') }};
+            font-weight: 700;
         }
 
         .footer-col-center {
             display: table-cell;
-            width: 45%;
+            width: 44%;
             vertical-align: middle;
             text-align: center;
-            color: #64748b;
+            color: #64748B;
             font-size: 7.5px;
         }
 
@@ -75,54 +116,73 @@
             vertical-align: middle;
             text-align: right;
             font-weight: 600;
-            color: #334155;
+            color: {{ branding.primary|default('#1E1B4B') }};
         }
 
         .footer-tag {
             display: inline-block;
-            padding: 1px 4px;
+            padding: 1px 5px;
             border-radius: 2px;
             font-size: 7px;
             text-transform: uppercase;
             font-weight: 700;
+            margin-left: 2px;
         }
 
         .footer-tag-valid {
-            background-color: #dcfce7;
+            background-color: #DCFCE7;
             color: #166534;
+            border: 1px solid #BBF7D0;
         }
 
         .footer-tag-prov {
-            background-color: #fef3c7;
-            color: #92400e;
+            background-color: #FEF3C7;
+            color: #92400E;
+            border: 1px solid #FDE68A;
         }
         {% endif %}
     </style>
 </head>
 <body>
 <footer>
-    {% if withTemplate is defined and withTemplate == true and image is defined and image is not empty %}
+    {% if _useTemplateFooter %}
         <div id="class_vague">
-            <img src="data:image/jpeg;base64,{{ image }}" alt="footer">
+            <img src="data:image/jpeg;base64,{{ image }}" alt="Pied de page">
+        </div>
+        <div class="plaquette-oreof-mention">
+            Édité via {{ appName|default('ORéOF') }} &bull; {{ institutionShort|default('URCA') }}
         </div>
     {% else %}
-        <div class="footer-col-left">
-            Université de Reims Champagne-Ardenne &bull; ORéOF
-        </div>
-        <div class="footer-col-center">
-            Généré le {{ 'now'|date('d/m/Y à H:i') }}
-            &bull;
-            {% if final is defined and final == true %}
-                <span class="footer-tag footer-tag-valid">Document validé</span>
-            {% else %}
-                <span class="footer-tag footer-tag-prov">Provisoire non validé</span>
-            {% endif %}
-        </div>
-        <div class="footer-col-right">
-            Page <span class="pageNumber"></span> / <span class="totalPages"></span>
+        <div class="footer-wrapper">
+            <div class="footer-grid">
+                <div class="footer-col-left">
+                    {% if not (official ?? true) and oreofIconUri is defined and oreofIconUri is not empty %}
+                        <span class="footer-brand-wrap">
+                            <img src="{{ oreofIconUri }}" alt="" class="footer-icon">
+                            <span class="footer-brand">{{ appName|default('ORéOF') }}</span>
+                            <span class="footer-sep">&bull;</span>
+                            <span>{{ institutionShort|default('URCA') }}</span>
+                        </span>
+                    {% else %}
+                        <span class="footer-brand">{{ institutionName|default('Université de Reims Champagne-Ardenne') }}</span>
+                    {% endif %}
+                </div>
+                <div class="footer-col-center">
+                    Généré
+                    le {{ (dateGeneration is defined and dateGeneration ? dateGeneration : 'now')|date('d/m/Y à H:i') }}
+                    &bull;
+                    {% if final is defined and final == true %}
+                        <span class="footer-tag footer-tag-valid">Document validé</span>
+                    {% else %}
+                        <span class="footer-tag footer-tag-prov">Provisoire non validé</span>
+                    {% endif %}
+                </div>
+                <div class="footer-col-right">
+                    Page <span class="pageNumber"></span> / <span class="totalPages"></span>
+                </div>
+            </div>
         </div>
     {% endif %}
 </footer>
 </body>
 </html>
-

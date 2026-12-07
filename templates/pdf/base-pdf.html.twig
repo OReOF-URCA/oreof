@@ -6,6 +6,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}PDF{% endblock %}</title>
     <style>
+        :root {
+            --oreof-primary: {{ oreofBranding.primary|default('#1E1B4B') }};
+            --oreof-primary-ui: {{ oreofBranding.primaryUi|default('#4F46E5') }};
+            --oreof-accent: {{ oreofBranding.accent|default('#CC6600') }};
+            --oreof-slate-bg: {{ oreofBranding.slateBg|default('#F8FAFC') }};
+            --oreof-slate-alt: {{ oreofBranding.slateAlt|default('#F1F5F9') }};
+            --oreof-border: {{ oreofBranding.border|default('#CBD5E1') }};
+            --oreof-text: {{ oreofBranding.text|default('#1F2937') }};
+            --oreof-muted: {{ oreofBranding.muted|default('#64748B') }};
+        }
+
         *, *::before, *::after {
             box-sizing: border-box;
         }
@@ -21,13 +32,13 @@
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "DejaVu Sans", sans-serif;
             font-size: 11.5px;
             line-height: 1.45;
-            color: #1f2937;
+            color: var(--oreof-text);
             background-color: #ffffff;
         }
 
         /* Typography */
         h1, h2, h3, h4, h5, h6 {
-            color: #0f172a;
+            color: var(--oreof-primary);
             font-weight: 700;
             line-height: 1.25;
             margin-top: 0;
@@ -36,13 +47,13 @@
         h1 {
             font-size: 1.5em;
             margin-bottom: 14px;
-            color: #0f172a;
+            color: var(--oreof-primary);
         }
 
         h2 {
             font-size: 1.25em;
-            color: #0369a1;
-            border-bottom: 1.5px solid #0284c7;
+            color: var(--oreof-primary);
+            border-bottom: 1.5px solid var(--oreof-accent);
             padding-bottom: 3px;
             margin-top: 18px;
             margin-bottom: 10px;
@@ -78,7 +89,7 @@
         }
 
         .text-muted {
-            color: #64748b;
+            color: var(--oreof-muted);
         }
 
         .text-center {
@@ -116,15 +127,15 @@
         }
 
         .table th, .table td {
-            border: 1px solid #cbd5e1;
+            border: 1px solid var(--oreof-border);
             padding: 5px 8px;
             vertical-align: middle;
         }
 
         .table th {
-            background-color: #f1f5f9;
-            color: #334155;
-            font-weight: 600;
+            background-color: var(--oreof-slate-alt);
+            color: var(--oreof-primary);
+            font-weight: 700;
             text-align: center;
         }
 
@@ -247,7 +258,7 @@
 
         .card-header {
             font-weight: 700;
-            color: #0369a1;
+            color: var(--oreof-primary);
             margin-bottom: 6px;
         }
 
@@ -258,9 +269,9 @@
             font-size: 9.5px;
             font-weight: 600;
             border-radius: 3px;
-            background-color: #e0f2fe;
-            color: #0369a1;
-            border: 1px solid #bae6fd;
+            background-color: #EEF2FF;
+            color: var(--oreof-primary);
+            border: 1px solid #C7D2FE;
         }
 
         .badge-warning {
@@ -276,17 +287,23 @@
         }
 
         .badge-gray {
-            background-color: #f1f5f9;
+            background-color: var(--oreof-slate-alt);
             color: #475569;
-            border-color: #cbd5e1;
+            border-color: var(--oreof-border);
         }
 
-        /* Alerts */
-        .alert, .alert-info {
-            background-color: #f0f9ff;
-            border: 1px solid #bae6fd;
-            border-left: 3px solid #0284c7;
-            color: #0369a1;
+        .badge-copper {
+            background-color: #FFF7ED;
+            color: #9A3412;
+            border-color: #FED7AA;
+        }
+
+        /* Alerts & Callouts */
+        .alert, .alert-info, .oreof-callout {
+            background-color: var(--oreof-slate-bg);
+            border: 1px solid var(--oreof-border);
+            border-left: 3px solid var(--oreof-primary-ui);
+            color: var(--oreof-primary);
             padding: 8px 12px;
             border-radius: 3px;
             font-size: 10.5px;
@@ -298,6 +315,104 @@
             border: 1px solid #fde68a;
             border-left: 3px solid #f59e0b;
             color: #92400e;
+        }
+
+        /* Bandeau d'identification ORéOF */
+        .oreof-banner {
+            background-color: var(--oreof-slate-bg);
+            border: 1px solid var(--oreof-border);
+            border-left: 4px solid var(--oreof-accent);
+            border-radius: 4px;
+            padding: 10px 14px;
+            margin-bottom: 14px;
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+
+        .oreof-banner-indigo {
+            border-left-color: var(--oreof-primary);
+        }
+
+        .oreof-banner-row {
+            display: table;
+            width: 100%;
+            table-layout: fixed;
+        }
+
+        .oreof-banner-main {
+            display: table-cell;
+            vertical-align: middle;
+        }
+
+        .oreof-banner-side {
+            display: table-cell;
+            width: 24%;
+            vertical-align: middle;
+            text-align: right;
+            padding-left: 10px;
+        }
+
+        .oreof-banner-kicker {
+            font-size: 8.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.45px;
+            color: var(--oreof-accent);
+            margin-bottom: 2px;
+        }
+
+        .oreof-banner-title {
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--oreof-primary);
+            line-height: 1.25;
+            margin: 0;
+        }
+
+        .oreof-banner-subtitle {
+            font-size: 11px;
+            font-weight: 600;
+            color: #475569;
+            margin-top: 3px;
+        }
+
+        .oreof-banner-meta {
+            font-size: 9px;
+            color: var(--oreof-muted);
+            margin-top: 4px;
+        }
+
+        /* KPIs ORéOF */
+        .oreof-kpi-grid {
+            width: 100%;
+            margin-bottom: 14px;
+            border-collapse: separate;
+            border-spacing: 6px;
+        }
+
+        .oreof-kpi-card {
+            background-color: var(--oreof-slate-bg);
+            border: 1px solid #E2E8F0;
+            border-top: 2.5px solid var(--oreof-primary);
+            border-radius: 4px;
+            padding: 7px 10px;
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        .oreof-kpi-val {
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--oreof-primary);
+            line-height: 1.1;
+        }
+
+        .oreof-kpi-lbl {
+            font-size: 8px;
+            text-transform: uppercase;
+            font-weight: 600;
+            color: var(--oreof-muted);
+            margin-top: 3px;
         }
 
         /* Page breaks */

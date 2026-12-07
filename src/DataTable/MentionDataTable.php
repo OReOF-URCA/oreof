@@ -46,11 +46,11 @@ final class MentionDataTable extends AbstractAppDataTable
             TextColumn::new('sigle', 'Sigle'),
             TextColumn::new('codeApogee', 'Code Apogée'),
             TextColumn::new('accreditation', 'Période d\'accréditation')
-                ->setSearchField('accreditation.libelle'),
+                ->searchField('accreditation.libelle'),
             TemplateColumn::new('domaines', 'Domaine(s)')
-                ->setTemplate('config/mention/_column_domaines.html.twig'),
+                ->template('config/mention/_column_domaines.html.twig'),
             TemplateColumn::new('typeDiplomes', 'Type(s) de diplôme')
-                ->setTemplate('config/mention/_column_type_diplomes.html.twig'),
+                ->template('config/mention/_column_type_diplomes.html.twig'),
             YesNoBadgeColumn::new('utilise', 'Utilisé ?'),
         ];
     }

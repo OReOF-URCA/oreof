@@ -4,7 +4,23 @@
 {% set selectedComposanteId = composante is defined and composante ? composante.id : null %}
 {% set frame_src = selectedComposanteId ? path('app_export_liste', { composante: selectedComposanteId }) : null %}
 
-
+{% block bouton_header %}
+    {% if selectedComposanteId and (is_granted('ROLE_ADMIN') or is_granted('SHOW', {route: 'app_etablissement', subject: 'etablissement'}) or is_granted('SHOW', {route: 'app_composante', subject: composante})) %}
+        <twig:Button
+                variant="primary"
+                icon="ph:table-light"
+                label="Nouvel export V2 (configurable)"
+                href="{{ path('app_export_v2_composante_index', { composante: selectedComposanteId }) }}"
+        />
+    {% elseif is_granted('ROLE_ADMIN') or is_granted('SHOW', {route: 'app_etablissement', subject: 'etablissement'}) %}
+        <twig:Button
+                variant="primary"
+                icon="ph:table-light"
+                label="Nouvel export V2 (configurable)"
+                href="{{ path('app_export_v2_index') }}"
+        />
+    {% endif %}
+{% endblock %}
 
 {% block content %}
     <div

@@ -1,0 +1,106 @@
+{% extends 'base.html.twig' %}
+
+{% set header_title = 'app_admin_pilotage_descriptifs_index.title'|trans({}, 'header') %}
+{% set header_description = 'app_admin_pilotage_descriptifs_index.description'|trans({}, 'header') %}
+
+{% block bouton_header %}
+    <twig:Button variant="secondary" icon="icon:arrow-left" href="{{ path('app_section_pilotage') }}">
+        Pilotage
+    </twig:Button>
+{% endblock %}
+
+{% block content %}
+    <div class="space-y-8 pb-12">
+
+        {# Synthèse & Contexte Campagne #}
+        <div class="bg-surface border border-secondary-200 dark:border-secondary-700 rounded-2xl p-6 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div class="space-y-1">
+                <div class="flex items-center gap-2">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary-100 text-primary-800 dark:bg-primary-950 dark:text-primary-300">
+                    Campagne en cours
+                </span>
+                    {% if selectedCampagne and selectedCampagne.anneeUniversitaire %}
+                        <span class="text-xs text-secondary-500 font-mono font-semibold">{{ selectedCampagne.anneeUniversitaire }}</span>
+                    {% endif %}
+                </div>
+                <h2 class="text-xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight">
+                    {{ selectedCampagne ? selectedCampagne.libelle : 'Campagne non définie' }}
+                </h2>
+                <p class="text-xs text-secondary-500">
+                    Ensemble des parcours de la campagne, avec ou sans descriptif automatique (fermeture /
+                    non-ouverture)
+                    ou descriptif spécifique haut de page destiné au catalogue web de l'offre de formation.
+                </p>
+            </div>
+
+            {% if selectedCampagne %}
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <twig:Button
+                            variant="success"
+                            size="sm"
+                            icon="icon:download"
+                            href="{{ path('app_admin_pilotage_descriptifs_export') }}"
+                            label="Export Excel"
+                            tooltip="Exporte tous les parcours de la campagne avec leur texte automatique et manuel"
+                            :attr="{'data-turbo': 'false'}"
+                    />
+                    <form method="post" action="{{ path('app_admin_pilotage_descriptifs_recalculer_auto') }}">
+                        <input type="hidden" name="_token"
+                               value="{{ csrf_token('pilotage_descriptifs_recalculer_auto') }}">
+                        <twig:Button
+                                type="submit"
+                                variant="primary"
+                                size="sm"
+                                :soft="false"
+                                icon="icon:sync"
+                                label="Relancer le calcul des textes auto"
+                                tooltip="Recalcule les descriptifs automatiques de tous les parcours de la campagne selon leur état d'ouverture"
+                        />
+                    </form>
+                </div>
+            {% endif %}
+        </div>
+
+        {# KPIs Principaux #}
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <twig:Kpi
+                    title="Total parcours"
+                    value="{{ stats.total }}"
+                    description="{{ stats.count_with_text }} avec texte · {{ stats.count_without_text }} sans texte"
+                    variant="primary"
+                    icon="ph:file-text-light"/>
+
+            <twig:Kpi
+                    title="Sans texte"
+                    value="{{ stats.count_without_text }}"
+                    description="Aucun descriptif renseigné"
+                    variant="secondary"
+                    icon="ph:file-light"/>
+
+            <twig:Kpi
+                    title="Descriptif automatique"
+                    value="{{ stats.count_auto }}"
+                    description="Calculé selon l'ouverture du parcours"
+                    variant="info"
+                    icon="mdi:robot-outline"/>
+
+            <twig:Kpi
+                    title="Descriptif manuel"
+                    value="{{ stats.count_manuel }}"
+                    description="Texte spécifique saisi"
+                    variant="warning"
+                    icon="mdi:fountain-pen-tip"/>
+
+            <twig:Kpi
+                    title="Double descriptif"
+                    value="{{ stats.count_both }}"
+                    description="Textes auto et manuel cumulés"
+                    variant="success"
+                    icon="ph:stack-light"/>
+        </div>
+
+        {# UX-DATATABLE CARD #}
+        {{ include('_ui/_datatable_card.html.twig', { table: table }) }}
+
+    </div>
+{% endblock %}

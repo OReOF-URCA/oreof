@@ -1,23 +1,28 @@
 {% extends 'pdf/base-pdf.html.twig' %}
 
 {% block content %}
-    <h1>Vos commentaires</h1>
+    {{ include('pdf/_partials/_doc_banner.html.twig', {
+        kicker: 'ORéOF • Commentaires',
+        title: 'Vos commentaires',
+        subtitle: (commentaires|length) ~ ' commentaire' ~ (commentaires|length > 1 ? 's' : ''),
+    }) }}
     {% for commentaire in commentaires %}
-        <div>
+        <div class="card">
             {% if commentaire.formation is defined and commentaire.formation != null %}
-                <span class="badge bg-info">Formation</span> {{ commentaire.formation.displayLong }}
+                <span class="badge">Formation</span> <strong>{{ commentaire.formation.displayLong }}</strong>
             {% elseif commentaire.parcours is defined and commentaire.parcours != null %}
-                <span class="badge bg-primary">Parcours</span> {{ commentaire.parcours.libelle }} / {{ commentaire.parcours.formation.displayLong }}
+                <span class="badge badge-copper">Parcours</span>
+                <strong>{{ commentaire.parcours.libelle }}</strong> / {{ commentaire.parcours.formation.displayLong }}
             {% elseif commentaire.ficheMatiere is defined and commentaire.ficheMatiere != null %}
-                <span class="badge bg-warning">Fiche EC</span> {{ commentaire.ficheMatiere.display }}
+                <span class="badge badge-warning">Fiche EC</span>
+                <strong>{{ commentaire.ficheMatiere.display }}</strong>
             {% else %}
-                Erreur
+                <span class="badge badge-gray">Autre</span>
             {% endif %}
-            <p>
+            <div class="mt-1">
                 {{ commentaire.texte|raw }}
-            </p>
+            </div>
         </div>
-        <hr>
     {% endfor %}
 
 {% endblock %}

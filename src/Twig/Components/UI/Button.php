@@ -36,7 +36,7 @@ final class Button
     public string $label = '';
 
     /** Si renseigné, rend un <a>, sinon un <button> */
-    public string $href = '';
+    public ?string $href = '';
 
     /** target du lien (<a>) */
     public string $target = '';

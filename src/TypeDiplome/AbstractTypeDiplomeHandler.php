@@ -17,6 +17,7 @@ use App\Entity\TypeDiplome;
 use App\Entity\UserProfil;
 use App\Enums\TypeModificationDpeEnum;
 use App\Form\FormationSesType;
+use App\TypeDiplome\Dto\OptionsCalculStructure;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -37,6 +38,11 @@ abstract class AbstractTypeDiplomeHandler implements TypeDiplomeHandlerInterface
     public function getCompetencesTemplate(): string
     {
         return TypeDiplomeHandlerInterface::TEMPLATE_COMPETENCES;
+    }
+
+    public function hasReferentielCompetencesImpose(?Parcours $parcours = null): bool
+    {
+        return false;
     }
 
     public function getFormationFormOptions(array $context): array
@@ -79,7 +85,10 @@ abstract class AbstractTypeDiplomeHandler implements TypeDiplomeHandlerInterface
             $formation->setTypeDiplome($context['typeDiplome']);
         }
 
-        $formation->addComposantesInscription($formation->getComposantePorteuse());
+        // Pas de composante porteuse pour les types non classiques (champ retiré de FormationSesType).
+        if (null !== $formation->getComposantePorteuse()) {
+            $formation->addComposantesInscription($formation->getComposantePorteuse());
+        }
         $formation->setHasParcours(true);
         $formation->setEtatReconduction(TypeModificationDpeEnum::MODIFICATION_PARCOURS);
         $em->persist($formation);
@@ -152,5 +161,28 @@ abstract class AbstractTypeDiplomeHandler implements TypeDiplomeHandlerInterface
         }
 
         return new RedirectResponse($router->generate('app_formation_index'));
+    }
+
+    public function getBccCroiseTemplate(): string
+    {
+        return 'parcours_bcc/_tableauCroise.html.twig';
+    }
+
+    public function getBccCroiseSemestreTemplate(): string
+    {
+        return 'parcours_bcc/_semestre_table.html.twig';
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getBccCroiseData(Parcours $parcours, ?int $semestre = null): array
+    {
+        $dto = $this->calcul($parcours, new OptionsCalculStructure(false, true, false));
+        return [
+            'parcours' => $parcours,
+            'dto' => $dto,
+            'blocCompetences' => $this->getStructureCompetences($parcours),
+        ];
     }
 }

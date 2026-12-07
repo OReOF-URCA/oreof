@@ -10,7 +10,7 @@
     .pdf-header-card {
         background-color: #f8fafc;
         border: 1px solid #cbd5e1;
-        border-left: 4px solid #0284c7;
+        border-left: 4px solid var(--oreof-accent, #CC6600);
         border-radius: 4px;
         padding: 10px 14px;
         margin-bottom: 16px;
@@ -19,7 +19,7 @@
     .pdf-title {
         font-size: 16px;
         font-weight: 700;
-        color: #0f172a;
+        color: var(--oreof-primary, #1E1B4B);
         margin: 0 0 3px 0;
     }
 
@@ -43,9 +43,9 @@
         font-size: 10px;
         font-weight: 600;
         border-radius: 3px;
-        background-color: #e0f2fe;
-        color: #0369a1;
-        border: 1px solid #bae6fd;
+        background-color: #EEF2FF;
+        color: var(--oreof-primary, #1E1B4B);
+        border: 1px solid #C7D2FE;
     }
 
     .pdf-badge-gray {
@@ -77,8 +77,8 @@
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.5px;
-        color: #0369a1;
-        border-bottom: 1.5px solid #0284c7;
+        color: var(--oreof-primary, #1E1B4B);
+        border-bottom: 1.5px solid var(--oreof-accent, #CC6600);
         padding-bottom: 3px;
         margin: 0 0 8px 0;
     }
@@ -199,10 +199,10 @@
     }
 
     .pdf-alert-info {
-        background-color: #f0f9ff;
-        border: 1px solid #bae6fd;
-        border-left: 3px solid #0284c7;
-        color: #0369a1;
+        background-color: #EEF2FF;
+        border: 1px solid #C7D2FE;
+        border-left: 3px solid var(--oreof-primary-ui, #4F46E5);
+        color: var(--oreof-primary, #1E1B4B);
         padding: 6px 10px;
         border-radius: 3px;
         font-size: 10px;
@@ -396,9 +396,9 @@
                         {% endif %}
                     </dd>
 
-                    {% if parcours.modalitesAlternance or (formation != null and formation.modalitesAlternance) %}
+                    {% if parcours.displayModalitesAlternance or parcours.modalitesAlternance or (formation != null and formation.modalitesAlternance) %}
                         <dt>Modalités de l'alternance</dt>
-                        <dd>{{ (parcours.modalitesAlternance|default(formation.modalitesAlternance))|raw }}</dd>
+                        <dd>{{ (parcours.displayModalitesAlternance|default(parcours.modalitesAlternance|default(formation.modalitesAlternance)))|raw }}</dd>
                     {% endif %}
                 </dl>
             </div>
@@ -417,7 +417,8 @@
                                     <br><span style="font-size: 10px;">Tél. : {{ parcours.composanteInscription.telStandard|tel_format }}</span>
                                 {% endif %}
                                 {% if parcours.composanteInscription.mailContact %}
-                                    <br><span style="font-size: 10px; color: #0284c7;">{{ parcours.composanteInscription.mailContact }}</span>
+                                    <br><span
+                                        style="font-size: 10px; color: var(--oreof-primary-ui, #4F46E5);">{{ parcours.composanteInscription.mailContact }}</span>
                                 {% endif %}
                             </div>
                         {% elseif formation != null and formation.composantesInscription|length > 0 %}
@@ -431,7 +432,8 @@
                                         <br><span style="font-size: 10px;">Tél. : {{ comp.telStandard|tel_format }}</span>
                                     {% endif %}
                                     {% if comp.mailContact %}
-                                        <br><span style="font-size: 10px; color: #0284c7;">{{ comp.mailContact }}</span>
+                                        <br><span
+                                            style="font-size: 10px; color: var(--oreof-primary-ui, #4F46E5);">{{ comp.mailContact }}</span>
                                     {% endif %}
                                 </div>
                             {% endfor %}
@@ -658,7 +660,9 @@
                             <td><strong>{{ dto.heuresEctsFormation.sommeFormationTpPres }} h</strong></td>
                             <td><strong>{{ dto.heuresEctsFormation.sommeFormationTotalDist() }} h</strong></td>
                             <td><strong>{{ dto.heuresEctsFormation.sommeFormationTePres }} h</strong></td>
-                            <td><strong style="color: #0284c7;">{{ dto.heuresEctsFormation.sommeFormationEcts }} ECTS</strong></td>
+                            <td>
+                                <strong style="color: var(--oreof-primary-ui, #4F46E5);">{{ dto.heuresEctsFormation.sommeFormationEcts }}
+                                    ECTS</strong></td>
                         </tr>
                     {% endif %}
                 </tbody>
@@ -737,7 +741,8 @@
                                 <br><span style="font-size: 10px;">Tél. : {{ contact.telephone|tel_format }}</span>
                             {% endif %}
                             {% if contact.email %}
-                                <br><span style="font-size: 10px; color: #0284c7;">{{ contact.email }}</span>
+                                <br><span
+                                    style="font-size: 10px; color: var(--oreof-primary-ui, #4F46E5);">{{ contact.email }}</span>
                             {% endif %}
                             {% if contact.adresse != null %}
                                 <br><span style="color: #64748b; font-size: 10px;">{{ contact.adresse.display|raw }}</span>

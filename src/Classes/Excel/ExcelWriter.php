@@ -3,6 +3,8 @@
 namespace App\Classes\Excel;
 
 use App\DTO\DiffObject;
+use App\Service\Export\ExportBranding;
+use App\Service\ProjectDirProvider;
 use App\Utils\Tools;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -14,6 +16,7 @@ use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Color;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
+use PhpOffice\PhpSpreadsheet\Style\Style;
 use PhpOffice\PhpSpreadsheet\Worksheet\PageSetup;
 use PhpOffice\PhpSpreadsheet\Worksheet\SheetView;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
@@ -26,14 +29,19 @@ class ExcelWriter
     protected ?Spreadsheet $spreadsheet;
     protected ?Worksheet $sheet;
     protected string $dir;
+    protected bool $officialTemplate = false;
+    private readonly ExportBranding $branding;
 
-    public function __construct(KernelInterface $kernel)
+    public function __construct(KernelInterface $kernel, ?ExportBranding $branding = null)
     {
-        $this->dir = $kernel->getProjectDir() . '/public/modeles/';
+        $projectDir = $kernel->getProjectDir();
+        $this->dir = $projectDir . '/public/modeles/';
+        $this->branding = $branding ?? new ExportBranding(new ProjectDirProvider($projectDir));
     }
 
     public function nouveauFichier(string $libelle = ''): void
     {
+        $this->officialTemplate = false;
         $this->spreadsheet = new Spreadsheet();
         $this->spreadsheet->removeSheetByIndex(0);
         if ($libelle !== '') {
@@ -61,6 +69,14 @@ class ExcelWriter
         }
 
         $this->sheet->setCellValue([$col, $row], $value);
+        $this->applyCellOptions($col, $row, $options);
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     */
+    private function applyCellOptions(int $col, int $row, array $options, bool $skipFontStyle = false): void
+    {
         foreach ($options as $key => $valeur) {
             switch ($key) {
                 case 'style':
@@ -93,6 +109,9 @@ class ExcelWriter
                     $this->sheet->getCell([$col, $row])->getStyle()->getNumberFormat()->setFormatCode($valeur);
                     break;
                 case 'color':
+                    if ($skipFontStyle) {
+                        break;
+                    }
                     if (str_starts_with($valeur, '#')) {
                         $valeur = mb_substr($valeur, 1, mb_strlen($valeur));
                     }
@@ -113,24 +132,30 @@ class ExcelWriter
                     $this->sheet->getCell([$col, $row])->getStyle()->getFont()->setSize($valeur);
                     break;
                 case 'font-weight':
-                    $this->sheet->getCell([$col, $row])->getStyle()->getFont()->setBold($valeur);
+                    if (!$skipFontStyle) {
+                        $this->sheet->getCell([$col, $row])->getStyle()->getFont()->setBold($valeur);
+                    }
                     break;
                 case 'font-italic':
-                    $this->sheet->getCell([$col, $row])->getStyle()->getFont()->setItalic(true);
+                    if (!$skipFontStyle) {
+                        $this->sheet->getCell([$col, $row])->getStyle()->getFont()->setItalic(true);
+                    }
                     break;
                 case 'wrap':
-                    $this->sheet->getCell([$col, $row])->getStyle()->getAlignment()->setWrapText(true);
+                    if ($valeur === true) {
+                        $this->sheet->getCell([$col, $row])->getStyle()->getAlignment()->setWrapText(true);
+                    }
                     break;
                 case 'pourcentage':
                     $this->sheet->getCell([$col, $row])->getStyle()->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_PERCENTAGE_00);
                     break;
                 case 'bold':
-                    if ($valeur === true) {
+                    if (!$skipFontStyle && $valeur === true) {
                         $this->sheet->getCell([$col, $row])->getStyle()->getFont()->setBold(true);
                     }
+                    break;
             }
         }
-
     }
 
     /**
@@ -278,9 +303,15 @@ class ExcelWriter
         //       }
     }
 
-    public function genereFichier(string $name, bool $grid = false): StreamedResponse
+    public function genereFichier(string $name, bool $grid = false, bool $official = true, bool $withAboutSheet = true, bool $withBanner = true): StreamedResponse
     {
-        $this->pageSetup($name);
+        $isOfficial = $official || $this->officialTemplate;
+        if (!$isOfficial && $withBanner) {
+            foreach ($this->spreadsheet->getAllSheets() as $sh) {
+                $this->branding->prependSheetBanner($sh, $name, false);
+            }
+        }
+        $this->pageSetup($name, $isOfficial);
         foreach ($this->spreadsheet->getAllSheets() as $shh) {
             $sh = $this->spreadsheet->setActiveSheetIndex($this->spreadsheet->getIndex($shh));
             $sh->setShowGridlines($grid);
@@ -294,8 +325,15 @@ class ExcelWriter
             $sh->getPageMargins()->setLeft(0.75);
             $sh->getPageMargins()->setBottom(1);
         }
-        $this->setActiveSheetIndex(0);
-        $this->setSelectedCells('A1');
+
+        if (!$isOfficial && $withAboutSheet) {
+            $this->branding->appendAboutSheet($this->spreadsheet, $name);
+        }
+
+        if ($this->spreadsheet->getSheetCount() > 0) {
+            $this->setActiveSheetIndex(0);
+            $this->setSelectedCells('A1');
+        }
         $writer = new Xlsx($this->spreadsheet);
 
         return new StreamedResponse(
@@ -310,30 +348,42 @@ class ExcelWriter
         );
     }
 
-    public function saveFichier(string $name, string $dir): string
+    public function saveFichier(string $name, string $dir, bool $official = true, bool $withAboutSheet = true, bool $withBanner = true): string
     {
         $dir = Tools::formatDir($dir);
-        $this->pageSetup($name);
+        $isOfficial = $official || $this->officialTemplate;
+        if (!$isOfficial && $withBanner) {
+            foreach ($this->spreadsheet->getAllSheets() as $sh) {
+                $this->branding->prependSheetBanner($sh, $name, false);
+            }
+        }
+        $this->pageSetup($name, $isOfficial);
+        if (!$isOfficial && $withAboutSheet) {
+            $this->branding->appendAboutSheet($this->spreadsheet, $name);
+        }
+        if ($this->spreadsheet->getSheetCount() > 0) {
+            $this->setActiveSheetIndex(0);
+            $this->setSelectedCells('A1');
+        }
         $writer = new Xlsx($this->spreadsheet);
         $writer->save($dir . $name . '.xlsx');
 
         return $dir . $name . '.xlsx';
     }
 
-    public function pageSetup(string $name): void
+    public function pageSetup(string $name, bool $official = true): void
     {
-        $this->spreadsheet->getProperties()->setTitle($name);
-        $this->spreadsheet->getActiveSheet()->getPageSetup()->setOrientation(PageSetup::ORIENTATION_LANDSCAPE);
-        $this->spreadsheet->getActiveSheet()->setShowGridlines(true); //affichage de la grille
-        $this->spreadsheet->getActiveSheet()->setPrintGridlines(false); //affichage de la grille
-        $this->spreadsheet->getActiveSheet()->getHeaderFooter()
-            ->setOddHeader('&C&HDocument généré depuis ORéOF');
-        $this->spreadsheet->getActiveSheet()->getHeaderFooter()
-            ->setOddFooter('&L&B' . $this->spreadsheet->getProperties()->getTitle() . '&RPage &P sur &N');
-        $this->spreadsheet->getActiveSheet()->getHeaderFooter()
-            ->setEvenHeader('&C&HDocument généré depuis ORéOF');
-        $this->spreadsheet->getActiveSheet()->getHeaderFooter()
-            ->setEvenFooter('&L&B' . $this->spreadsheet->getProperties()->getTitle() . '&RPage &P sur &N');
+        $isOfficial = $official || $this->officialTemplate;
+        $this->branding->applyWorkbookMetadata($this->spreadsheet, $name, null, $isOfficial);
+
+        foreach ($this->spreadsheet->getAllSheets() as $sheet) {
+            $this->branding->applyPrintHeaderFooter($sheet, $name, $isOfficial, true);
+        }
+
+        $activeSheet = $this->spreadsheet->getActiveSheet();
+        $activeSheet->getPageSetup()->setOrientation(PageSetup::ORIENTATION_LANDSCAPE);
+        $activeSheet->setShowGridlines(true); //affichage de la grille
+        $activeSheet->setPrintGridlines(false); //affichage de la grille
     }
 
     public function setPaperSize(int $size): void
@@ -343,6 +393,7 @@ class ExcelWriter
 
     public function createFromTemplate(string $fichier): void
     {
+        $this->officialTemplate = str_contains($fichier, 'Annexe_MCCC');
         $inputFileType = 'Xlsx'; // Xlsx - Xml - Ods - Slk - Gnumeric - Csv
         $inputFileName = $this->dir . $fichier;
 
@@ -497,13 +548,11 @@ class ExcelWriter
         array $options = []
     ): void {
         if ($diffObject !== null) {
-
             if (is_string($col)) {
                 $col = (int)Coordinate::columnIndexFromString($col);
             }
 
             if ($diffObject->isDifferent()) {
-
                 $richText = new RichText();
                 if ($diffObject->original !== null && $diffObject->original !== '') {
                     $ancienneValeur = $richText->createTextRun((string)$diffObject->original);
@@ -511,11 +560,13 @@ class ExcelWriter
                     $ancienneValeur->getFont()?->setColor(new Color(Color::COLOR_RED));
                 }
 
-                if(($options['withNewLine'] ?? false) === true){
+                if (($options['withNewLine'] ?? false) === true) {
                     $richText->createTextRun("\n");
                     $this->sheet->getCell([$col, $row])->getStyle()->getAlignment()->setWrapText(true);
                     $currentSize = $this->sheet->getRowDimension($row)->getRowHeight();
-                    $this->getRowDimension($row, $currentSize * 2);
+                    if ($currentSize > 0) {
+                        $this->getRowDimension($row, $currentSize * 2);
+                    }
                 }
 
                 if ($diffObject->new !== null && $diffObject->new !== '') {
@@ -532,10 +583,281 @@ class ExcelWriter
                 }
 
                 $this->sheet->setCellValue([$col, $row], $richText);
+                $this->applyCellOptions($col, $row, $options, true);
             } else {
                 $this->writeCellXY($col, $row, $diffObject->original, $options);
             }
         }
+    }
 
+    /**
+     * Active ou désactive le retour à la ligne automatique sur une cellule.
+     *
+     * @param string|array{0:int,1:int} $cell
+     */
+    public function setCellWrap(string|array $cell, bool $wrap = true): void
+    {
+        $this->sheet->getCell($cell)->getStyle()->getAlignment()->setWrapText($wrap);
+    }
+
+    /**
+     * Adapte la hauteur d'une ligne au contenu de ses cellules (en tenant compte
+     * des retours à la ligne et des fusions horizontales), avec une hauteur minimale.
+     */
+    public function adaptRowHeightToContent(int $row, ?float $minHeight = null, ?int $maxCol = null): float
+    {
+        $currentHeight = $this->sheet->getRowDimension($row)->getRowHeight();
+        $effectiveMin = $minHeight ?? ($currentHeight > 0 ? $currentHeight : 25.0);
+
+        $horizontalMerges = [];
+        $skippedCols = [];
+        foreach ($this->sheet->getMergeCells() as $mergeRange) {
+            [[$startCol, $startRow], [$endCol, $endRow]] = Coordinate::rangeBoundaries($mergeRange);
+
+            if ($startRow === $row && $endRow === $row) {
+                $horizontalMerges[$startCol] = $endCol;
+                for ($c = $startCol + 1; $c <= $endCol; $c++) {
+                    $skippedCols[$c] = true;
+                }
+            } elseif ($startRow <= $row && $endRow >= $row && $endRow > $startRow) {
+                for ($c = $startCol; $c <= $endCol; $c++) {
+                    $skippedCols[$c] = true;
+                }
+            }
+        }
+
+        $lastCol = $maxCol ?? Coordinate::columnIndexFromString($this->sheet->getHighestDataColumn($row));
+        $maxHeight = $effectiveMin;
+
+        for ($col = 1; $col <= $lastCol; $col++) {
+            if (isset($skippedCols[$col])) {
+                continue;
+            }
+
+            $cell = $this->sheet->getCell([$col, $row]);
+            $value = $cell->getValue();
+            $text = $this->extractCellPlainText($value);
+            if ($text === '') {
+                continue;
+            }
+
+            $style = $cell->getStyle();
+            $alignment = $style->getAlignment();
+            if ($alignment->getTextRotation() !== 0) {
+                continue;
+            }
+
+            $hasNewline = str_contains($text, "\n");
+            if (!$alignment->getWrapText() && !$hasNewline) {
+                continue;
+            }
+
+            if ($hasNewline && !$alignment->getWrapText()) {
+                $alignment->setWrapText(true);
+            }
+
+            $colEnd = $horizontalMerges[$col] ?? $col;
+            $totalWidth = $this->getColumnsRangeWidth($col, $colEnd);
+            $fontSize = (float)($style->getFont()->getSize() ?: 10.0);
+            $isBold = $this->isCellOrRichTextBold($value, $style);
+            $lines = $this->estimateWrappedLines($text, $totalWidth, $fontSize, $isBold);
+            $neededHeight = $lines * ($fontSize * 1.4) + 6.0;
+
+            if ($neededHeight > $maxHeight) {
+                $maxHeight = $neededHeight;
+            }
+        }
+
+        $finalHeight = max($effectiveMin, round($maxHeight, 2));
+        $this->sheet->getRowDimension($row)->setRowHeight($finalHeight);
+
+        return $finalHeight;
+    }
+
+    /**
+     * Adapte les hauteurs d'une plage de lignes puis ajuste les cellules fusionnées verticalement.
+     */
+    public function adaptRowsHeightRange(int $startRow, int $endRow, ?float $minHeight = null): void
+    {
+        if ($endRow < $startRow) {
+            return;
+        }
+
+        for ($row = $startRow; $row <= $endRow; $row++) {
+            $this->adaptRowHeightToContent($row, $minHeight);
+        }
+
+        $this->adaptVerticallyMergedCellsHeight($startRow, $endRow, $minHeight ?? 25.0);
+    }
+
+    /**
+     * Vérifie que les cellules fusionnées verticalement disposent d'une hauteur cumulée suffisante.
+     */
+    public function adaptVerticallyMergedCellsHeight(int $minRow = 1, ?int $maxRow = null, float $fallbackRowHeight = 25.0): void
+    {
+        foreach ($this->sheet->getMergeCells() as $mergeRange) {
+            [[$startCol, $startRow], [$endCol, $endRow]] = Coordinate::rangeBoundaries($mergeRange);
+
+            if ($endRow <= $startRow) {
+                continue;
+            }
+            if ($endRow < $minRow || ($maxRow !== null && $startRow > $maxRow)) {
+                continue;
+            }
+
+            $cell = $this->sheet->getCell([$startCol, $startRow]);
+            $value = $cell->getValue();
+            $text = $this->extractCellPlainText($value);
+            if ($text === '') {
+                continue;
+            }
+
+            $style = $cell->getStyle();
+            $alignment = $style->getAlignment();
+            if ($alignment->getTextRotation() !== 0) {
+                continue;
+            }
+
+            $hasNewline = str_contains($text, "\n");
+            if (!$alignment->getWrapText() && !$hasNewline) {
+                continue;
+            }
+
+            if ($hasNewline && !$alignment->getWrapText()) {
+                $alignment->setWrapText(true);
+            }
+
+            $totalWidth = $this->getColumnsRangeWidth($startCol, $endCol);
+            $fontSize = (float)($style->getFont()->getSize() ?: 10.0);
+            $isBold = $this->isCellOrRichTextBold($value, $style);
+            $lines = $this->estimateWrappedLines($text, $totalWidth, $fontSize, $isBold);
+            $neededHeight = $lines * ($fontSize * 1.4) + 6.0;
+
+            $rowHeights = [];
+            for ($r = $startRow; $r <= $endRow; $r++) {
+                $h = $this->sheet->getRowDimension($r)->getRowHeight();
+                $rowHeights[$r] = $h > 0 ? $h : $fallbackRowHeight;
+            }
+
+            $currentSum = array_sum($rowHeights);
+            if ($neededHeight > $currentSum) {
+                $extraPerRow = ($neededHeight - $currentSum) / ($endRow - $startRow + 1);
+                for ($r = $startRow; $r <= $endRow; $r++) {
+                    $this->sheet->getRowDimension($r)->setRowHeight(round($rowHeights[$r] + $extraPerRow, 2));
+                }
+            }
+        }
+    }
+
+    private function extractCellPlainText(mixed $value): string
+    {
+        if ($value === null || $value === '') {
+            return '';
+        }
+        if ($value instanceof RichText) {
+            $text = $value->getPlainText();
+        } elseif (is_string($value) && str_starts_with($value, '=')) {
+            return '';
+        } else {
+            $text = (string)$value;
+        }
+
+        return trim($text) === '' ? '' : $text;
+    }
+
+    private function isCellOrRichTextBold(mixed $value, Style $style): bool
+    {
+        if ((bool)$style->getFont()->getBold()) {
+            return true;
+        }
+
+        if ($value instanceof RichText) {
+            foreach ($value->getRichTextElements() as $element) {
+                if ($element->getFont()?->getBold() === true) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private function getColumnsRangeWidth(int $startCol, int $endCol): float
+    {
+        $defaultWidth = $this->sheet->getDefaultColumnDimension()->getWidth();
+        $fallback = $defaultWidth > 0 ? $defaultWidth : 8.43;
+        $total = 0.0;
+
+        for ($c = $startCol; $c <= $endCol; $c++) {
+            $colLetter = Coordinate::stringFromColumnIndex($c);
+            $w = $this->sheet->getColumnDimension($colLetter)->getWidth();
+            $total += $w > 0 ? $w : $fallback;
+        }
+
+        return $total;
+    }
+
+    private function estimateWrappedLines(string $text, float $colWidth, float $fontSize, bool $isBold): int
+    {
+        if ($text === '') {
+            return 1;
+        }
+
+        $scale = 10.0 / max(6.0, $fontSize);
+        $factor = $isBold ? 0.88 : 0.98;
+        $charsPerLine = max(1, (int)floor(max(1.0, $colWidth - 0.8) * $scale * $factor));
+
+        $lines = 0;
+        $paragraphs = preg_split('/\r\n|\r|\n/', $text);
+        if ($paragraphs === false) {
+            return 1;
+        }
+
+        foreach ($paragraphs as $paragraph) {
+            $paragraph = trim($paragraph);
+            if ($paragraph === '') {
+                $lines++;
+                continue;
+            }
+
+            $words = preg_split('/\s+/u', $paragraph);
+            if ($words === false) {
+                $lines++;
+                continue;
+            }
+
+            $currentLen = 0;
+            $pLines = 1;
+            foreach ($words as $word) {
+                $wLen = mb_strlen($word);
+                if ($currentLen === 0) {
+                    if ($wLen > $charsPerLine) {
+                        $pLines += (int)ceil($wLen / $charsPerLine) - 1;
+                        $currentLen = $wLen % $charsPerLine;
+                        if ($currentLen === 0) {
+                            $currentLen = $charsPerLine;
+                        }
+                    } else {
+                        $currentLen = $wLen;
+                    }
+                } elseif ($currentLen + 1 + $wLen <= $charsPerLine) {
+                    $currentLen += 1 + $wLen;
+                } else {
+                    $pLines++;
+                    if ($wLen > $charsPerLine) {
+                        $pLines += (int)ceil($wLen / $charsPerLine) - 1;
+                        $currentLen = $wLen % $charsPerLine;
+                        if ($currentLen === 0) {
+                            $currentLen = $charsPerLine;
+                        }
+                    } else {
+                        $currentLen = $wLen;
+                    }
+                }
+            }
+            $lines += $pLines;
+        }
+
+        return max(1, $lines);
     }
 }

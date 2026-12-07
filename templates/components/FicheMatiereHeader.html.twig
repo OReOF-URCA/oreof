@@ -189,6 +189,12 @@
                             Suivez l'avancement et les actions disponibles pour cette fiche.
                         {% endif %}
                     </p>
+                    {% if is_granted('ROLE_ADMIN') and ficheMatiere != null %}
+                        <div class="mt-2 flex flex-wrap items-center gap-2">
+                            <span class="text-[11px] font-semibold uppercase tracking-wider opacity-75">Cohérence :</span>
+                            <twig:CoherenceBadge :ficheMatiere="ficheMatiere"/>
+                        </div>
+                    {% endif %}
                 </div>
             </div>
 
@@ -234,7 +240,7 @@
             <div class="flex flex-wrap items-center gap-2">
                 {% set canEditDescriptifs = can_edit_module('descriptifs') %}
                 {# Dropdown Gestion fiche matière #}
-                {% if validationOptions|length > 0 %}
+                {% if canManage and validationOptions|length > 0 %}
                     <div class="relative" data-controller="navbar-dropdown"
                          data-action="click@window->navbar-dropdown#close">
                         <twig:Button
@@ -298,7 +304,7 @@
                             label="Gestion fiche matière"
                             :disabled="true"
                             extraClass="{{ quickBtnSecondary }} opacity-60 cursor-not-allowed"
-                            tooltip="Aucune action disponible pour le statut actuel."
+                            tooltip="{{ not canManage ? 'Vous n\'avez pas les droits de gestion sur cette fiche matière.' : 'Aucune action disponible pour le statut actuel.' }}"
                     />
                 {% endif %}
 
@@ -379,6 +385,24 @@
                             extraClass="{{ quickBtnSuccess }}"
                     />
                 </div>
+                {% if is_granted('ROLE_ADMIN') %}
+                    <div>
+                        <twig:Button
+                                type="button"
+                                variant="info"
+                                :soft="false"
+                                :outline="true"
+                                size="sm"
+                                icon="icon:star"
+                                label="Cohérence IA"
+                                :fullWidth="true"
+                                dataAction="click->modalturbo#open"
+                                href="{{ path('app_coherence_fiche_modal', {ficheMatiere: ficheMatiere.id}) }}"
+                                tooltip="Diagnostic IA et règles de cohérence de la fiche matière"
+                                extraClass="{{ quickBtnInfo }}"
+                        />
+                    </div>
+                {% endif %}
                 <div>
                     <twig:Button
                             type="button"
@@ -405,7 +429,25 @@
                         </a>
                     {% endif %}
                 </div>
-                <div></div>
+                <div>
+                    {% if is_granted('ROLE_ADMIN') and this.hasModifications %}
+                        <twig:Button
+                                type="button"
+                                variant="warning"
+                                :soft="false"
+                                :outline="true"
+                                size="sm"
+                                icon="icon:git-pull-request"
+                                label="Synthèse IA des modifs ({{ this.modificationsCount }})"
+                                :fullWidth="true"
+                                data-action="click->modalturbo#open"
+                                data-turbo="true"
+                                href="{{ path('fiche_matiere_v2_synthese_modifications', {slug: ficheMatiere.slug}) }}"
+                                tooltip="Consulter la synthèse IA des modifications de cette fiche matière"
+                                extraClass="{{ quickBtnWarning }}"
+                        />
+                    {% endif %}
+                </div>
             </div>
         </div>
 
@@ -453,6 +495,23 @@
                                 label="Gérer la version"
                                 :fullWidth="true"
                                 extraClass="{{ quickBtnSecondary }}"
+                        />
+                    </div>
+                    <div>
+                        <twig:Button
+                                type="button"
+                                variant="info"
+                                :soft="false"
+                                :outline="true"
+                                size="sm"
+                                icon="icon:git-pull-request"
+                                label="Synthèse IA des modifications"
+                                :fullWidth="true"
+                                data-action="click->modalturbo#open"
+                                data-turbo="true"
+                                href="{{ path('fiche_matiere_v2_synthese_modifications', {slug: ficheMatiere.slug}) }}"
+                                tooltip="Comparer avec la version de référence et générer la synthèse IA"
+                                extraClass="{{ quickBtnInfo }}"
                         />
                     </div>
                 </div>

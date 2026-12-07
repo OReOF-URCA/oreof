@@ -5,14 +5,23 @@
 Modifier: Modifier
 'UFR Sciences Economiques, Sociales et de Gestion': 'UFR Sciences Economiques, Sociales et de Gestion'
 breadcrumb.home: Accueil
+menu.admin.coherence_ia: 'Audit cohérence IA'
 menu.admin.consulter_offre: "Consulter l'offre de formation"
 menu.admin.controle_lheo: 'Controle LHEO'
+menu.admin.descriptifs_parcours: 'Descriptifs haut de page'
+menu.admin.liens_courts_parcours: 'Liens courts des parcours'
 menu.admin.dpe_ouverts: 'DPE ouverts'
 menu.admin.exports: Exports
+menu.admin.exports_v2: 'Exports configurables V2'
 menu.admin.gestion_offre: "Gestion de l'offre et capacités"
+menu.admin.gestion_offre_etablissement: "Offre d'établissement"
 menu.admin.gestion_offre_old: "Gestion de l'offre et capacités"
 menu.admin.impersonation.user: "Impersonation d'un utilisateur"
 menu.admin.logs.applicatifs: "Logs de l'application"
+menu.admin.menu_offre: 'Offre de formation'
+menu.admin.menu_publication: 'Publication et export'
+menu.admin.menu_suivi: 'Suivi de campagne'
+menu.admin.menu_validation: Validation
 menu.admin.pilotage: Pilotage
 menu.admin.statistiques_offre: "Statistiques et synthèse de l'offre"
 menu.admin.tour_de_controle: 'Tour de contrôle & SLA'
@@ -24,8 +33,10 @@ menu.compo.communication: Communication
 menu.compo.consulter_offre: "Consulter l'offre de formation"
 menu.compo.dpe_ouvert: 'DPE ouverts'
 menu.compo.exports: Exports
+menu.compo.exports_v2: 'Exports configurables V2'
 menu.compo.gestion_composante: 'Gérer ma composante'
 menu.compo.gestion_offre: "Gestion de l'offre"
+menu.compo.gestion_offre_etablissement: "Offre d'établissement"
 menu.compo.pilotage: Pilotage
 menu.compo.pilotage_visuel: 'Pilotage visuel'
 menu.compo.validation_dpe: 'Validation DPE'
@@ -42,10 +53,12 @@ menu.config.accreditations: Accréditations
 menu.config.duplication_campagne: 'Bascule & Duplication N ➔ N+1'
 menu.config.etablissement: Etablissement
 menu.config.faq: 'Configuration FAQ'
+menu.config.tutoriels: 'Tutoriels vidéo'
 menu.config.help: 'Configurations des aides'
 menu.config.langues: Langues
 menu.config.mentions: Mentions
 menu.config.menu_config_globale: 'Configuration globale'
+menu.config.menu_assistance: Assistance
 menu.config.menu_developpement: Développement
 menu.config.menu_etablissement: 'Configuration établissement'
 menu.config.nature_ue: 'Nature des UE/EC'
@@ -54,6 +67,7 @@ menu.config.offre_formation: 'Configuration Offre de formation'
 menu.config.plateforme_adminission: "Plateforme d'admission"
 menu.config.referentiels: 'Référentiels communs'
 menu.config.rythme_formation: 'Rythmes de formation'
+menu.config.sante_outils: 'Santé des outils & API'
 menu.config.statistiques_visites: 'Statistiques de visites'
 menu.config.styleguide: 'Consulter le styleguide'
 menu.config.traductions: 'Traductions et textes'
@@ -75,6 +89,7 @@ menu.conseils.description.synthese_modifs: 'Consulter la synthèse des modificat
 menu.detail_elts_mutualises: 'Détail des éléments mutualisés'
 menu.detail_fiches: 'Détail des fiches EC/matière'
 menu.detail_fiches_hd: 'Détail fiches EC/matières "hors diplômes"'
+menu.offre_etablissement_index: "Formations de l'établissement"
 menu.detail_mentions: 'Détail des formations'
 menu.detail_parcours: 'Détail des parcours'
 menu.droits.affectation_profils: 'Affectation des profils'
@@ -95,6 +110,8 @@ page.admin_styleguide_index.description: "Consulter le styleguide d'interface."
 page.api_site_web_documentation.description: "Contrats de l'API de publication de l'offre vers le site web."
 page.app_actualite_index.description: 'Gérer les actualités ORéOF.'
 page.app_admin_duplication_campagne_index.description: 'Assistant de duplication des maquettes pour une nouvelle campagne de collecte.'
+page.app_admin_sante_outils_index.description: 'Diagnostiquer Gotenberg, les services internes et les APIs externes, et relancer Gotenberg.'
+page.app_admin_sante_outils_index.title: 'Santé des outils & API'
 page.app_admin_statistiques_visites_index.description: 'Suivre les connexions et les pages vues à partir des journaux.'
 page.app_admin_versioning_index.description: 'Contrôler les fichiers JSON de versioning par campagne.'
 page.app_admin_workflow_index.description: 'Visualiser et analyser la cartographie des transitions de workflows.'
@@ -127,6 +144,9 @@ page.app_export_index.description: "Accéder aux exports des données de l'offre
 page.app_export_index.title: 'Gestion des Exports'
 page.app_faq_index.description: 'Gérer la FAQ.'
 page.app_faq_index.title: FAQ
+page.app_tutoriel_admin_index.description: 'Gérer les vidéos tutoriel.'
+page.app_tutoriel_admin_index.title: 'Tutoriels vidéo'
+menu.tutoriels: 'Tutoriels vidéo'
 page.app_formation_index.description: 'Détails des mentions/spécialités'
 page.app_formation_index.title: 'Détail des formations'
 page.app_formation_responsable_liste.description: 'Liste des responsables et co-responsables de formation.'
@@ -145,8 +165,18 @@ page.app_notication_liste.description: 'Paramétrer les notifications par profil
 page.app_notication_liste.title: Notifications
 page.app_offre_composante_index.description: "Gestion de l'offre de formation de votre composante. Capacités d''accueil, ouvertures, ..."
 page.app_offre_composante_index.title: "Gestion de l'offre de formation"
+page.app_offre_etablissement_composante_index.description: "Gestion de l'offre d'établissement de votre composante (hors accréditation). Modifications au fil de l'eau."
+page.app_offre_etablissement_composante_index.title: "Offre d'établissement"
+page.app_offre_etablissement_index.description: "Synthèse de l'offre de formation d'établissement. Processus simplifié au fil de l'eau."
+page.app_offre_etablissement_index.title: "Offre d'établissement"
 page.app_offre_index.description: 'Synthèse de l’offre de formation. Ouverture, plateformes, capacités et validations.'
 page.app_offre_index.title: "Gestion de l'offre et capacités"
+page.app_admin_pilotage_descriptifs_index.description: 'Revue et édition des textes de haut de page (automatiques ou spécifiques) des parcours de la campagne en cours.'
+page.app_admin_pilotage_descriptifs_index.title: 'Descriptifs haut de page'
+page.app_admin_pilotage_liens_courts_index.description: 'Revue et édition des liens courts (permaliens) des parcours de la campagne vers les plateformes externes.'
+page.app_admin_pilotage_liens_courts_index.title: 'Liens courts des parcours'
+page.app_admin_pilotage_parcours_descriptifs.description: 'Revue et édition des textes de haut de page (automatiques ou spécifiques) des parcours de la campagne en cours.'
+page.app_admin_pilotage_parcours_descriptifs.title: 'Descriptifs haut de page'
 page.app_parcours_lheo_invalid_list.description: "Contrôle de la conformité au format LHEO de l'offre"
 page.app_parcours_lheo_invalid_list.title: "Contrôle LHEO de l'offre"
 page.app_plaquette.description: 'Générer et consulter les plaquettes des formations.'

@@ -37,8 +37,8 @@ final class AccreditationDataTable extends AbstractAppDataTable
             NumberColumn::new('anneeDebut', 'Année début'),
             NumberColumn::new('anneeFin', 'Année fin'),
             NumberColumn::new('nbMentions', 'Nombre de mentions')
-                ->setOrderable(false)
-                ->setSearchable(false),
+                ->orderable(false)
+                ->searchable(false),
             YesNoBadgeColumn::new('actif', 'Active ?'),
         ];
     }

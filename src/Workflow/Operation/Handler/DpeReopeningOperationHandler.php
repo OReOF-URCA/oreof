@@ -25,12 +25,15 @@ final readonly class DpeReopeningOperationHandler implements OperationHandlerInt
         'reouvrir_sans_cfvu',
         'reouvrir_tacite_sans_cfvu',
         'reouvrir_avant_publie',
-        'reouvrir_tacite',
         'reouvrir_tacite_mccc',
-        'reouvrir_mccc',
+        // 'reouvrir_mccc' est géré par ReouvrirMcccOperationHandler (un seul handler par transition).
     ];
 
-    public function __construct(private EntityManagerInterface $entityManager)
+    public function __construct(
+        private EntityManagerInterface           $entityManager,
+        private \App\Service\VersioningParcours  $versioningParcours,
+        private \App\Service\VersioningFormation $versioningFormation,
+    )
     {
     }
 
@@ -65,6 +68,10 @@ final readonly class DpeReopeningOperationHandler implements OperationHandlerInt
         }
 
         $argumentaire = trim((string) ($context->input['argumentaire'] ?? ''));
+        $cleaned = preg_replace('/\s+/', '', $argumentaire);
+        if (mb_strlen($cleaned) < 5) {
+            throw new \DomainException('Le commentaire doit comporter au moins 5 caractères (hors espaces).');
+        }
         $sansCfvu = in_array($operation->transitionName, ['reouvrir_sans_cfvu', 'reouvrir_tacite_sans_cfvu'], true);
         $mcccOnly = in_array($operation->transitionName, ['reouvrir_mccc', 'reouvrir_tacite_mccc'], true);
         $niveauModification = match (true) {
@@ -89,5 +96,11 @@ final readonly class DpeReopeningOperationHandler implements OperationHandlerInt
 
         $subject->setEtatReconduction($niveauModification);
         $this->entityManager->persist($demande);
+
+        // Sauvegarde de la version de référence pour comparaison ultérieure lors de la clôture
+        $this->versioningParcours->saveVersionOfParcours($parcours, new \DateTimeImmutable('now'), true);
+        if ($parcours->isParcoursDefaut()) {
+            $this->versioningFormation->saveVersionOfFormation($formation, new \DateTimeImmutable('now'), true);
+        }
     }
 }

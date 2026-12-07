@@ -2,6 +2,195 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [2.9.0](https://github.com/OReOF-URCA/oreof/compare/v2.8.0...v2.9.0) (2026-12-03)
+
+
+### Features
+
+* **coherence:** implement coherence analysis feature for parcours and fiche matière ([390d81f](https://github.com/OReOF-URCA/oreof/commit/390d81f227d368089dbfbc1172bf41ab38f97d60))
+* **datatable:** update DataTables configuration and improve method chaining for better readability ([09b6534](https://github.com/OReOF-URCA/oreof/commit/09b6534e9e44de4fa81233ec0d83325f7da14807))
+* enhance JSON response handling and add filtering for formation stats ([6c2831e](https://github.com/OReOF-URCA/oreof/commit/6c2831eaf52734bfa1b54d28a7411cefcbff6929))
+* **export:** add command to seed default export V2 models and enhance visibility handling ([b8559e1](https://github.com/OReOF-URCA/oreof/commit/b8559e159620e1b2ccc044da1c74b455a809b76e))
+* **export:** introduce Export V2 functionality with new data structures and Excel export capabilities ([f6e9e5a](https://github.com/OReOF-URCA/oreof/commit/f6e9e5ab43a382a9817c3591be35cacbc3591659))
+* **export:** introduce Export V2 functionality with new data structures and Excel export capabilities ([d0dc722](https://github.com/OReOF-URCA/oreof/commit/d0dc722de2f545f2cbbaa80ad41d15480586adc3))
+* **export:** introduce Export V2 functionality with new data structures and Excel export capabilities ([fb7b59d](https://github.com/OReOF-URCA/oreof/commit/fb7b59df4a2c0dfe8067760e0f8b84b46ab09ff2))
+* **exports:** update export functions to include 'official' parameter for better control over document generation ([0faaf06](https://github.com/OReOF-URCA/oreof/commit/0faaf06cae19ecf775d6ddde58481e6c308f407e))
+* **fiche-matiere:** implement getStatsForFormations method and refactor stats calculation in controllers ([312ce3f](https://github.com/OReOF-URCA/oreof/commit/312ce3fca1d1a1286bf73190c4fcf36fdf6b570b))
+* **filters:** implement collapsible filter panel with advanced filter count and update filter UI components ([086f0da](https://github.com/OReOF-URCA/oreof/commit/086f0dafaa77e97b827a88a4ae45d9144680e955))
+* **formation:** enhance classique filter handling and add tests for visibility and selection ([f19249a](https://github.com/OReOF-URCA/oreof/commit/f19249ad8c1628f0718c66c891ad8cd2a2359f30))
+* improve access control for Fiche Matiere and enhance user permission checks ([6f84855](https://github.com/OReOF-URCA/oreof/commit/6f84855bd6fdc7327b6acec35d4bc5d1da417ad2))
+* **logos:** implement logo management with upload, update, and delete functionalities ([922b36f](https://github.com/OReOF-URCA/oreof/commit/922b36f69b463694dc4ceb481299a43b94d26a1d))
+* **parcours:** add export functionality for parcours and links, enhance automatic description recalculation ([782b11e](https://github.com/OReOF-URCA/oreof/commit/782b11e46e3348413e265f6f43327cbc17734de2))
+* **parcours:** add normalized codes Rome handling and update lien court management ([1150d24](https://github.com/OReOF-URCA/oreof/commit/1150d243bec45ca31a2233315c606fe1c3e3f1aa))
+* **parcours:** add normalized codes Rome handling and update lien court management ([e3b80f0](https://github.com/OReOF-URCA/oreof/commit/e3b80f07415a42fd8fccc7015474d21b1bbbf966))
+* **parcours:** add normalized codes Rome handling and update lien court management ([ea21792](https://github.com/OReOF-URCA/oreof/commit/ea217925937c58a1cf97919efc13cde2ad96fa84))
+* **parcours:** affichage du lien cours s'il existe ([7f606ca](https://github.com/OReOF-URCA/oreof/commit/7f606caf202a350bcceaf4569340cbe8cb077d26))
+* **parcours:** enhance query builder to exclude closed parcours and add type modification handling ([ee2e896](https://github.com/OReOF-URCA/oreof/commit/ee2e896daf9eaf1868dc11ca7bf163fea93f1dd5))
+* **parcours:** enhance query builder to exclude closed parcours and add type modification handling ([7318b0f](https://github.com/OReOF-URCA/oreof/commit/7318b0f162d1a99daa7be8aa62d4ed6140d86204))
+* **parcours:** update lien court handling in JSON export for parcours data ([9e06fb4](https://github.com/OReOF-URCA/oreof/commit/9e06fb42d03b619309c6a248a81692ea1e405dd2))
+* **parcours:** update setter methods to allow nullable values and add unit tests for form behavior ([e4f2c1c](https://github.com/OReOF-URCA/oreof/commit/e4f2c1c65e6d0b1b8178457f613a2f6e8557355f))
+* **pilotage:** afficher le lieu du parcours à côté de la composante ([538393d](https://github.com/OReOF-URCA/oreof/commit/538393daa731ae89670f15ebaab72f416fa0018b))
+* **pilotage:** filtrer les descriptifs par type de diplôme ([ee7a233](https://github.com/OReOF-URCA/oreof/commit/ee7a233f0327db3a0add40fd5b3e501565ddc89a))
+* **pilotage:** filtrer les liens courts par type de diplôme ([602255b](https://github.com/OReOF-URCA/oreof/commit/602255b180ef1966d4262a024164d33e487072e4))
+* **pilotage:** filtrer liens courts et descriptifs par type de diplôme ([bb0533f](https://github.com/OReOF-URCA/oreof/commit/bb0533f7945c74a89c2c309ac82b26f7ff227909))
+* refactor access control for Fiche Matiere and improve edit permissions handling ([7ad1307](https://github.com/OReOF-URCA/oreof/commit/7ad1307c48da76f20afccb0f6055ecd5723990de))
+* **user:** implement inline user creation for external accounts with email validation and domain handling ([5e3ee24](https://github.com/OReOF-URCA/oreof/commit/5e3ee247c741f43d502189765685f534bdd7a352))
+* **workflow:** enhance parcours validation with non-classique handling and competence checks ([f6faab2](https://github.com/OReOF-URCA/oreof/commit/f6faab238fd0711c2d7cbe4cc552231e5e0a2689))
+
+
+### Bug Fixes
+
+* **exports MCCC:** gestion des hauteurs de lignes selon les contenus ([baca196](https://github.com/OReOF-URCA/oreof/commit/baca1962e15380bf7813aee33367630f257e01cc))
+* **fiche_matiere:** restore tabsSlugFallback route and update its implementation ([1a82a6a](https://github.com/OReOF-URCA/oreof/commit/1a82a6a75eff6ba9412d5fe71fbfbf068d9df4d1))
+
+## [2.8.0](https://github.com/OReOF-URCA/oreof/compare/v2.7.0...v2.8.0) (2026-11-20)
+
+
+### Features
+
+* **access:** ajout du champ classique/non classique ([50962dd](https://github.com/OReOF-URCA/oreof/commit/50962dd481c7416e5bfe1b71e0dc42e6619964af))
+* **access:** enhance resource access control with support for multiple routes and timeline checks ([f6dd3b9](https://github.com/OReOF-URCA/oreof/commit/f6dd3b9ba94d18d6337d45db92b5004ba8b54fc2))
+* **access:** enhance transition management with timeline module checks and update recipient lists ([a6562cc](https://github.com/OReOF-URCA/oreof/commit/a6562cc349c4aae99d6b0a218fca20a186b7883d))
+* **autosave:** enhance autosave functionality with support for multiple pending fields and improved event handling ([4461d53](https://github.com/OReOF-URCA/oreof/commit/4461d535b510a051186e3a175c5e4950df22561e))
+* **bcc:** implement BCC cross-reference templates and update PDF export functionality ([900ee4c](https://github.com/OReOF-URCA/oreof/commit/900ee4c092c02555fa536b9b655999b0dfaca916))
+* **compétences:** implement management for transverse competencies with import and new UI components ([d3467cd](https://github.com/OReOF-URCA/oreof/commit/d3467cdeca3d4abce1367839c0b23ba669a6853d))
+* **conditional-fields:** enhance regimeInscription handling with conditional display and update logic ([fedcafa](https://github.com/OReOF-URCA/oreof/commit/fedcafaab32d4498e4c8e78c3bc2245df62fe8e4))
+* **descriptifs:** add management for parcours descriptifs with automatic and manual options ([7b76bc1](https://github.com/OReOF-URCA/oreof/commit/7b76bc122f3e946c356596366fb53f5b4750064e))
+* **documents:** CRUD admin et aperçu des documents ([1374884](https://github.com/OReOF-URCA/oreof/commit/13748843ac4ec2a39295b1a658db1b4643bd7786))
+* **documents:** CRUD admin et aperçu des documents ([5fcc4f5](https://github.com/OReOF-URCA/oreof/commit/5fcc4f504c55b69d854e3dba72fdd27c15697a91))
+* **documents:** page documents dynamique et aides à la rédaction V2 ([3b8e76e](https://github.com/OReOF-URCA/oreof/commit/3b8e76efbcb673e05d233cc9e747248f2c3218ec))
+* **documents:** page lisant public/docs, aides à la rédaction adaptées à la V2 ([79f0eda](https://github.com/OReOF-URCA/oreof/commit/79f0eda170b55fd05540b5523c1dab4d0de6ac58))
+* **etablissement:** implement management for establishment offers with new routes and validation transitions ([7fb0370](https://github.com/OReOF-URCA/oreof/commit/7fb0370a70bad0916f42bc1f95dfc1df32467acb))
+* **export:** add PDF export for modifications summary of offers ([59bf6bb](https://github.com/OReOF-URCA/oreof/commit/59bf6bb94ff8ca52abf7757f7b5e053575286ed7))
+* **floating-actions:** implement floating action menu for quick edits and scroll to top functionality ([c8436f7](https://github.com/OReOF-URCA/oreof/commit/c8436f7bbc02b76d9bb7fd9c8136ef93dbd8839e))
+* **floating-actions:** implement floating action menu for quick edits and scroll to top functionality ([ebba331](https://github.com/OReOF-URCA/oreof/commit/ebba331632e09bc2f390442603e8c7ef88289fc4))
+* **lien-court:** add 'lien_court' field to parcours and implement management features ([c144bae](https://github.com/OReOF-URCA/oreof/commit/c144baee61740d4d04a241c9eb38d7ff081eabcc))
+* **navigation:** catégorie Assistance dans le menu Administration ([dd95e20](https://github.com/OReOF-URCA/oreof/commit/dd95e202ae328617db1c3f4b535b577e77c4bdd9))
+* **navigation:** catégorie Assistance et Pilotage en mega-menu ([62f7d14](https://github.com/OReOF-URCA/oreof/commit/62f7d1477e9e8098e489058f81f8a052be04b925))
+* **navigation:** Pilotage en mega-menu à 4 colonnes ([4c92537](https://github.com/OReOF-URCA/oreof/commit/4c9253755e53e6f24a93791f4c7d5ed3599bee57))
+* **parcours:** enhance state management with new workflow options and validation updates ([29cebb2](https://github.com/OReOF-URCA/oreof/commit/29cebb2d10186f401a8b75b140beb709899342a9))
+* **regime-inscription:** refactor regime inscription handling to improve data retrieval and display logic ([854cd78](https://github.com/OReOF-URCA/oreof/commit/854cd783149473ec3ee722cda81fb7a279445190))
+* **reouverture:** add management for reopening requests with new UI components and validation ([d750358](https://github.com/OReOF-URCA/oreof/commit/d750358f50a30d4d8a2aaa7d057e48a390edb6f0))
+* **reouverture:** add management for reopening requests with new UI components and validation ([defec56](https://github.com/OReOF-URCA/oreof/commit/defec56f37cf978d47f9e791cc897789b4a03bc0))
+* **reouverture:** update success messages and unify toast notifications in closure handling ([0f04f44](https://github.com/OReOF-URCA/oreof/commit/0f04f44327d7924bf97428a9fa05ca0345282e83))
+
+
+### Bug Fixes
+
+* **actions:** update label from 'Modifier le DPE' to 'Modifier la formation' ([afadc8e](https://github.com/OReOF-URCA/oreof/commit/afadc8ee1bef291c5437c979aa746aad077dbf8e))
+* **autosave:** sur blur pour les trix editor/textarea ([dc19f87](https://github.com/OReOF-URCA/oreof/commit/dc19f87aa7d7d3f19cffbfa7b9c4f3cb2528d8e6))
+* **formation:** « Modifier le DPE » et bannière respectent le verrou du workflow ([56adeeb](https://github.com/OReOF-URCA/oreof/commit/56adeeb674a501206d7f71cb0fefa59023bd575e))
+* **LheoXMLv2:** enhance competence display with detailed learning objectives ([8ac5cba](https://github.com/OReOF-URCA/oreof/commit/8ac5cba0332d13e0c6c5c7cd96fa6ff1906b2557))
+* **modifier:** adjust HTML structure for better readability and maintainability ([229a064](https://github.com/OReOF-URCA/oreof/commit/229a06446cd094c45f60d426ca4d657b7ede809c))
+* **navigation:** remet « Consulter l'offre de formation » dans Pilotage ([9ff1d21](https://github.com/OReOF-URCA/oreof/commit/9ff1d217a939468e30a292244b7c5ff77b937bc9))
+* **parcours:** add contenuFormation field to ParcoursStep1Type for better user input ([e271b57](https://github.com/OReOF-URCA/oreof/commit/e271b57cb99b1afd1a709147cc9620bc5b6ad806))
+* **parcours:** update terminology from DPE to parcours for consistency ([616ff38](https://github.com/OReOF-URCA/oreof/commit/616ff38335ddca4ff9d731c8fc427eceab09f4eb))
+* **rome:** enhance event handling for code input and improve search result interaction ([25c3a4e](https://github.com/OReOF-URCA/oreof/commit/25c3a4e0c0ec169d63f035cd173d5767631a4572))
+* **translations:** ajouter les traductions manquantes ([22bd48c](https://github.com/OReOF-URCA/oreof/commit/22bd48c4a91a370856df4f8054e7ba5a27507a26))
+* **translations:** ajouter les traductions manquantes affichées comme clés ([bbf4a2a](https://github.com/OReOF-URCA/oreof/commit/bbf4a2a718bb0948a44371defe3fc625873d0657))
+* **translations:** update validation messages for clarity and consistency ([941b790](https://github.com/OReOF-URCA/oreof/commit/941b7908d7f63fdca0fb7c78c72bde337af996f4))
+* **ui:** puces, numérotation et liens visibles dans les champs texte riche ([05929d9](https://github.com/OReOF-URCA/oreof/commit/05929d994311862a1752a81359728908b531f7d9))
+* **ui:** puces, numérotation et liens visibles dans les champs texte riche ([6e93f44](https://github.com/OReOF-URCA/oreof/commit/6e93f44d5afecf76b0464b2ef6715d3018971ab3))
+* **versioning:** remove duplicate niveau entry and exit codes in LheoXMLv2.php; add unit test for VersioningFormation service ([e843edc](https://github.com/OReOF-URCA/oreof/commit/e843edcb1014f0418ee3fb685fd128251dd0d91d))
+* **versioning:** update regime inscription handling to support BackedEnum and reset formation text differences ([d030e66](https://github.com/OReOF-URCA/oreof/commit/d030e664fb2243a8916a5603b73d91684d386a1a))
+
+## [2.7.0](https://github.com/OReOF-URCA/oreof/compare/v2.6.0...v2.7.0) (2026-11-13)
+
+
+### Features
+
+* export avec choix de la date CFVU ([641342d](https://github.com/OReOF-URCA/oreof/commit/641342dd330277474dea567ee6d3ccbadbd96bef))
+* **fiche-matiere:** afficher le bouton modifier en permanence et désactivé si non ouverte ([bc4115c](https://github.com/OReOF-URCA/oreof/commit/bc4115cab4ef7a8f5ba08f7cec3b8b4c061f10d4))
+* **fiche-matiere:** commande app:fiche-matiere:check-completion pour vérifier et persister la complétion des onglets ([ab31bbf](https://github.com/OReOF-URCA/oreof/commit/ab31bbf950451799c6699254cc760b4cc7e41959))
+* **ldap:** implement LdapLookupResult for structured LDAP responses and enhance user lookup functionality ([94ed09c](https://github.com/OReOF-URCA/oreof/commit/94ed09c8cdf1962d8d72092876aaee6320829330))
+* synthèse IA des modifications de fiche matière pour ROLE_ADMIN ([1fa7cc1](https://github.com/OReOF-URCA/oreof/commit/1fa7cc154da1539b3341f242f3aee2eceef8bda2))
+* **user:** enhance user creation process with LDAP checks and handle existing users ([a13ee10](https://github.com/OReOF-URCA/oreof/commit/a13ee10db5be676a29845e025d8203cc1453910d))
+* **user:** enhance user profile management with role-based access control and modal redirection for RF/CORF changes ([baa26f2](https://github.com/OReOF-URCA/oreof/commit/baa26f219bc1db8358d9c729209e37c3d2c0c559))
+
+
+### Bug Fixes
+
+* **change-rf:** traductions, libellés et confirmation de suppression ([eaefc2b](https://github.com/OReOF-URCA/oreof/commit/eaefc2b30f198bd0f11dc32c9a47c9ae201d3ef7))
+* **diff:** renommer la méthode statique categoryLabel en labelForCategory pour éviter conflit Twig ([2f15701](https://github.com/OReOF-URCA/oreof/commit/2f157010d3c838652ef679377a70d211914df3c9))
+* export ([fd2fc5b](https://github.com/OReOF-URCA/oreof/commit/fd2fc5b6dd4db2a0313d97cdf5637ad47141dc69))
+* **fiche-matiere:** sécurisation modal workflow view null et configuration dynamique IA ([98d781c](https://github.com/OReOF-URCA/oreof/commit/98d781c4b9ec886c40ecf94930d56a7f09521575))
+* **form:** passer le champ apiKey en PasswordType dans EtablissementApiKeyEntryType ([c47703f](https://github.com/OReOF-URCA/oreof/commit/c47703f3b19bce4bafb2e09382ddf7388a9040eb))
+* **form:** préserver la valeur existante des clés API dans FormView pour PasswordType ([febd4c8](https://github.com/OReOF-URCA/oreof/commit/febd4c89b57a7459dc23f580d301badb3425586c))
+* **templates:** thème de formulaire form_theme_v2 dans les templates encore sur l'ancien ([d238a0c](https://github.com/OReOF-URCA/oreof/commit/d238a0c46318a18ca9dfddfb45be2930f8cbab13))
+* **validation:** traductions de la modale de lot RF/Co-RF et décompte des étapes à jour ([b75acad](https://github.com/OReOF-URCA/oreof/commit/b75acad3ac33b1d9cbf5c080326427b35320b698))
+* **workflow:** réouverture « sans CFVU » et création des formations non classiques ([905acfc](https://github.com/OReOF-URCA/oreof/commit/905acfc47f1c6bc988a4b3bc96e0fcc219664d05))
+* **workflow:** réouverture sans CFVU, création formations non classiques, thème de formulaire ([e58042b](https://github.com/OReOF-URCA/oreof/commit/e58042b739e6b615c344e2e43109a37edf7034b4))
+
+## [2.6.0](https://github.com/OReOF-URCA/oreof/compare/v2.5.0...v2.6.0) (2026-11-12)
+
+
+### Features
+
+* actions depuis offre ([95bba59](https://github.com/OReOF-URCA/oreof/commit/95bba59b234a08541d48e95ca21cef06ddc2ae52))
+* add modal de vérification pour la partie offre ([42f7523](https://github.com/OReOF-URCA/oreof/commit/42f7523bca6b02091cc1d77db18821a9dcfa962e))
+* affichage compétence en BUT + synchro ([3ca9800](https://github.com/OReOF-URCA/oreof/commit/3ca9800dc33d60c8de02886be97c45ec8781d388))
+* ajout d'un user depuis ldap ([65f005d](https://github.com/OReOF-URCA/oreof/commit/65f005da8b474845e6a0daf2ab3559423de0b2ee))
+* ajout type parcours dans libellé ([502ff84](https://github.com/OReOF-URCA/oreof/commit/502ff84be7e61324d704b937d3b5cf896005524f))
+* Amélioration partie portail/tronc commun ([a2a9546](https://github.com/OReOF-URCA/oreof/commit/a2a9546fc0f397e28f25751d3476da2cc5b39bc9))
+* badge portail + somme + global sur plateforme ([8660766](https://github.com/OReOF-URCA/oreof/commit/86607667dd7d4834756832bac204397d80404f67))
+* commande création année ([5215e0d](https://github.com/OReOF-URCA/oreof/commit/5215e0db7780b2afaf57c4ef0717fb5f461441fd))
+* commande de mise à jour des tabcheck ([738921a](https://github.com/OReOF-URCA/oreof/commit/738921a2de1cd526e3f59d0e60b346366d72402f))
+* comparaison + corrections statistiques ([d42914e](https://github.com/OReOF-URCA/oreof/commit/d42914ecf5d1921e57a54a330a946466811925cd))
+* DPE (module campagne, boutons de la page parcours) et corrections diverses ([6d0b562](https://github.com/OReOF-URCA/oreof/commit/6d0b562cb60d8761411e834762fd0157ee48372e))
+* export avec ville ([20df466](https://github.com/OReOF-URCA/oreof/commit/20df4661bfdec3a9b131914a027eb0abc81568bd))
+* export offre, amélioration des exports ([b492290](https://github.com/OReOF-URCA/oreof/commit/b492290f8e64eedb71c13990644cfaedca710496))
+* gestion modifier/réouverture parcours ([cfa10b7](https://github.com/OReOF-URCA/oreof/commit/cfa10b775c759f4db9a73479310603d9b6dbd68f))
+* **i18n:** clés des modales dans le panneau « Textes de la page » ([2099136](https://github.com/OReOF-URCA/oreof/commit/20991365bc064703dfe90b755c9aa7d92c7fc114))
+* **i18n:** contenus de modales hors fichiers *modal* en clés de traduction ([3d1715e](https://github.com/OReOF-URCA/oreof/commit/3d1715e43cd97b0bd021db2b9108d71cf7642b8c))
+* **i18n:** textes des modales en clés + panneaux aide/traductions au-dessus des modales ([f1e853f](https://github.com/OReOF-URCA/oreof/commit/f1e853fb29b8f3309092ec9f452b73adb432807e))
+* **i18n:** textes des modales en clés de traduction (domaine modal) ([c6a265a](https://github.com/OReOF-URCA/oreof/commit/c6a265a0036a9faa1e70752aecb6ae7388cd951f))
+* listes des TD sur mention ([cf4a26c](https://github.com/OReOF-URCA/oreof/commit/cf4a26ca6b6fb3a2cf284170814052e60345845c))
+* mention avec accréditation + classique/non classique sur formation ([8f234df](https://github.com/OReOF-URCA/oreof/commit/8f234dfc2c6de9f4f86b9ac403f9dd8196f385c5))
+* modification PV ([c744d4c](https://github.com/OReOF-URCA/oreof/commit/c744d4c172f91e91195d29ea7bbb28d3cd4ceda9))
+* parties conseils ([b10230d](https://github.com/OReOF-URCA/oreof/commit/b10230dc2ab6b3dc2c32d4b8c90c5aa08b6be556))
+* sauvegarde des filtres ([11ebe4c](https://github.com/OReOF-URCA/oreof/commit/11ebe4c2e24a88a22b7787df04834317f87c91b4))
+* synchro BUT avec années ([87a290a](https://github.com/OReOF-URCA/oreof/commit/87a290ae9293d0f45be06785d93ece8d1c6294ff))
+
+
+### Bug Fixes
+
+* affichage des noms de TC ([a0857bb](https://github.com/OReOF-URCA/oreof/commit/a0857bb1dbe0508370b0f13403280784aa8c7608))
+* affichage du label ([979b6a6](https://github.com/OReOF-URCA/oreof/commit/979b6a658c267bcd8af608b0e9dd52eb1ae17b0e))
+* ajout remarque fermeture définitive ([4f2940d](https://github.com/OReOF-URCA/oreof/commit/4f2940d683ac221eede52207d6f0729cbc6c61b5))
+* bug non ([aa9f101](https://github.com/OReOF-URCA/oreof/commit/aa9f1012965a9a592ecdfcd516f68beccf2f57c0))
+* calcul semestre BUT ([cba7f84](https://github.com/OReOF-URCA/oreof/commit/cba7f844c37c52df5ca4bb0dc285b7b46ae19dd3))
+* capacité ([8a430e8](https://github.com/OReOF-URCA/oreof/commit/8a430e8bfecbc456f6e65c25f8ef6a620daf3f00))
+* **ci:** erreurs PHPStan du contrôleur Offre (déjà rouges sur v2) ([dcbadbb](https://github.com/OReOF-URCA/oreof/commit/dcbadbbb1ec0dd8774e43f2568f2929ac0578e2b))
+* **ci:** mises à jour de sécurité Symfony (composer audit) ([8e1fd09](https://github.com/OReOF-URCA/oreof/commit/8e1fd0927bdbb6423e36d88ae34b51678c77fb0c))
+* **ci:** PHPStan, type du paramètre par référence de synchroniserDonneesAnnee ([3229517](https://github.com/OReOF-URCA/oreof/commit/3229517b16b12c28785ef246fdf288db68fc6fe5))
+* **ci:** rafraîchir le content-hash de composer.lock ([d7a3262](https://github.com/OReOF-URCA/oreof/commit/d7a326215e5f255eafb85b781e6b2293661335db))
+* clés dans le json, v2 ([c8059cc](https://github.com/OReOF-URCA/oreof/commit/c8059ccf135f13fc444dd5e50f554fdf7f4bf659))
+* correction texte ([951db9f](https://github.com/OReOF-URCA/oreof/commit/951db9f80bf50bf8354d83441e89efe3d46c170b))
+* creation d'une formation ([241e499](https://github.com/OReOF-URCA/oreof/commit/241e499ecfcee8687db8e9458aec2e66a4da2d84))
+* delete avec ancienne modal bootstrap retirée ([4a6b22b](https://github.com/OReOF-URCA/oreof/commit/4a6b22b74ab3980e30ae8e345dd55d1dab32e3ef))
+* edit type diplome ([2605099](https://github.com/OReOF-URCA/oreof/commit/260509972d5426eafe3db11d41169405acdf4625))
+* export ([14d16ba](https://github.com/OReOF-URCA/oreof/commit/14d16bad551fbb6c63d1d1cf8ea2725461195331))
+* export des portails ([9f20ba2](https://github.com/OReOF-URCA/oreof/commit/9f20ba2af5be520a442c605592d576e9aa4f9110))
+* Filtrage année 1 inutiles/incohérentes ([1b919aa](https://github.com/OReOF-URCA/oreof/commit/1b919aa5fd86d8af8ade823762d6123d35cfc37a))
+* **i18n:** textes et traductions manquantes du changement de responsable ([ce467df](https://github.com/OReOF-URCA/oreof/commit/ce467dfc03f1e9de17fb693d79fa1374cef89c88))
+* **i18n:** textes et traductions manquantes du changement de responsable ([7b7a25a](https://github.com/OReOF-URCA/oreof/commit/7b7a25ae0eb433ead6a33037c5cf4c03623a4040))
+* icone sur les sections ([3cc5a47](https://github.com/OReOF-URCA/oreof/commit/3cc5a47296c584b6c86f4bbb4e7f520fcfccab2f))
+* import BUT, optimisations ([26a226c](https://github.com/OReOF-URCA/oreof/commit/26a226c4367a7821d52371980d9abbc7dc2ca9fb))
+* **offre:** 500 sur la modale de synthèse de formation ([11a221a](https://github.com/OReOF-URCA/oreof/commit/11a221aaebf66ad5aa96cdb3fc3995382abe81cf))
+* **offre:** 500 sur la modale de synthèse de formation ([c2804aa](https://github.com/OReOF-URCA/oreof/commit/c2804aa0528563115b455c89c89dd2901662b15c))
+* saisie impossible avec reload dom ([863661e](https://github.com/OReOF-URCA/oreof/commit/863661e81b54b5f8063d51087570f20e9dc7d569))
+* sort ([0fe8f68](https://github.com/OReOF-URCA/oreof/commit/0fe8f68c1dc4645d6983719bae4c954f67c1823e))
+* suppression capacité accueil inutile sur formation/parcours ([734b12f](https://github.com/OReOF-URCA/oreof/commit/734b12f1d0ffada0c3e9c83672662718ec8376b5))
+* synchronisation BUT et isolation maquettes ([66aa33e](https://github.com/OReOF-URCA/oreof/commit/66aa33e337842e1213203704a15a817cfc4d40c8))
+* tab présentation ([85b851d](https://github.com/OReOF-URCA/oreof/commit/85b851d09a3495e69b79f1c7a3fa5ea5ed22f33f))
+* total capacité des portails ([a030be1](https://github.com/OReOF-URCA/oreof/commit/a030be12c1376752dd1366f7ea316816f712b8c7))
+* tri ([e1c2b87](https://github.com/OReOF-URCA/oreof/commit/e1c2b878411cea1451cae18c7f1b73a77c812b7b))
+* tris par défaut ([b78346f](https://github.com/OReOF-URCA/oreof/commit/b78346f4bc62bc4147d8dad8fb355ca2c1a639cc))
+* troncs communs sur index ([aeef85a](https://github.com/OReOF-URCA/oreof/commit/aeef85ae1166d92cd785c1652fdacb67fd3c20e8))
+* **ui:** aide et panneau de traductions utilisables modale ouverte ([a40022a](https://github.com/OReOF-URCA/oreof/commit/a40022ae45dafecf3a12a87433f89e40757cf1a0))
+* **validation:** liste des demandes de changement RF/Co-RF vide côté composante ([4c36126](https://github.com/OReOF-URCA/oreof/commit/4c361265b2c129cf8bb2464bd7e4998e7019bd76))
+* **validation:** liste des demandes de changement RF/Co-RF vide côté composante ([f4ebaa0](https://github.com/OReOF-URCA/oreof/commit/f4ebaa0957d3a288b9f30f6f768cf822a0a9f88c))
+
 ## [2.5.0](https://github.com/OReOF-URCA/oreof/compare/v2.4.1...v2.5.0) (2026-10-30)
 
 

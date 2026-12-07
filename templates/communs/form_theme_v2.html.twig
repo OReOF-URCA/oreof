@@ -132,6 +132,71 @@
     {{ parent() }}
 {% endblock form_widget_simple %}
 
+{% block cfvu_date_widget %}
+    {% set cfvuDates = (user_data is defined and user_data.campagneCollecte) ? user_data.campagneCollecte.cfvuTimelineDates : [] %}
+    {% if cfvuDates is not empty %}
+        {% set presetValues = [] %}
+        {% for td in cfvuDates %}
+            {% if td.date %}
+                {% set presetValues = presetValues|merge([td.date|date('Y-m-d')]) %}
+            {% endif %}
+        {% endfor %}
+
+        {% if value is not empty %}
+            {% if value in presetValues %}
+                {% set selectedOption = value %}
+            {% else %}
+                {% set selectedOption = 'custom' %}
+            {% endif %}
+        {% elseif presetValues|length == 1 %}
+            {% set selectedOption = presetValues[0] %}
+            {% set value = presetValues[0] %}
+        {% else %}
+            {% set selectedOption = '' %}
+        {% endif %}
+
+        {% set selectClass = 'w-full p-2 rounded-sm font-bold focus:ring-4 focus:ring-indigo-50 focus:border-indigo-500 outline-none transition-all shadow-sm appearance-none bg-secondary-50 border border-secondary-200 text-secondary-800 cursor-pointer dark:bg-secondary-900 dark:border-secondary-700 dark:text-secondary-100' %}
+        <div {{ stimulus_controller('cfvu-date', { required: required }) }} class="space-y-2">
+            <div class="relative">
+                <select id="{{ id }}_cfvu_select"
+                        class="{{ selectClass }}"
+                        data-cfvu-date-target="select"
+                        data-action="change->cfvu-date#onSelectChange"
+                        aria-label="{{ label ? label|trans(label_translation_parameters, translation_domain) : 'Date de la CFVU' }}"
+                        {% if required %}required="required"{% endif %}>
+                    <option value="" {% if selectedOption == '' %}selected{% endif %}>Choisir une date de CFVU de la timeline…</option>
+                    {% for td in cfvuDates %}
+                        {% if td.date %}
+                            {% set tdDate = td.date|date('Y-m-d') %}
+                            {% set tdLabel = td.libelle ? (td.libelle ~ ' (' ~ td.date|date('d/m/Y') ~ ')') : ('CFVU du ' ~ td.date|date('d/m/Y')) %}
+                            <option value="{{ tdDate }}" {% if selectedOption == tdDate %}selected{% endif %}>{{ tdLabel }}</option>
+                        {% endif %}
+                    {% endfor %}
+                    <option value="custom" {% if selectedOption == 'custom' %}selected{% endif %}>Autre date (saisie libre)…</option>
+                </select>
+                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-secondary-400">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </div>
+            </div>
+
+            <div data-cfvu-date-target="customContainer"
+                 class="{{ selectedOption == 'custom' ? '' : 'hidden' }}"
+                 {% if selectedOption != 'custom' %}hidden{% endif %}>
+                <label for="{{ id }}" class="block text-xs font-semibold text-secondary-600 dark:text-secondary-300 mb-1">
+                    Préciser une autre date de CFVU
+                </label>
+                {% set attr = attr|merge({'data-cfvu-date-target': 'input'}) %}
+                {% set required = (selectedOption == 'custom' and required) %}
+                {{ block('form_widget_simple') }}
+            </div>
+        </div>
+    {% else %}
+        {{ block('form_widget_simple') }}
+    {% endif %}
+{% endblock cfvu_date_widget %}
+
 {# --- TEXTAREA --- #}
 {% block textarea_widget %}
     {% set maxlength = attr.maxlength|default(attr['maxlength']|default(maxLength|default(form.vars.attr.maxlength|default(null)))) %}
@@ -351,20 +416,34 @@
 
 
 {% block inline_create_entity_select_row %}
+    {% set isUserInline = is_user_inline|default(false) and form.nom is defined %}
+    {% set establishmentDomain = establishment_domain|default('@univ-reims.fr') %}
     {% set helpContent = form_help(form) %}
     {% set widgetAttr = attr %}
     {% set descriptions = widgetAttr['aria-describedby']|default('')|split(' ') %}
     {% if helpContent|trim != '' and (id ~ '_help') not in descriptions %}
         {% set descriptions = descriptions|merge([id ~ '_help']) %}
     {% endif %}
-    {% if errors|length > 0 %}
+    {% set hasChildErrors = form.entity.vars.errors|length > 0 or form.new.vars.errors|length > 0 or (isUserInline and (form.nom.vars.errors|length > 0 or form.prenom.vars.errors|length > 0)) %}
+    {% set showNewInput = form.new.vars.value is not empty or form.new.vars.errors|length > 0 or (isUserInline and (form.nom.vars.errors|length > 0 or form.prenom.vars.errors|length > 0)) %}
+    {% set showExternalPanel = isUserInline and showNewInput and (is_external_email|default(false) or form.nom.vars.errors|length > 0 or form.prenom.vars.errors|length > 0) %}
+    {% if errors|length > 0 or hasChildErrors %}
         {% if (id ~ '_errors') not in descriptions %}{% set descriptions = descriptions|merge([id ~ '_errors']) %}{% endif %}
         {% set widgetAttr = widgetAttr|merge({'aria-invalid': 'true'}) %}
     {% endif %}
     {% if descriptions|join(' ')|trim != '' %}
         {% set widgetAttr = widgetAttr|merge({'aria-describedby': descriptions|join(' ')|trim}) %}
     {% endif %}
-    <div class="field-group space-y-2 group mb-4" data-controller="inline-create">
+    {% set inlineCreateCsrf = (isUserInline and app is defined and app.request is not null) ? csrf_token('inline_create_user') : '' %}
+    <div class="field-group space-y-2 group mb-4"
+         data-controller="inline-create"
+            {% if isUserInline %}
+                data-inline-create-is-user-value="true"
+                data-inline-create-domain-value="{{ establishmentDomain }}"
+                data-inline-create-create-url-value="{{ path('app_user_inline_create') }}"
+                data-inline-create-csrf-token-value="{{ inlineCreateCsrf }}"
+            {% endif %}
+    >
         <div class="flex justify-between items-center">
             {{ block('form_label_inline_create_entity_select') }}
         </div>
@@ -387,13 +466,79 @@
 
         {{ form_widget(form.new, {
             attr: widgetAttr|merge({
-                class: 'input-field hidden w-full p-4 bg-emerald-50 border border-emerald-200 rounded-2xl font-semibold outline-none',
+                class: ('input-field ' ~ (showNewInput ? '' : 'hidden ') ~ 'w-full p-4 bg-emerald-50 border border-emerald-200 rounded-2xl font-semibold outline-none dark:bg-secondary-900 dark:border-success-700 dark:text-secondary-100')|trim,
                 'data-inline-create-target': 'newInput',
-                'data-inline-create-original-required': form.entity.vars.required ? '1' : '0'
-
+                'data-inline-create-original-required': form.entity.vars.required ? '1' : '0',
+                'data-action': (widgetAttr['data-action']|default('') ~ ' input->inline-create#onNewInput change->inline-create#onNewChange keydown.enter->inline-create#onEnterKey')|trim
             })
         }) }}
+
+        {% if isUserInline %}
+            <div data-inline-create-target="externalPanel"
+                 class="{{ showExternalPanel ? '' : 'hidden ' }}rounded-xl border border-warning-300 bg-warning-50 p-4 space-y-3 dark:border-warning-700 dark:bg-warning-900/30">
+                <div class="flex items-start gap-2 text-xs text-warning-800 dark:text-warning-200">
+                    <twig:UX:Icon name="icon:warning" class="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true"/>
+                    <p data-inline-create-target="externalNotice">
+                        Adresse externe au domaine de l'établissement (<strong>{{ establishmentDomain }}</strong>) : ce
+                        compte n'est pas vérifié via LDAP. Un compte local sera créé avec les informations ci-dessous.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        {{ form_row(form.prenom, {
+                            attr: form.prenom.vars.attr|default({})|merge({
+                                'data-action': 'input->inline-create#onNameInput change->inline-create#onSubFieldChange keydown.enter->inline-create#onEnterKey'
+                            })
+                        }) }}
+                    </div>
+                    <div>
+                        {{ form_row(form.nom, {
+                            attr: form.nom.vars.attr|default({})|merge({
+                                'data-action': 'input->inline-create#onNameInput change->inline-create#onSubFieldChange keydown.enter->inline-create#onEnterKey'
+                            })
+                        }) }}
+                    </div>
+                </div>
+
+                <div>
+                    {{ form_row(form.sendAccessEmail, {
+                        attr: form.sendAccessEmail.vars.attr|default({})|merge({
+                            'data-action': 'change->inline-create#onSubFieldChange'
+                        })
+                    }) }}
+                    <p class="text-xs text-secondary-600 dark:text-secondary-300 mt-1">
+                        Si coché, un mot de passe temporaire sera généré et envoyé par email à cette personne pour lui
+                        permettre de se connecter à ORéOF.
+                    </p>
+                </div>
+            </div>
+
+            <div data-inline-create-target="autosaveActions"
+                 class="hidden flex flex-wrap items-center justify-between gap-3 pt-1">
+                <twig:Button
+                        type="button"
+                        variant="success"
+                        size="sm"
+                        :soft="false"
+                        icon="icon:add"
+                        label="Créer et sélectionner ce compte"
+                        dataAction="click->inline-create#submitInlineAutosave"
+                        :attr="{'data-inline-create-target': 'autosaveSubmitButton'}"
+                />
+                <span class="text-xs text-secondary-500 dark:text-secondary-400">
+                    Le compte sera créé puis enregistré sur ce champ.
+                </span>
+            </div>
+
+            <div data-inline-create-target="inlineError"
+                 role="alert"
+                 class="hidden text-sm font-semibold text-danger-700 dark:text-danger-300"></div>
+        {% endif %}
+
         {{ helpContent|raw }}
+        {{ form_errors(form.entity) }}
+        {{ form_errors(form.new) }}
         {{ form_errors(form) }}
     </div>
 {% endblock %}

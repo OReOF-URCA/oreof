@@ -10,6 +10,7 @@
 namespace App\Controller\FicheMatiere;
 
 use App\Controller\BaseController;
+use App\DTO\TranslatableKey;
 use App\Entity\FicheMatiere;
 use App\Form\FicheMatiereStep1Type;
 use App\Form\FicheMatiereStep1bType;
@@ -23,26 +24,31 @@ use App\Repository\BlocCompetenceRepository;
 use App\Repository\ButCompetenceRepository;
 use App\Repository\ElementConstitutifRepository;
 use App\Repository\FicheMatiereMutualisableRepository;
+use App\Repository\FicheMatiereRepository;
 use App\Repository\FicheMatiereTabStateRepository;
 use App\Repository\TypeDiplomeRepository;
+use App\Service\Ai\FicheMatiereAiSynthesizer;
+use App\Service\FicheMatiere\FicheMatiereDiffAnalyzer;
 use App\Service\VersioningFicheMatiere;
 use App\TypeDiplome\Exceptions\TypeDiplomeNotFoundException;
 use App\TypeDiplome\McccDisplayInterface;
+use App\Utils\Access;
+use App\Utils\TurboStreamResponseFactory;
 use Jfcherng\Diff\DiffHelper;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/fiche-matiere/v2', name: 'fiche_matiere_v2_')]
 class FicheMatiereController extends BaseController
 {
-    #[Route('/{slug}/modifier', name: 'modifier')]
+    #[Route('/{id}/modifier', name: 'modifier', requirements: ['id' => '\d+'])]
     #[Breadcrumb(menuKey: 'offre.detail_fiches')]
     public function modifier(
         Request                        $request,
         FicheMatiereTabStateRepository $statesRepo,
-        #[MapEntity(mapping: ['slug' => 'slug'])]
         FicheMatiere                   $ficheMatiere,
         BreadcrumbService              $breadcrumb
     ): Response {
@@ -50,7 +56,10 @@ class FicheMatiereController extends BaseController
         $breadcrumb->add('Modifier');
 
         if (!$this->isGranted('EDIT', $ficheMatiere)) {
-            $this->addFlash('danger', 'La fiche matière est verrouillée et ne peut pas être modifiée.');
+            $message = !$ficheMatiere->isModifiable()
+                ? 'La fiche matière est verrouillée et ne peut pas être modifiée.'
+                : 'Vous n\'avez pas les droits de modification sur cette fiche matière.';
+            $this->addFlash('danger', $message);
 
             $url = $this->generateUrl('fiche_matiere_v2_voir', ['slug' => $ficheMatiere->getSlug()]);
             $response = $this->redirect($url);
@@ -60,19 +69,12 @@ class FicheMatiereController extends BaseController
         }
 
         $tabStates = $statesRepo->indexByTabKey($ficheMatiere);
-        $referer = $request->headers->get('referer');
-
-        if ($referer === null || false === str_contains($referer, 'parcours')) {
-            $source = 'liste';
-        } else {
-            //todo: gérer le retour et gérer retour vers hors diploôme
-            $source = 'parcours';
-            $link = $referer . '?step=4';
-        }
+        ['source' => $source, 'link' => $link] = $this->resolveReturnNavigation($request, $ficheMatiere);
 
         $parameters = [
             'tab' => 'identite',
             'source' => $source,
+            'link' => $link,
             'fiche_matiere' => $ficheMatiere,
             'form' => $this->createForm(FicheMatiereStep1Type::class, $ficheMatiere),
             'titre' => 'Identité de la fiche matière',
@@ -94,17 +96,43 @@ class FicheMatiereController extends BaseController
         return $this->render('fiche_matiere_v2/modifier.html.twig', array_merge($parameters, []));
     }
 
+    #[Route('/{slug}/modifier', name: 'modifier_slug_fallback')]
+    public function modifierSlugFallback(
+        #[MapEntity(mapping: ['slug' => 'slug'])]
+        FicheMatiere $ficheMatiere
+    ): Response
+    {
+        return $this->redirectToRoute('fiche_matiere_v2_modifier', ['id' => $ficheMatiere->getId()]);
+    }
+
     #[Route('/{slug}', name: 'voir', methods: ['GET'])]
     #[Breadcrumb(menuKey: 'offre.detail_fiches')]
     public function show(
-        #[MapEntity(mapping: ['slug' => 'slug'])]
-        FicheMatiere                       $ficheMatiere,
+        string                 $slug,
+        FicheMatiereRepository $ficheMatiereRepository,
         ElementConstitutifRepository       $elementConstitutifRepository,
         FicheMatiereMutualisableRepository $ficheMatiereMutualisableRepository,
         TypeDiplomeRepository              $typeDiplomeRepository,
         VersioningFicheMatiere             $ficheMatiereVersioningService,
+        FicheMatiereDiffAnalyzer           $ficheMatiereDiffAnalyzer,
         BreadcrumbService                  $breadcrumb
     ): Response {
+        $ficheMatiere = $ficheMatiereRepository->findOneBy(['slug' => $slug]);
+        if (null === $ficheMatiere && is_numeric($slug)) {
+            $ficheMatiere = $ficheMatiereRepository->find((int)$slug);
+            if ($ficheMatiere !== null && $ficheMatiere->getSlug() !== null) {
+                return $this->redirectToRoute('fiche_matiere_v2_voir', ['slug' => $ficheMatiere->getSlug()]);
+            }
+        }
+
+        if (null === $ficheMatiere) {
+            throw $this->createNotFoundException(sprintf('Fiche matière non trouvée pour "%s".', $slug));
+        }
+
+        if (!$this->isGranted('SHOW', $ficheMatiere)) {
+            throw $this->createAccessDeniedException('Vous n\'avez pas accès à cette fiche matière.');
+        }
+
         $breadcrumb->add($ficheMatiere->getLibelle());
 
 
@@ -142,10 +170,15 @@ class FicheMatiereController extends BaseController
         $textDifferences = $ficheMatiereVersioningService
             ->getStringDifferencesWithBetweenFicheMatiereAndLastVersion($ficheMatiere);
 
+        $changeReport = $this->isGranted('ROLE_ADMIN')
+            ? $ficheMatiereDiffAnalyzer->analyze($ficheMatiere)
+            : null;
+
         $ficheMatiereParcours = $ficheMatiereMutualisableRepository->findByFicheMatieres($ficheMatiere);
         $ecParcours = $elementConstitutifRepository->findByFicheMatiereParcours($ficheMatiere);
         return $this->render('fiche_matiere_v2/voir.html.twig', [
             'ficheMatiere' => $ficheMatiere,
+            'isEditable' => $this->isGranted('EDIT', $ficheMatiere),
             'ficheMatiereParcours' => $ficheMatiereParcours,
             'ecParcours' => $ecParcours,
             'formation' => $formation,
@@ -157,19 +190,64 @@ class FicheMatiereController extends BaseController
             'bccs' => $bccs,
             'typeMccc' => $ficheMatiere->getTypeMccc(),
             'stringDifferences' => $textDifferences,
-            'cssDiff' => $cssDiff
+            'cssDiff' => $cssDiff,
+            'changeReport' => $changeReport,
         ]);
     }
 
+    #[Route('/{slug}/synthese-modifications', name: 'synthese_modifications', methods: ['GET'])]
+    #[IsGranted('ROLE_ADMIN')]
+    public function syntheseModifications(
+        #[MapEntity(mapping: ['slug' => 'slug'])]
+        FicheMatiere               $ficheMatiere,
+        Request                    $request,
+        FicheMatiereDiffAnalyzer   $ficheMatiereDiffAnalyzer,
+        FicheMatiereAiSynthesizer  $aiSynthesizer,
+        TurboStreamResponseFactory $turboStream,
+    ): Response {
+        $rawSource = (string) $request->query->get('source', 'auto');
+        $source = in_array($rawSource, ['auto', 'snapshot', 'origine_n1'], true) ? $rawSource : 'auto';
+        $refresh = $request->query->getBoolean('refresh', false);
 
-    #[Route('/{slug}/modifier/tabs/{tab}', name: 'tabs')]
+        $report = $ficheMatiereDiffAnalyzer->analyze($ficheMatiere, $source);
+        $aiSummary = $aiSynthesizer->summarize($report, $refresh);
+
+        return $turboStream->streamOpenModalFromTemplates(
+            new TranslatableKey(
+                'fiche_matiere_v2.synthese_modifications.modal_title',
+                ['%libelle%' => (string) $ficheMatiere->getLibelle()],
+                'modal'
+            ),
+            new TranslatableKey(
+                'fiche_matiere_v2.synthese_modifications.modal_subtitle',
+                ['%source%' => $report->sourceLabel],
+                'modal'
+            ),
+            'fiche_matiere_v2/_modal_synthese_modifications.html.twig',
+            [
+                'ficheMatiere' => $ficheMatiere,
+                'report' => $report,
+                'aiSummary' => $aiSummary,
+                'selectedSource' => $source,
+                'cssDiff' => DiffHelper::getStyleSheet(),
+            ],
+            'fiche_matiere_v2/_modal_synthese_modifications_footer.html.twig',
+            [
+                'ficheMatiere' => $ficheMatiere,
+                'report' => $report,
+                'selectedSource' => $source,
+            ]
+        );
+    }
+
+
+    #[Route('/{id}/modifier/tabs/{tab}', name: 'tabs', requirements: ['id' => '\d+'])]
     public function tabs(
         FicheMatiereTabStateRepository $statesRepo,
         BlocCompetenceRepository       $blocCompetenceRepository,
         ButCompetenceRepository        $butCompetenceRepository,
         ElementConstitutifRepository   $elementConstitutifRepository,
         TypeDiplomeRepository          $typeDiplomeRepository,
-        #[MapEntity(mapping: ['slug' => 'slug'])]
         FicheMatiere                   $ficheMatiere,
         string                         $tab,
         Request                        $request
@@ -184,13 +262,7 @@ class FicheMatiereController extends BaseController
             return $response;
         }
 
-        $referer = $request->headers->get('referer');
-
-        if ($referer === null || false === str_contains($referer, 'parcours')) {
-            $source = 'liste';
-        } else {
-            $source = 'parcours';
-        }
+        ['source' => $source, 'link' => $link] = $this->resolveReturnNavigation($request, $ficheMatiere);
 
         $formation = $ficheMatiere->getParcours()?->getFormation();
         $isBut = $formation?->getTypeDiplome()?->getLibelleCourt() === 'BUT';
@@ -294,6 +366,7 @@ class FicheMatiereController extends BaseController
             'texte_help' => $texte_help,
             'tabStates' => $tabStates,
             'source' => $source,
+            'link' => $link,
             'isBut' => $isBut,
             'isHd' => $isHd,
             'formation' => $formation,
@@ -318,5 +391,53 @@ class FicheMatiereController extends BaseController
         return $this->render('fiche_matiere_v2/modifier.html.twig', array_merge($parameters, [
             'tab' => $tabView,
         ]));
+    }
+
+    #[Route('/{slug}/modifier/tabs/{tab}', name: 'tabs_slug_fallback')]
+    public function tabsSlugFallback(
+        #[MapEntity(mapping: ['slug' => 'slug'])]
+        FicheMatiere $ficheMatiere,
+        string       $tab
+    ): Response
+    {
+        return $this->redirectToRoute('fiche_matiere_v2_tabs', ['id' => $ficheMatiere->getId(), 'tab' => $tab]);
+    }
+
+    /**
+     * @return array{source: 'liste'|'parcours', link: ?string}
+     */
+    private function resolveReturnNavigation(Request $request, FicheMatiere $ficheMatiere): array
+    {
+        $referer = $request->headers->get('referer');
+
+        if ($referer !== null && str_contains($referer, 'parcours')) {
+            if (str_contains($referer, '/parcours/v2/') || str_contains($referer, 'step=')) {
+                $link = $referer;
+            } else {
+                $separator = str_contains($referer, '?') ? '&' : '?';
+                $link = $referer . $separator . 'step=4';
+            }
+
+            return [
+                'source' => 'parcours',
+                'link' => $link,
+            ];
+        }
+
+        $parcours = $ficheMatiere->getParcours();
+        if ($referer === null && $parcours !== null) {
+            return [
+                'source' => 'liste',
+                'link' => $this->generateUrl('parcours_v2_tabs', [
+                    'parcours' => $parcours->getId(),
+                    'tab' => 'maquette',
+                ]),
+            ];
+        }
+
+        return [
+            'source' => 'liste',
+            'link' => null,
+        ];
     }
 }

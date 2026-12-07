@@ -1,0 +1,22 @@
+{# Bandeau d'identification partagé pour les PDF standards ORéOF #}
+<div class="oreof-banner{{ accent|default('copper') == 'indigo' ? ' oreof-banner-indigo' : '' }}">
+    <div class="oreof-banner-row">
+        <div class="oreof-banner-main">
+            {% if kicker is defined and kicker is not empty %}
+                <div class="oreof-banner-kicker">{{ kicker }}</div>
+            {% endif %}
+            <div class="oreof-banner-title">{{ title }}</div>
+            {% if subtitle is defined and subtitle is not empty %}
+                <div class="oreof-banner-subtitle">{{ subtitle }}</div>
+            {% endif %}
+            {% if meta is defined and meta is not empty %}
+                <div class="oreof-banner-meta">{{ meta }}</div>
+            {% endif %}
+        </div>
+        {% if badge_label is defined and badge_label is not empty %}
+            <div class="oreof-banner-side">
+                <span class="badge{{ badge_tone|default('') ? ' badge-' ~ badge_tone : '' }}">{{ badge_label }}</span>
+            </div>
+        {% endif %}
+    </div>
+</div>

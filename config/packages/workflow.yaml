@@ -152,7 +152,7 @@ framework:
         valider_parcours: # Soumettre du resp de parcours vers formation
           from: 'en_cours_redaction'
           to: 'soumis_parcours'
-          #guard: "service('App\\\\Workflow\\\\Service\\\\ValidationService').canTransition(subject, 'soumis_parcours')"
+          guard: "subject.getFormation() != null and subject.getFormation().isClassique()"
           metadata:
             validation:
               step: soumis_parcours
@@ -277,7 +277,7 @@ framework:
         valider_central:
           from: 'soumis_central'
           to: 'soumis_cfvu'
-          #          guard: "service('App\\\\Workflow\\\\Service\\\\ValidationService').canTransition(subject, 'soumis_cfvu')"
+          guard: "subject.getFormation() != null and subject.getFormation().isClassique()"
           metadata:
             validation:
               step: soumis_cfvu
@@ -296,6 +296,7 @@ framework:
         reserver_central:
           from: 'soumis_central'
           to: 'en_cours_redaction'
+          guard: "subject.getFormation() != null and subject.getFormation().isClassique()"
           metadata:
             recipients: [ 'DPE', 'RF', 'CoRF', 'RP', 'CoRP' ]
             titre_with_parcours: 'La fiche du parcours %%s de la formation %%s a reçu des réserves par le SES'
@@ -313,6 +314,7 @@ framework:
         valider_publication_directe:
           from: 'soumis_central'
           to: 'valide_a_publier'
+          guard: "subject.getFormation() != null and subject.getFormation().isClassique()"
           metadata:
             recipients: [ 'DPE', 'RF', 'CoRF', 'RP', 'CoRP' ]
             type: valider
@@ -477,51 +479,22 @@ framework:
         valider_tacite_composante:
           from: 'tacite_reconduction'
           to: 'soumis_central'
+          guard: "subject.getFormation() != null and subject.getFormation().isClassique()"
           metadata:
-            recipients: [ 'RF', 'CoRF', 'RP', 'CoRP' ]
+            recipients: [ 'DPE', 'RF', 'CoRF', 'RP', 'CoRP' ]
+            label: 'Valider la tacite reconduction'
+            description: 'Reconduire le parcours sans modification'
             type: valider
-            #            btn: success
-            #            icon: ph:check
             button_class: 'success'
             button_icon: 'ph:check'
-        reouvrir_tacite:
-          from: 'tacite_reconduction'
-          to: 'en_cours_redaction'
-          metadata:
-            type: reouvrir
-            button_class: 'warning'
-            button_icon: 'flowbite:undo-outline'
-            description: 'Relancer le parcours pour la nouvelle année'
-            context:
-              aliases:
-                argumentaire: motif
-            form:
-              fields: [ ]
-        #        reouvrir_tacite:
-        #          from: 'tacite_reconduction'
-        #          to: 'en_cours_redaction'
-        #          metadata:
-        #            recipients: [ 'DPE', 'RF', 'CoRF', 'RP', 'CoRP' ]
-        #            label: 'Réouvrir pour modification'
-        #            type: 'reouvrir'
-        #            description: 'Réouvrir le parcours reconduit pour modifications'
-        #            button_class: 'info'
-        #            button_icon: 'flowbite:edit-outline'
-        #            handler: "valider_commentaire"
-        #            form:
-        #              fields:
-        #                - name: argumentaire
-        #                  type: textarea
-        #                  required: true
-        #                  label: "Argumentaire"
-        #                  options:
-        #                    attr: { rows: 6 }
         ##### Rouvrir #####
         reouvrir_mccc:
           from: 'publie'
           to: 'en_cours_redaction'
+          guard: "subject.getFormation() != null and subject.getFormation().isClassique()"
           metadata:
             recipients: [ 'DPE', 'RF', 'CoRF', 'RP', 'CoRP' ]
+            timeline_modules: [ 'maquettes', 'mccc' ]
             label: 'Réouvrir (MCCC)'
             description: 'Réouvrir pour modification des MCCC'
             button_class: 'info'
@@ -532,11 +505,16 @@ framework:
                 argumentaire: motif
             form:
               type: 'App\Form\Workflow\ArgumentaireType'
+              options:
+                argumentaire_required: true
+                min_length: 5
         reouvrir_sans_cfvu:
           from: 'publie'
           to: 'en_cours_redaction_ss_cfvu'
+          guard: "subject.getFormation() != null and subject.getFormation().isClassique()"
           metadata:
             recipients: [ 'DPE', 'RF', 'CoRF', 'RP', 'CoRP' ]
+            timeline_modules: [ 'descriptifs' ]
             label: 'Modification sans CFVU'
             description: 'Modifications mineures sans passage en CFVU'
             button_class: 'info'
@@ -550,14 +528,17 @@ framework:
               submit_label: "Valider la demande"
               type: 'App\Form\Workflow\ArgumentaireType'
               options:
-                argumentaire_required: false
+                argumentaire_required: true
+                min_length: 5
 
 
         reouvrir_tacite_mccc:
           from: 'tacite_reconduction'
           to: 'en_cours_redaction'
+          guard: "subject.getFormation() != null and subject.getFormation().isClassique()"
           metadata:
             recipients: [ 'DPE', 'RF', 'CoRF', 'RP', 'CoRP' ]
+            timeline_modules: [ 'maquettes', 'mccc' ]
             label: 'Réouvrir (MCCC)'
             description: 'Réouvrir pour modification des MCCC'
             button_class: 'info'
@@ -566,11 +547,16 @@ framework:
             context: *dpe_argumentaire_context
             form:
               type: 'App\Form\Workflow\ArgumentaireType'
+              options:
+                argumentaire_required: true
+                min_length: 5
         reouvrir_tacite_sans_cfvu:
           from: 'tacite_reconduction'
           to: 'en_cours_redaction_ss_cfvu'
+          guard: "subject.getFormation() != null and subject.getFormation().isClassique()"
           metadata:
             recipients: [ 'DPE', 'RF', 'CoRF', 'RP', 'CoRP' ]
+            timeline_modules: [ 'descriptifs' ]
             label: 'Modification sans CFVU'
             description: 'Modifications mineures sans passage en CFVU'
             button_class: 'info'
@@ -584,7 +570,8 @@ framework:
               submit_label: "Valider la demande"
               type: 'App\Form\Workflow\ArgumentaireType'
               options:
-                argumentaire_required: false
+                argumentaire_required: true
+                min_length: 5
 
         reouvrir_avant_publie:
           from: 'valide_a_publier'
@@ -604,7 +591,8 @@ framework:
               submit_label: "Valider la demande"
               type: 'App\Form\Workflow\ArgumentaireType'
               options:
-                argumentaire_required: false
+                argumentaire_required: true
+                min_length: 5
 
         valider_ouverture_sans_cfvu:
           from: 'en_cours_redaction_ss_cfvu'
@@ -691,6 +679,97 @@ framework:
             button_class: 'success'
             button_icon: 'ph:check'
             description: '--'
+        # Transitions spécifiques aux parcours d'établissement (non classiques / au fil de l'eau)
+        transmettre_ses_etablissement:
+          from: 'en_cours_redaction'
+          to: 'soumis_central'
+          guard: "subject.getFormation() != null and not subject.getFormation().isClassique()"
+          metadata:
+            recipients: [ 'DPE', 'RF', 'CoRF', 'RP', 'CoRP' ]
+            titre_with_parcours: "Le parcours %%s de votre formation %%s a été soumis à validation au SES"
+            titre: 'Un parcours de votre formation %%s a été soumis à validation au SES'
+            type: valider
+            label: 'btn.offre_v2.composante.transmettre_ses_etablissement'
+            button_class: 'success'
+            button_icon: 'ph:paper-plane-tilt'
+            form:
+              fields: [ ]
+        valider_ses_etablissement:
+          from: 'soumis_central'
+          to: 'valide_cfvu'
+          guard: "subject.getFormation() != null and not subject.getFormation().isClassique()"
+          metadata:
+            recipients: [ 'DPE', 'RF', 'CoRF', 'RP', 'CoRP' ]
+            titre_with_parcours: 'La fiche du parcours %%s de la formation %%s a été validée par le SES'
+            titre: 'La fiche de la formation %%s a été validée par le SES'
+            type: valider
+            label: 'btn.offre_v2.composante.valider_ses_etablissement'
+            button_class: 'success'
+            button_icon: 'ph:check'
+            form:
+              fields: [ ]
+        reserver_ses_etablissement:
+          from: 'soumis_central'
+          to: 'en_cours_redaction'
+          guard: "subject.getFormation() != null and not subject.getFormation().isClassique()"
+          metadata:
+            recipients: [ 'DPE', 'RF', 'CoRF', 'RP', 'CoRP' ]
+            titre_with_parcours: 'La fiche du parcours %%s de la formation %%s a reçu des réserves par le SES'
+            titre: 'La fiche de la formation %%s a reçue des réserves par le SES'
+            type: reserver
+            label: 'btn.offre_v2.composante.reserver_ses_etablissement'
+            button_class: 'warning'
+            button_icon: 'material-symbols:fact-check-outline-sharp'
+            context:
+              aliases:
+                argumentaire: motif
+            form:
+              type: 'App\Form\Workflow\ArgumentaireType'
+              options:
+                argumentaire_required: true
+                min_length: 5
+        reouvrir_relecture_etablissement:
+          from: 'valide_cfvu'
+          to: 'en_cours_redaction'
+          guard: "subject.getFormation() != null and not subject.getFormation().isClassique()"
+          metadata:
+            recipients: [ 'DPE', 'RF', 'CoRF', 'RP', 'CoRP' ]
+            label: 'btn.offre_v2.composante.reouvrir_etablissement'
+            description: 'Réouvrir pour modification au fil de l’eau'
+            button_class: 'warning'
+            button_icon: 'flowbite:undo-outline'
+            type: 'reouvrir'
+            context:
+              aliases:
+                argumentaire: motif
+            form:
+              title: "Réouvrir le parcours"
+              submit_label: "Valider la demande"
+              type: 'App\Form\Workflow\ArgumentaireType'
+              options:
+                argumentaire_required: true
+                min_length: 5
+        reouvrir_etablissement:
+          from: 'publie'
+          to: 'en_cours_redaction'
+          guard: "subject.getFormation() != null and not subject.getFormation().isClassique()"
+          metadata:
+            recipients: [ 'DPE', 'RF', 'CoRF', 'RP', 'CoRP' ]
+            label: 'btn.offre_v2.composante.reouvrir_etablissement'
+            description: 'Réouvrir pour modification au fil de l’eau'
+            button_class: 'warning'
+            button_icon: 'flowbite:undo-outline'
+            type: 'reouvrir'
+            context:
+              aliases:
+                argumentaire: motif
+            form:
+              title: "Réouvrir le parcours"
+              submit_label: "Valider la demande"
+              type: 'App\Form\Workflow\ArgumentaireType'
+              options:
+                argumentaire_required: true
+                min_length: 5
     fiche:
       type: 'workflow'
       marking_store:
@@ -980,6 +1059,7 @@ framework:
         transmettre:
           from: 'brouillon'
           to: 'soumis_ses'
+          guard: "subject.getFormation() != null and subject.getFormation().isClassique()"
           metadata:
             type: valider
             label: 'btn.offre_v2.composante.transmettre'
@@ -990,6 +1070,7 @@ framework:
         valider_ses:
           from: 'soumis_ses'
           to: 'soumis_cfvu'
+          guard: "subject.getFormation() != null and subject.getFormation().isClassique()"
           metadata:
             type: valider
             label: 'Valider et transmettre au CFVU'
@@ -998,11 +1079,51 @@ framework:
         reserver_ses:
           from: 'soumis_ses'
           to: 'brouillon'
+          guard: "subject.getFormation() != null and subject.getFormation().isClassique()"
           metadata:
             type: reserver
             label: 'Renvoyer pour modifications'
             btn: warning
             icon: material-symbols:fact-check-outline-sharp
+        # Transitions spécifiques aux formations d'établissement (non classiques / au fil de l'eau)
+        transmettre_etablissement:
+          from: 'brouillon'
+          to: 'soumis_ses'
+          guard: "subject.getFormation() != null and not subject.getFormation().isClassique()"
+          metadata:
+            type: valider
+            label: 'btn.offre_v2.composante.transmettre_etablissement'
+            btn: success
+            icon: ph:check
+            hasUpload: false
+            hasUploadNote: false
+        valider_ses_etablissement:
+          from: 'soumis_ses'
+          to: 'publie'
+          guard: "subject.getFormation() != null and not subject.getFormation().isClassique()"
+          metadata:
+            type: valider
+            label: 'btn.offre_v2.composante.valider_ses_etablissement'
+            btn: success
+            icon: ph:check
+        reserver_ses_etablissement:
+          from: 'soumis_ses'
+          to: 'brouillon'
+          guard: "subject.getFormation() != null and not subject.getFormation().isClassique()"
+          metadata:
+            type: reserver
+            label: 'btn.offre_v2.composante.reserver_ses_etablissement'
+            btn: warning
+            icon: material-symbols:fact-check-outline-sharp
+        reouvrir_etablissement:
+          from: 'publie'
+          to: 'brouillon'
+          guard: "subject.getFormation() != null and not subject.getFormation().isClassique()"
+          metadata:
+            type: reserver
+            label: 'btn.offre_v2.composante.reouvrir_etablissement'
+            btn: warning
+            icon: flowbite:undo-outline
         valider_cfvu_avec_pv:
           from: 'soumis_cfvu'
           to: 'publie'

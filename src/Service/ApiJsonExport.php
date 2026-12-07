@@ -98,6 +98,9 @@ class ApiJsonExport
                         ->findLastCfvuVersion($parcours);
                     if ($isV2 === false) {
                         $checkIsValidCurrentYearParcours = count($lastVersion) > 0 && $lheoXmlService->isValidLHEO($parcours);
+                        if(($parcours->getFormation()->getTypeDiplome()->isClassique() ?? false) === false) {
+                            $checkIsValidCurrentYearParcours = false;
+                        }
                     } elseif ($isV2 === true) {
                         $checkIsValidCurrentYearParcours = count($lastVersion) > 0 && $lheoV2->isValidLHEO($parcours);
                     }
@@ -128,8 +131,22 @@ class ApiJsonExport
                             )
                         ];
                         if ($isV2) {
+                            $parcoursVersionObj = ($lastVersionData !== null && isset($lastVersionData['parcours']) && $lastVersionData['parcours'] instanceof Parcours)
+                                ? $lastVersionData['parcours']
+                                : $parcours;
+                            $codesRome = $parcoursVersionObj->getCodesRomeNormalized();
+                            if (empty($codesRome)) {
+                                $codesRome = $parcours->getCodesRomeNormalized();
+                            }
+
+                            $lienCourt = ($parcours->getLienCourt() !== null && $parcours->getLienCourt() !== '') ? $parcours->getLienCourt() : '';
+
                             $parcoursData['annee'] = $campagneCourante->getAnnee();
                             $parcoursData['uuid_parcours'] = $this->getUuidForParcours($parcours);
+                            $parcoursData['lien-court'] = $lienCourt;
+                            $parcoursData['metadata'] = [
+                                'code-rome' => $codesRome,
+                            ];
                         }
                         $tParcours[] = $parcoursData;
 
@@ -210,6 +227,9 @@ class ApiJsonExport
                 foreach ($formationAnneeSuivante->getParcours() as $parcoursAnneeSuivante) {
                     if ($isV2 === false) {
                         $checkIsValidNextYearParcours = $lheoXmlService->isValidLHEO($parcoursAnneeSuivante);
+                        if (($parcoursAnneeSuivante?->getFormation()?->getTypeDiplome()?->isClassique() ?? false) === false) {
+                            $checkIsValidNextYearParcours = false;
+                        }
                     } elseif ($isV2 === true) {
                         $checkIsValidNextYearParcours = $lheoV2->isValidLHEO($parcoursAnneeSuivante);
                     }
@@ -230,8 +250,14 @@ class ApiJsonExport
                                     )
                                 ];
                                 if ($isV2) {
+                                    $codesRomeNext = $parcoursAnneeSuivante->getCodesRomeNormalized();
+                                    $lienCourtNext = ($parcoursAnneeSuivante->getLienCourt() !== null && $parcoursAnneeSuivante->getLienCourt() !== '') ? $parcoursAnneeSuivante->getLienCourt() : '';
                                     $parcoursDataNext['annee'] = $campagneSuivante->getAnnee();
                                     $parcoursDataNext['uuid_parcours'] = $this->getUuidForParcours($parcoursAnneeSuivante);
+                                    $parcoursDataNext['lien-court'] = $lienCourtNext;
+                                    $parcoursDataNext['metadata'] = [
+                                        'code-rome' => $codesRomeNext,
+                                    ];
                                 }
                                 $addedParcours[] = $parcoursDataNext;
                             }

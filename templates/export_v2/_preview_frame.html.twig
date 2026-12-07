@@ -1,0 +1,145 @@
+{% set resolvedFrameId = frameId|default('export_v2_preview_frame') %}
+{% set showCheckboxes = table.selectableRows and not (hideRowSelection|default(false)) and table.rows is not empty %}
+
+<turbo-frame id="{{ resolvedFrameId }}">
+    <div class="overflow-hidden rounded-xl border border-secondary-200 bg-surface shadow-sm dark:border-secondary-700">
+        <div class="flex flex-col gap-3 border-b border-secondary-200 bg-secondary-50/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between dark:border-secondary-700 dark:bg-secondary-900/50">
+            <div class="min-w-0 space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="inline-flex items-center gap-1.5 text-sm font-bold text-text dark:text-secondary-100">
+                        <twig:UX:Icon name="ph:table-light" class="h-4 w-4 text-primary-600 dark:text-primary-400"/>
+                        {{ table.title }}
+                    </span>
+                    <twig:Badge label="{{ table.totalRows }} ligne{{ table.totalRows > 1 ? 's' : '' }}"
+                                variant="primary"/>
+                    <twig:Badge label="{{ table.columns|length }} colonne{{ table.columns|length > 1 ? 's' : '' }}"
+                                variant="secondary"/>
+                    {% if table.truncated %}
+                        <twig:Badge label="Aperçu limité à {{ table.previewLimit }}" variant="warning"/>
+                    {% endif %}
+                    {% if showCheckboxes %}
+                        <span
+                                data-export-v2-target="selectionBadge"
+                                class="{{ filter.selectedDpeIds is empty ? 'hidden' : '' }} inline-flex items-center gap-1.5 rounded-full border border-success-300 bg-success-50 px-2.5 py-0.5 text-xs font-semibold text-success-700 dark:border-success-700 dark:bg-success-900/30 dark:text-success-300"
+                        >
+                            <span data-export-v2-target="selectionCount">{{ filter.selectedDpeIds|length }}</span>
+                            <span>cochée(s) pour export</span>
+                            <button
+                                    type="button"
+                                    class="ml-1 underline hover:no-underline"
+                                    data-action="click->export-v2#clearRowSelection"
+                            >
+                                Tout décocher
+                            </button>
+                        </span>
+                    {% endif %}
+                </div>
+                <p class="truncate text-xs text-secondary-600 dark:text-secondary-400" title="{{ table.subtitle }}">
+                    {{ table.subtitle }}
+                </p>
+            </div>
+
+            <div class="flex shrink-0 items-center gap-2">
+                <a
+                        href="{{ downloadUrl }}"
+                        data-turbo="false"
+                        data-export-v2-target="downloadLink"
+                        class="app-btn app-btn-success inline-flex items-center gap-2 text-xs font-semibold"
+                >
+                    <twig:UX:Icon name="icon:download" class="h-4 w-4"/>
+                    <span data-export-v2-target="downloadLinkLabel">
+                        {% if showCheckboxes and filter.selectedDpeIds is not empty %}
+                            Télécharger la sélection ({{ filter.selectedDpeIds|length }})
+                        {% else %}
+                            Télécharger Excel (.xlsx)
+                        {% endif %}
+                    </span>
+                </a>
+            </div>
+        </div>
+
+        {% if table.truncated %}
+            <div class="flex items-center gap-2 border-b border-warning-200 bg-warning-50/70 px-5 py-2.5 text-xs text-warning-800 dark:border-warning-800/50 dark:bg-warning-900/20 dark:text-warning-200">
+                <twig:UX:Icon name="icon:info" class="h-4 w-4 shrink-0"/>
+                <span>
+                    L'aperçu affiche les <strong>{{ table.rows|length }}</strong> premières lignes sur <strong>{{ table.totalRows }}</strong>.
+                    {% if showCheckboxes %}
+                        Si aucune case n'est cochée, le fichier Excel contiendra l'intégralité des {{ table.totalRows }} lignes.
+                    {% else %}
+                        Le fichier Excel téléchargé contiendra l'intégralité des {{ table.totalRows }} lignes.
+                    {% endif %}
+                </span>
+            </div>
+        {% endif %}
+
+        {% if table.rows is empty %}
+            <div class="px-6 py-12 text-center">
+                <p class="text-sm font-semibold text-secondary-700 dark:text-secondary-200">
+                    Aucune ligne ne correspond aux filtres sélectionnés.
+                </p>
+                <p class="mt-1 text-xs text-secondary-500 dark:text-secondary-400">
+                    Élargissez le périmètre (composantes, formations, parcours) ou ajustez les filtres complémentaires.
+                </p>
+            </div>
+        {% else %}
+            <div class="max-h-[620px] overflow-auto">
+                <table class="min-w-full divide-y divide-secondary-200 text-xs dark:divide-secondary-700">
+                    <thead class="sticky top-0 z-10 bg-secondary-100 dark:bg-secondary-800">
+                    <tr>
+                        {% if showCheckboxes %}
+                            <th scope="col"
+                                class="w-10 border-b border-secondary-200 px-3 py-2.5 text-center dark:border-secondary-700">
+                                <label class="inline-flex cursor-pointer items-center justify-center">
+                                    <input
+                                            type="checkbox"
+                                            class="h-4 w-4 rounded border-secondary-300 text-primary-600 focus:ring-primary-500"
+                                            data-export-v2-target="selectAllRows"
+                                            data-action="change->export-v2#toggleAllRows"
+                                            aria-label="Tout sélectionner dans l'aperçu"
+                                    >
+                                </label>
+                            </th>
+                        {% endif %}
+                        {% for col in table.columns %}
+                            <th scope="col"
+                                class="whitespace-nowrap border-b border-secondary-200 px-3 py-2.5 font-semibold text-secondary-700 dark:border-secondary-700 dark:text-secondary-200 {{ col.align == 'right' ? 'text-right' : (col.align == 'center' ? 'text-center' : 'text-left') }}">
+                                {{ col.label }}
+                            </th>
+                        {% endfor %}
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-secondary-100 bg-surface dark:divide-secondary-800">
+                    {% for rowIdx, row in table.rows %}
+                        {% set rowId = table.rowIds[rowIdx] ?? null %}
+                        <tr class="transition-colors hover:bg-secondary-50/80 dark:hover:bg-secondary-800/40">
+                            {% if showCheckboxes %}
+                                <td class="px-3 py-2 text-center align-top">
+                                    {% if rowId is not null %}
+                                        <label class="inline-flex cursor-pointer items-center justify-center">
+                                            <input
+                                                    type="checkbox"
+                                                    value="{{ rowId }}"
+                                                    class="h-4 w-4 rounded border-secondary-300 text-primary-600 focus:ring-primary-500"
+                                                    data-export-v2-target="rowCheckbox"
+                                                    data-action="change->export-v2#onRowSelectionChange"
+                                                    {% if rowId in filter.selectedDpeIds %}checked{% endif %}
+                                                    aria-label="Sélectionner la ligne {{ rowId }}"
+                                            >
+                                        </label>
+                                    {% endif %}
+                                </td>
+                            {% endif %}
+                            {% for idx, col in table.columns %}
+                                {% set cell = row[idx] is defined ? row[idx] : '' %}
+                                <td class="px-3 py-2 align-top text-secondary-700 dark:text-secondary-200 {{ col.wrap ? 'min-w-[220px] max-w-[340px] whitespace-pre-line break-words' : 'whitespace-nowrap' }} {{ col.align == 'right' ? 'text-right tabular-nums' : (col.align == 'center' ? 'text-center' : 'text-left') }}">
+                                    {{ cell }}
+                                </td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+</turbo-frame>

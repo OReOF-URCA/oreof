@@ -1,7 +1,7 @@
 # Installation ORéOF v2
 
 Quand lire : installer un poste de dev, déployer en production, dépanner l'environnement.
-À mettre à jour si : `../docker-compose.yml`, `../Makefile`, prérequis PHP/Node, variables d'environnement, transports Messenger.
+À mettre à jour si : `update.sh`, `../docker-compose.yml`, `../Makefile`, prérequis PHP/Node, variables d'environnement, transports Messenger.
 
 ## Développement (stack Docker `oreof-stack`)
 
@@ -37,8 +37,9 @@ make reset-passwords APP=v2                                   # tous les mots de
 - Prérequis : PHP 8.4+ (`ctype`, `iconv`, `zip`, `intl`, `pdo_mysql`, `opcache`), MariaDB/MySQL, Composer 2,
   Node.js 20+, Nginx/Apache avec document root `public/`.
 - Variables d'environnement système (jamais dans un `.env` versionné) : `APP_ENV=prod`, `APP_DEBUG=0`, `APP_SECRET`,
-  `DATABASE_URL`, `MAILER_DSN`, `LDAP_*`, `MERCURE_*` selon usage.
-- Écriture pour l'utilisateur web : `var/cache/`, `var/log/`, `var/sessions/`.
+  `DATABASE_URL`, `MAILER_DSN`, `LDAP_*`, `MERCURE_*`, `GOTENBERG_DSN` (et `GOTENBERG_RESTART_COMMAND` pour autoriser la
+  relance depuis l'admin `/administration/sante-outils`) selon usage.
+- Écriture pour l'utilisateur web : `var/cache/`, `var/log/`, `var/sessions/`, `translations/`.
 
 ```bash
 composer install --no-dev --prefer-dist --optimize-autoloader
@@ -51,7 +52,7 @@ php bin/console messenger:consume async_export async_email async_mccc_backup --t
 ```
 
 Déploiement cible (releases + bascule atomique, heures creuses) : `docs/ops/ci-cd.md`. Déploiement manuel actuel : tag de release → dépendances + build → secrets → migrations → cache → redémarrage PHP-FPM/serveur web et
-workers → contrôle de `var/log/` et de l'application. Un script `update.sh` (situé dans le dossier parent ou à la racine) automatise ces étapes de mise à jour et la configuration robuste des permissions (ACLs, chown/chmod) :
+workers → contrôle de `var/log/` et de l'application. Un script `update.sh` (situé dans le dossier parent ou à la racine) automatise ces étapes de mise à jour, fusionne automatiquement les traductions modifiées en production (`translations/*.yaml`) avec les nouvelles clés Git (sans conflit, avec priorité aux libellés de production) et configure les permissions (ACLs, chown/chmod) :
 
 ```bash
 ./update.sh [OPTIONS]
@@ -62,6 +63,11 @@ workers → contrôle de `var/log/` et de l'application. Un script `update.sh` (
 #   -g, --group=<nom>   Groupe propriétaire des fichiers (défaut : groupe web www-data)
 #   -b, --branch=<nom>  Branche cible pour git pull (défaut : v2)
 ```
+
+Fichiers modifiés sur le serveur : `package.json`, `package-lock.json`, `composer.lock`, `symfony.lock` et
+`config/reference.php` sont copiés dans `var/update-backups/` puis rétablis s'ils bloquent le `git pull`. Tout autre
+fichier bloquant arrête le script. **Ne jamais lancer `git stash` ou `git reset` en production** : les textes modifiés
+dans l'application (`translations/*.yaml`) seraient perdus. Le script règle `core.filemode` à `false` sur le dépôt.
 
 
 ## Dépannage

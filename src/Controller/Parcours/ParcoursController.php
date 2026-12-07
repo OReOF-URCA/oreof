@@ -31,6 +31,7 @@ use App\Service\LheoXML;
 use App\Service\Parcours\ParcoursAccessExplainer;
 use App\Service\Parcours\ParcoursDeleteService;
 use App\Service\Parcours\ParcoursDuplicationService;
+use App\Service\SecureUploadService;
 use App\Service\Validation\SemesterValidationRefresher;
 use App\Service\VersioningFormation;
 use App\Service\VersioningParcours;
@@ -39,9 +40,14 @@ use App\Utils\Access;
 use App\Utils\TurboStreamResponseFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Jfcherng\Diff\DiffHelper;
+use Symfony\Component\ExpressionLanguage\Expression;
+use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/parcours/v2', name: 'parcours_v2_')]
 class ParcoursController extends BaseController
@@ -57,7 +63,14 @@ class ParcoursController extends BaseController
         Parcours                   $parcours
     ): Response
     {
-        if (!$this->isGranted('EDIT', $parcours)) {
+        $canAccess = false;
+        if($this->isGranted('EDIT', $parcours) 
+            || (!$parcours->getFormation()->isClassique() && $this->isGranted('ROLE_SAISIE_FORM_GENERIQUE_DIRECTION'))
+        ) {
+            $canAccess = true;
+        }
+
+        if (!$canAccess) {
             $reason = $accessExplainer->explainEditDenial($parcours);
             $this->addFlash('danger', $reason);
 
@@ -83,33 +96,33 @@ class ParcoursController extends BaseController
         $breadcrumb->add('Modifier le parcours');
 
         $tabStates = $statesRepo->indexByTabKey($parcours);
+        $dpeParcours = GetDpeParcours::getFromParcours($parcours);
+        $canEditTab = Access::isTabEditable($dpeParcours, 'presentation');
+        $form = $canEditTab ? $this->createForm(ParcoursStep1Type::class, $parcours) : null;
 
         $parameters = [
             'tab' => 'presentation',
             'parcours' => $parcours,
-            'form' => $this->createForm(ParcoursStep1Type::class, $parcours),
+            'form' => $form?->createView(),
             'titre' => 'Présentation du parcours',
             'texte_help' => 'Indiquez les éléments du parcours',
-            'dpeParcours' => GetDpeParcours::getFromParcours($parcours),
+            'dpeParcours' => $dpeParcours,
+            'canEditTab' => $canEditTab,
             'tabStates' => $tabStates,
             'typeDiplome' => $parcours->getFormation()?->getTypeDiplome(),
         ];
 
         // Si Turbo charge un frame, ne calcule pas la structure complète
         if ($request->headers->has('Turbo-Frame')) {
-            return $this->render('parcours_v2/tabs/_presentation.html.twig', [
-                'parcours' => $parcours,
-                'form' => $parameters['form']->createView(),
-                'titre' => $parameters['titre'],
-                'texte_help' => $parameters['texte_help'],
-                'tabStates' => $tabStates,
-            ]);
+            return $this->render('parcours_v2/tabs/_presentation.html.twig', $parameters);
         }
 
         $typeD = $typeDiplomeResolver->fromParcours($parcours);
         $dto = $typeD->calcul($parcours);
 
         return $this->render('parcours_v2/modifier.html.twig', array_merge($parameters, [
+            'typeD' => $typeD,
+            'isCompetencesImposees' => $typeD->hasReferentielCompetencesImpose($parcours),
             'dto' => $dto,
         ]));
     }
@@ -125,6 +138,16 @@ class ParcoursController extends BaseController
         BreadcrumbService      $breadcrumb,
     ): Response
     {
+        $canAccess = false;
+        if ($this->isGranted('SHOW', $parcours) 
+            || (!$parcours->getFormation()->isClassique() && $this->isGranted('ROLE_SAISIE_FORM_GENERIQUE_DIRECTION'))
+        ) {
+            $canAccess = true;
+        }
+        if(!$canAccess){
+            throw $this->createAccessDeniedException('Vous n\'avez pas accès à ce parcours.');
+        }
+            
         $formation = $parcours->getFormation();
         if ($formation === null) {
             throw $this->createNotFoundException();
@@ -168,10 +191,12 @@ class ParcoursController extends BaseController
 
         $canSeeDifferences = $this->isGranted('RELATED_TO_PARCOURS', $parcours);
         $displayComparaison = $request->query->get('optionDisplay', 'false');
+        $dpeParcours = GetDpeParcours::getFromParcours($parcours);
 
         return $this->render('parcours_v2/voir.html.twig', [
             'parcours' => $parcours,
-            'dpeParcours' => GetDpeParcours::getFromParcours($parcours),
+            'dpeParcours' => $dpeParcours,
+            'isEditable' => Access::isEditable($dpeParcours),
             'formation' => $formation,
             'typeDiplome' => $typeDiplome,
             'hasParcours' => $formation->isHasParcours(),
@@ -222,9 +247,13 @@ class ParcoursController extends BaseController
         );
         $breadcrumb->add('Année ' . $annee->getOrdre());
 
+        $dpeParcours = GetDpeParcours::getFromParcours($parcours);
+
         return $this->render('parcours_v2/tabs/_annee.html.twig', [
             'annee' => $annee,
-            'parcours' => $parcours
+            'parcours' => $parcours,
+            'dpeParcours' => $dpeParcours,
+            'canEditTab' => Access::isTabEditable($dpeParcours, 'annee'),
         ]);
     }
 
@@ -269,11 +298,15 @@ class ParcoursController extends BaseController
 
         $typeD = $typeDiplomeResolver->fromParcours($parcours);
         $dtoSemestre = $typeD->calculStructureSemestre($semestreParcours, $parcours);
+        $dpeParcours = GetDpeParcours::getFromParcours($parcours);
+        $canEditTab = Access::isTabEditable($dpeParcours, 'semestre');
 
         $parameters = [
             'semestreParcours' => $semestreParcours,
             'semestre' => $dtoSemestre,
             'parcours' => $parcours,
+            'dpeParcours' => $dpeParcours,
+            'canEditTab' => $canEditTab,
             'typeD' => $typeD,
             'validationsIssues' => $validationIssueRepository->findBySemestre($dtoSemestre->semestre->getId())
         ];
@@ -288,7 +321,6 @@ class ParcoursController extends BaseController
         // Sinon renvoyer la page complète (index) qui inclura le fragment dans son corps
         return $this->render('parcours_v2/modifier.html.twig', array_merge($parameters, [
             'tab' => 'semestre',
-            'dpeParcours' => GetDpeParcours::getFromParcours($parcours),
             'dto' => $dto
         ]));
     }
@@ -346,7 +378,14 @@ class ParcoursController extends BaseController
         BreadcrumbService          $breadcrumb
     ): Response
     {
-        if (!$this->isGranted('EDIT', $parcours)) {
+        $canAccess = false;
+        if($this->isGranted('EDIT', $parcours) 
+            || (!$parcours->getFormation()->isClassique() && $this->isGranted('ROLE_SAISIE_FORM_GENERIQUE_DIRECTION'))
+        ) {
+            $canAccess = true;
+        }   
+
+        if (!$canAccess) {
             $this->addFlash('danger', 'Le parcours est verrouillé ou vous n\'avez pas les droits de modification.');
 
             $url = $this->generateUrl('parcours_v2_voir', ['parcours' => $parcours->getId()]);
@@ -370,10 +409,13 @@ class ParcoursController extends BaseController
         );
         $breadcrumb->add('Modifier le parcours');
 
-        $validTabs = ['presentation_formation', 'presentation', 'maquette', 'descriptif', 'admission', 'et_apres', 'configuration'];
+        $validTabs = ['presentation_formation', 'presentation', 'maquette', 'maquette_pdf', 'descriptif', 'admission', 'et_apres', 'configuration'];
         if (!in_array($tab, $validTabs, true)) {
             throw $this->createNotFoundException('Onglet inconnu : ' . $tab);
         }
+
+        $dpeParcours = GetDpeParcours::getFromParcours($parcours);
+        $canEditTab = Access::isTabEditable($dpeParcours, $tab);
 
         $form = null;
         $tabView = $tab;
@@ -386,36 +428,48 @@ class ParcoursController extends BaseController
                 $texte_help = 'Indiquez les éléments de la formation, commun aux parcours';
                 break;
             case 'presentation':
-                $form = $this->createForm(ParcoursStep1Type::class, $parcours);
+                if ($canEditTab) {
+                    $form = $this->createForm(ParcoursStep1Type::class, $parcours);
+                }
                 $titre = 'Présentation du parcours';
                 $texte_help = 'Indiquez les éléments du parcours';
                 break;
             case 'maquette':
-                $form = $this->createForm(ParcoursStep3Type::class, $parcours, [
-                    'typeDiplome' => $parcours->getFormation()?->getTypeDiplome()
-                ]);
+                if ($canEditTab) {
+                    $form = $this->createForm(ParcoursStep3Type::class, $parcours, [
+                        'typeDiplome' => $parcours->getFormation()?->getTypeDiplome()
+                    ]);
+                }
                 $titre = 'Structure de la maquette';
                 $texte_help = '...??...';
                 break;
             case 'descriptif':
-                $form = $this->createForm(ParcoursStep2Type::class, $parcours, [
-                    'typeDiplome' => $parcours->getTypeDiplome()
-                ]);
+                if ($canEditTab) {
+                    $form = $this->createForm(ParcoursStep2Type::class, $parcours, [
+                        'typeDiplome' => $parcours->getTypeDiplome()
+                    ]);
+                }
                 $titre = 'Descriptif du parcours';
                 $texte_help = 'Description du parcours';
                 break;
             case 'admission':
-                $form = $this->createForm(ParcoursStep5Type::class, $parcours);
+                if ($canEditTab) {
+                    $form = $this->createForm(ParcoursStep5Type::class, $parcours);
+                }
                 $titre = 'Admission au parcours';
                 $texte_help = '...';
                 break;
             case 'et_apres':
-                $form = $this->createForm(ParcoursStep6Type::class, $parcours);
+                if ($canEditTab) {
+                    $form = $this->createForm(ParcoursStep6Type::class, $parcours);
+                }
                 $titre = 'Et après le parcours';
                 $texte_help = '...';
                 break;
             case 'configuration':
-                $form = $this->createForm(ParcoursStep7Type::class, $parcours);
+                if ($canEditTab) {
+                    $form = $this->createForm(ParcoursStep7Type::class, $parcours);
+                }
                 $titre = 'Configuration du parcours';
                 $texte_help = '...';
                 break;
@@ -423,12 +477,16 @@ class ParcoursController extends BaseController
 
         $tabStates = $statesRepo->indexByTabKey($parcours);
         $typeD = $typeDiplomeResolver->fromParcours($parcours);
+        $isCompetencesImposees = $typeD->hasReferentielCompetencesImpose($parcours);
 
         $parameters = [
             'parcours' => $parcours,
+            'dpeParcours' => $dpeParcours,
+            'canEditTab' => $canEditTab,
             'form' => $form?->createView(),
             'titre' => $titre,
             'typeD' => $typeD,
+            'isCompetencesImposees' => $isCompetencesImposees,
             'texte_help' => $texte_help,
             'tabStates' => $tabStates,
             'typeDiplome' => $parcours->getFormation()?->getTypeDiplome(),
@@ -773,5 +831,77 @@ class ParcoursController extends BaseController
         }
 
         return $this->redirect($redirectUrl);
+    }
+
+    #[IsGranted(new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_SAISIE_FORM_GENERIQUE_DIRECTION')"))]
+    #[Route('/{parcours}/maquette_pdf', name: 'maquette_pdf')]
+    public function uploadMaquettePdf(
+        Parcours $parcours, 
+        Request $r,
+        SecureUploadService $uploadService,
+        EntityManagerInterface $em,
+        TurboStreamResponseFactory $turboStream,
+        Filesystem $fs,
+    ) {
+        if($r->headers->has('Turbo-Frame')) {
+            if($parcours->getMaquettePdf() !== null) {
+                $filePath = __DIR__ . "/../../../public/uploads/maquettes/" . $parcours->getMaquettePdf(); 
+                if($fs->exists($filePath)) {
+                    $fs->remove($filePath);
+                }
+            }
+            $file = $uploadService->uploadFromRequest($r, 'maquettePdf', 'maquettes');
+            $parcours->setMaquettePdf($file->getStoredFilename());
+            $parcours->setMaquettePdfNomOriginal($file->getOriginalFilename());
+            $em->flush();
+            
+            return $turboStream->stream('parcours_v2/tabs/_maquette_pdf_success.stream.html.twig', [
+                'pdfNomOriginal' => $parcours->getMaquettePdfNomOriginal(),
+                'parcours_id' => $parcours->getId(),
+            ]);
+        }
+    }
+
+    #[IsGranted(new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_SAISIE_FORM_GENERIQUE_DIRECTION')"))]
+    #[Route('/{parcours}/maquette_pdf/delete', name: 'delete_maquette_pdf')]
+    public function deleteMaquettePdf(
+        Parcours $parcours, 
+        Request $r,
+        Filesystem $fs,
+        TurboStreamResponseFactory $turbo,
+        EntityManagerInterface $em,
+    ) {
+        if($r->headers->has('Turbo-Frame')) {
+            if($parcours->getMaquettePdf() !== null) {
+                $file = __DIR__ . "/../../../public/uploads/maquettes/" . $parcours->getMaquettePdf();
+                if($fs->exists($file)) {
+                    $parcours->setMaquettePdfNomOriginal(null);
+                    $parcours->setMaquettePdf(null);
+                    $fs->remove($file);
+                    $em->flush();
+                }
+            }
+
+            return $turbo->stream('parcours_v2/tabs/_maquette_pdf.delete.stream.html.twig'); 
+        }
+    }
+
+    #[IsGranted(new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_SAISIE_FORM_GENERIQUE_DIRECTION')"))]
+    #[Route('/{parcours}/maquette_pdf/show', name: 'show_maquette_pdf')]
+    public function showMaquettePdf(Parcours $parcours, Filesystem $fs) {
+        $filePath = __DIR__ . "/../../../public/uploads/maquettes/" . $parcours->getMaquettePdf();
+        if($fs->exists($filePath)) {
+            return new BinaryFileResponse(
+                $filePath, 
+                status: 200,
+                headers: [
+                    'Content-Type' => 'application/pdf',
+                    'Content-Disposition' => 'inline; filename=' . $parcours->getMaquettePdfNomOriginal()
+                ]
+            );
+        }
+        else {
+            return new JsonResponse(['error' => 'File not found']);
+        }
     }
 }

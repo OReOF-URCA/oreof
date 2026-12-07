@@ -70,12 +70,12 @@ document.addEventListener('turbo:frame-load', (event) => {
 })
 
 // Track active DataTables when connected via Stimulus
-document.addEventListener('pentiminax--ux-datatables--datatable:connect', (event) => {
+document.addEventListener('datatables:connect', (event) => {
   if (event.target && event.detail?.table) {
     event.target._uxDataTable = event.detail.table
   }
 })
-document.addEventListener('@pentiminax/ux-datatables/datatable:connect', (event) => {
+document.addEventListener('pentiminax--ux-datatables--datatable-core:connect', (event) => {
   if (event.target && event.detail?.table) {
     event.target._uxDataTable = event.detail.table
   }
@@ -108,7 +108,7 @@ export const reloadAllDataTables = () => {
       try {
         const controller = window.Stimulus.getControllerForElementAndIdentifier(
           tableEl,
-          'pentiminax--ux-datatables--datatable'
+            'pentiminax--ux-datatables--datatable-core'
         )
         if (controller?.table) {
           if (typeof controller.table.ajax?.reload === 'function') {

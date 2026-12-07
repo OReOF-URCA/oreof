@@ -39,7 +39,7 @@ final class TypeDiplomeDataTable extends AbstractAppDataTable
             TextColumn::new('libelleCourt', 'Sigle'),
             TextColumn::new('codeApogee', 'Code Apogée'),
             TemplateColumn::new('plateformes', 'Plateformes d\'admission')
-                ->setTemplate('config/type_diplome/_column_plateformes.html.twig'),
+                ->template('config/type_diplome/_column_plateformes.html.twig'),
             YesNoBadgeColumn::new('classique', 'Accrédité ?'),
             YesNoBadgeColumn::new('hasMemoire', 'Mémoire ?'),
             YesNoBadgeColumn::new('hasStage', 'Stage ?'),

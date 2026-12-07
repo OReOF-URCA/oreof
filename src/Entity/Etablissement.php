@@ -87,11 +87,22 @@ class Etablissement
         $this->userProfils = new ArrayCollection();
     }
 
+    public const DEFAULT_DOMAINE = '@univ-reims.fr';
+
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
-            'domaine'       => '@univ-reims.fr',
+            'domaine' => self::DEFAULT_DOMAINE,
+            'sigle' => null,
+            'logo' => null,
+            'couleurPrimaire' => null,
+            'couleurAccent' => null,
         ]);
+        $resolver->setAllowedTypes('domaine', ['null', 'string']);
+        $resolver->setAllowedTypes('sigle', ['null', 'string']);
+        $resolver->setAllowedTypes('logo', ['null', 'string']);
+        $resolver->setAllowedTypes('couleurPrimaire', ['null', 'string']);
+        $resolver->setAllowedTypes('couleurAccent', ['null', 'string']);
     }
 
     public function getId(): ?int
@@ -191,6 +202,102 @@ class Etablissement
         $this->options = $options;
 
         return $this;
+    }
+
+    public function getSigle(): ?string
+    {
+        $sigle = $this->getOptions()['sigle'] ?? null;
+
+        return is_string($sigle) && trim($sigle) !== '' ? trim($sigle) : null;
+    }
+
+    public function setSigle(?string $sigle): static
+    {
+        $options = $this->getOptions();
+        $trimmed = $sigle !== null ? trim($sigle) : '';
+        $options['sigle'] = $trimmed !== '' ? $trimmed : null;
+
+        return $this->setOptions($options);
+    }
+
+    public function getLogo(): ?string
+    {
+        $logo = $this->getOptions()['logo'] ?? null;
+
+        return is_string($logo) && trim($logo) !== '' ? trim($logo) : null;
+    }
+
+    public function setLogo(?string $logo): static
+    {
+        $options = $this->getOptions();
+        $trimmed = $logo !== null ? trim($logo) : '';
+        $options['logo'] = $trimmed !== '' ? $trimmed : null;
+
+        return $this->setOptions($options);
+    }
+
+    public function getCouleurPrimaire(): ?string
+    {
+        $color = $this->getOptions()['couleurPrimaire'] ?? null;
+
+        return is_string($color) && trim($color) !== '' ? strtoupper(trim($color)) : null;
+    }
+
+    public function setCouleurPrimaire(?string $couleurPrimaire): static
+    {
+        $options = $this->getOptions();
+        $trimmed = $couleurPrimaire !== null ? strtoupper(trim($couleurPrimaire)) : '';
+        $options['couleurPrimaire'] = $trimmed !== '' ? $trimmed : null;
+
+        return $this->setOptions($options);
+    }
+
+    public function getCouleurAccent(): ?string
+    {
+        $color = $this->getOptions()['couleurAccent'] ?? null;
+
+        return is_string($color) && trim($color) !== '' ? strtoupper(trim($color)) : null;
+    }
+
+    public function setCouleurAccent(?string $couleurAccent): static
+    {
+        $options = $this->getOptions();
+        $trimmed = $couleurAccent !== null ? strtoupper(trim($couleurAccent)) : '';
+        $options['couleurAccent'] = $trimmed !== '' ? $trimmed : null;
+
+        return $this->setOptions($options);
+    }
+
+    public function getDomaine(): ?string
+    {
+        $options = $this->getOptions();
+        $domaine = array_key_exists('domaine', $options) ? $options['domaine'] : self::DEFAULT_DOMAINE;
+
+        return self::normalizeDomaine(is_string($domaine) ? $domaine : null);
+    }
+
+    public function setDomaine(?string $domaine): static
+    {
+        $options = $this->getOptions();
+        $options['domaine'] = self::normalizeDomaine($domaine);
+
+        return $this->setOptions($options);
+    }
+
+    public static function normalizeDomaine(?string $domaine): ?string
+    {
+        if ($domaine === null) {
+            return null;
+        }
+
+        $trimmed = mb_strtolower(trim($domaine), 'UTF-8');
+        $trimmed = ltrim($trimmed, '@');
+
+        if ($trimmed === '') {
+            return null;
+        }
+
+        return '@' . $trimmed;
     }
 
     public function getEtablissementInformation(): ?EtablissementInformation
@@ -406,6 +513,36 @@ class Etablissement
         }
 
         return null;
+    }
+
+    /**
+     * Retourne la configuration de l'API IA / LLM si présente dans l'établissement.
+     * Détecte les plateformes nommées 'oratio', 'romeo', 'llm', 'ia', 'openai', 'mistral', 'albert'.
+     *
+     * @return array{plateforme: string, url: string, login?: string|null, apiKey?: string|null}|null
+     */
+    public function getAiApiConfiguration(): ?array
+    {
+        foreach ($this->getApiKeys() as $config) {
+            $platform = (string) ($config['plateforme'] ?? '');
+            if (stripos($platform, 'oratio') !== false
+                || stripos($platform, 'romeo') !== false
+                || stripos($platform, 'llm') !== false
+                || stripos($platform, 'ia') !== false
+                || stripos($platform, 'openai') !== false
+                || stripos($platform, 'mistral') !== false
+                || stripos($platform, 'albert') !== false
+            ) {
+                return $config;
+            }
+        }
+
+        return null;
+    }
+
+    public function hasAiApi(): bool
+    {
+        return $this->getAiApiConfiguration() !== null;
     }
 
     public const DEFAULT_OREBUT_API_URL = 'https://orebut.iut.fr/api';

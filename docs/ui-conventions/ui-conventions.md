@@ -56,10 +56,12 @@ Quand lire : toute création/modification de template Twig, CSS ou composant UI,
 |---|---|
 | `<twig:Button>` | `label`, `variant`, `size` sm/md/lg, `soft` (défaut true), `outline`, `icon`, `iconEnd`, `href`, `type` button/submit, `fullWidth`, `centered`, `tooltip`, `disabled`, `extraClass`, `dataAction` |
 | `<twig:Badge>` | `label`, `variant`, `size` sm/md, `soft` (true), `pill` (true), `icon`, `iconEnd`, `extraClass` |
-| `<twig:DownloadCard>` | `title`*, `href`*, `type` word/excel/pdf/powerpoint/archive/video/audio/image/link/file, `description`, `meta`, `variant`, `cta`, `icon`, `target` (_blank) |
+| `<twig:DownloadCard>` | `title`*, `href`*, `type` word/excel/pdf/powerpoint/archive/video/audio/image/link/file, `description`, `meta`, `variant`, `cta`, `icon`, `target` (_blank), `previewUrl` (ajoute la loupe d'aperçu), contenu = actions supplémentaires |
+| `<twig:DocumentPreview>` | `url`*, `title`*, `type` (aperçu : pdf/video/audio/image + word .docx (lib `docx-preview`) + excel .xlsx (lib `read-excel-file`) ; sinon téléchargement), `tooltip`, `size`, `variant`, `id` ; contrôleur Stimulus `document-preview` |
 | `<twig:Kpi>` | `title`*, `value`*, `total`, `unit`, `percent` (affiche une jauge), `variant` (+`default`), `icon`, `description`, `href`, `extraClass` |
 | `{{ component('alerte', {type, message}) }}` | messages info/succès/alerte |
 | `<twig:PageHeader>` | `titleKey`/`title`, `descriptionKey`/`description`, `translationParams`, `translationDomain` (`header`), `breadcrumb` (true), `sticky` (true), bloc/prop `actions` — voir « En-tête de page » |
+| `<twig:CopyLinkButton>` | `url`* (absolue), `label`, `copiedLabel`, `variant`, `size` ; contrôleur Stimulus `copy-link` |
 | `Card`, `DeleteButton`, `Dot`, `IconBox`, `Select`, `Spinner`, `dropdown_actions` | voir la classe PHP et le styleguide |
 
 Timeline de campagne (tableau de bord, fiche campagne) : partial `templates/default/_timeLine.html.twig` (`include`, variable optionnelle `campagne`), rendu 100 % serveur, styles `app-timeline*` dans `assets/styles/_timeline.scss` (étapes `--completed|--current|--upcoming`, `--tl-progress` 0–1 pilote le remplissage du trait).
@@ -117,6 +119,12 @@ n'est pas réduit, pour éviter une oscillation.
 | duplicate | `success` | `icon:duplicate` |
 | delete | `danger` | `icon:delete` |
 | new/create | `success` | `icon:add` |
+
+## Texte riche (Trix)
+
+Le preflight Tailwind retire puces, numérotation et soulignement des liens. Pour afficher du HTML saisi dans Trix
+(`|raw`), ajouter la classe `texte-riche` à son conteneur (ex. `<dd class="{{ ddClass }} texte-riche">`). L'éditeur
+`trix-editor` reçoit les mêmes styles (`assets/styles/app.css`, section « Texte riche »).
 
 ## Tokens Tailwind
 
@@ -245,8 +253,9 @@ Les messages du serveur sont insérés comme texte. Les écouteurs sont retirés
 et `aria-controls`, relié au bloc de champs identifié par `fieldsId`. Le contrôleur `filter-panel` synchronise
 cet état avec la visibilité (`hidden`), sans checkbox masquée. Les filtres actifs ouvrent le panneau au rendu initial.
 
-Les blocs `actions` redéfinis dans `formation/_liste.html.twig` et `formation/_fichesListe.html.twig` utilisent
-les mêmes attributs et variables (`toggleId`, `fieldsId`, `isOpen`). Garder ces hooks lors d’une surcharge.
+Les blocs `actions` redéfinis dans `formation/_liste.html.twig`, `formation/_fichesListe.html.twig` et
+`offre_v2/index.html.twig` utilisent les mêmes attributs et variables (`toggleId`, `fieldsId`, `isOpen`). Garder
+ces hooks lors d’une surcharge.
 Le CRUD conserve le panneau pendant les rechargements AJAX ; l’ouverture choisie et les IDs restent stables,
 seul le contenu du bouton (compteur) est rafraîchi par `_swapAroundPanel`.
 

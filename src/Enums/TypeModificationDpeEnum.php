@@ -93,6 +93,17 @@ enum TypeModificationDpeEnum: string implements BadgeEnumInterface
     }
 
     /**
+     * @return list<self>
+     */
+    public static function etatsFermes(): array
+    {
+        return array_values(array_filter(
+            self::cases(),
+            static fn(self $case): bool => $case->isFerme(),
+        ));
+    }
+
+    /**
      * Choix proposé dans l'écran de configuration de l'offre : OUVERT, NON_OUVERTURE ou FERMETURE_DEFINITIVE.
      */
     public function getCategorieOuverture(): self

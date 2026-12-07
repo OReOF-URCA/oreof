@@ -13,14 +13,18 @@ use App\Controller\BaseController;
 use App\Controller\Traits\CsrfDeleteTrait;
 use App\DataTable\EtablissementDataTable;
 use App\DTO\TranslatableKey;
-use App\Entity\Adresse;
 use App\Entity\Etablissement;
+use App\Exception\FileUploadException;
 use App\Form\EtablissementApiKeysType;
+use App\Form\EtablissementBrandingType;
 use App\Form\EtablissementType;
 use App\Navigation\Breadcrumb\Attribute\Breadcrumb;
 use App\Repository\EtablissementRepository;
 use App\Service\DetailBuilder;
+use App\Service\Export\ExportBranding;
+use App\Service\SecureUploadService;
 use App\Utils\TurboStreamResponseFactory;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -42,7 +46,11 @@ class EtablissementController extends BaseController
     #[Route('/new', name: 'app_etablissement_new', methods: ['GET', 'POST'])]
     #[Breadcrumb(menuKey: 'administration.etablissement')]
     #[Breadcrumb(label: 'Création')]
-    public function new(Request $request, EtablissementRepository $etablissementRepository): Response
+    public function new(
+        Request                 $request,
+        EtablissementRepository $etablissementRepository,
+        SecureUploadService     $secureUploadService,
+    ): Response
     {
         $etablissement = new Etablissement();
         $form = $this->createForm(EtablissementType::class, $etablissement, [
@@ -51,10 +59,16 @@ class EtablissementController extends BaseController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $etablissementRepository->save($etablissement, true);
+            try {
+                $this->handleLogoUpload($form->get('logoFile')->getData(), $etablissement, $secureUploadService);
+                $etablissementRepository->save($etablissement, true);
 
-            $this->addFlashBag('success', 'Établissement créé avec succès');
-            return $this->redirectToRoute('app_etablissement_index');
+                $this->addFlashBag('success', 'Établissement créé avec succès');
+
+                return $this->redirectToRoute('app_etablissement_index');
+            } catch (FileUploadException $e) {
+                $this->addFlashBag('danger', 'Erreur lors du téléversement du logo : ' . $e->getMessage());
+            }
         }
 
         return $this->render('config/etablissement/new.html.twig', [
@@ -74,6 +88,10 @@ class EtablissementController extends BaseController
         $detail = $builder
             ->setEntity(Etablissement::class)
             ->addField('libelle', ['label' => 'Libellé'])
+            ->addField('sigle', ['label' => 'Sigle', 'empty_text' => 'Par défaut (URCA)'])
+            ->addField('logo', ['label' => 'Logo (fichier)', 'empty_text' => 'Par défaut'])
+            ->addField('couleurPrimaire', ['label' => 'Couleur principale', 'empty_text' => 'Par défaut (' . ExportBranding::COLOR_INDIGO_DARK . ')'])
+            ->addField('couleurAccent', ['label' => "Couleur d'accent", 'empty_text' => 'Par défaut (' . ExportBranding::COLOR_COPPER . ')'])
             ->addField('adresse.display', [
                 'label' => 'Adresse',
                 'format' => 'html',
@@ -83,6 +101,7 @@ class EtablissementController extends BaseController
             ->addField('numeroActivite', ['label' => 'Numéro d\'activité', 'empty_text' => 'Non renseigné'])
             ->addField('emailCentral', ['label' => 'Email central', 'empty_text' => 'Non renseigné'])
             ->addField('emailOreof', ['label' => 'Email contact ORéOF', 'empty_text' => 'Non renseigné'])
+            ->addField('domaine', ['label' => 'Domaine email', 'empty_text' => Etablissement::DEFAULT_DOMAINE])
             ->addField('etablissementInformation.calendrierUniversitaire', [
                 'label' => 'Calendrier universitaire',
                 'format' => 'html',
@@ -113,6 +132,26 @@ class EtablissementController extends BaseController
                 'format' => 'html',
                 'empty_text' => 'Non renseigné',
             ])
+            ->addField('etablissementInformation.mentionHandicap', [
+                'label' => 'Mention Handicap (LHEO v2)',
+                'format' => 'html',
+                'empty_text' => 'Non renseigné'
+            ])
+            ->addField('etablissementInformation.savoirPlusOrientationInsertion', [
+                'label' => "En savoir plus sur l'orientation et l'insertion (LHEO v2)",
+                'format' => 'html',
+                'empty_text' => 'Non renseigné'
+            ])
+            ->addField('etablissementInformation.relationsInternationales', [
+                'label' => 'Relations internationales (LHEO v2)',
+                'format' => 'html',
+                'empty_text' => 'Non renseigné'
+            ])
+            ->addField('etablissementInformation.associationsEtudiantes', [
+                'label' => 'Associations Étudiantes (LHEO v2)',
+                'format' => 'html',
+                'empty_text' => 'Non renseigné'
+            ])
             ->addField('apiPlatformsList', [
                 'label' => 'APIs tierces configurées',
                 'empty_text' => 'Aucune API configurée',
@@ -138,7 +177,8 @@ class EtablissementController extends BaseController
     public function edit(
         Request                 $request,
         Etablissement           $etablissement,
-        EtablissementRepository $etablissementRepository
+        EtablissementRepository $etablissementRepository,
+        SecureUploadService     $secureUploadService,
     ): Response {
         $form = $this->createForm(
             EtablissementType::class,
@@ -150,11 +190,18 @@ class EtablissementController extends BaseController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            /** @var Etablissement $etablissement */
             $etablissement = $form->getData();
-            $etablissementRepository->save($etablissement, true);
+            try {
+                $this->handleLogoUpload($form->get('logoFile')->getData(), $etablissement, $secureUploadService);
+                $etablissementRepository->save($etablissement, true);
 
-            $this->addFlashBag('success', 'Établissement modifié avec succès');
-            return $this->redirectToRoute('app_etablissement_index');
+                $this->addFlashBag('success', 'Établissement modifié avec succès');
+
+                return $this->redirectToRoute('app_etablissement_index');
+            } catch (FileUploadException $e) {
+                $this->addFlashBag('danger', 'Erreur lors du téléversement du logo : ' . $e->getMessage());
+            }
         }
 
         return $this->render('config/etablissement/new.html.twig', [
@@ -195,6 +242,68 @@ class EtablissementController extends BaseController
         ]);
     }
 
+    #[Route('/{id}/identite', name: 'app_etablissement_branding', methods: ['GET', 'POST'])]
+    #[Breadcrumb(menuKey: 'administration.etablissement')]
+    #[Breadcrumb(label: 'Identité visuelle & Exports')]
+    public function branding(
+        Request                 $request,
+        Etablissement           $etablissement,
+        EtablissementRepository $etablissementRepository,
+        SecureUploadService     $secureUploadService,
+        ExportBranding          $exportBranding,
+    ): Response
+    {
+        $form = $this->createForm(
+            EtablissementBrandingType::class,
+            $etablissement,
+            [
+                'action' => $this->generateUrl('app_etablissement_branding', ['id' => $etablissement->getId()]),
+            ]
+        );
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            try {
+                $logoFile = $form->get('logoFile')->getData();
+                $removeLogo = (bool)$form->get('removeLogo')->getData();
+
+                if ($removeLogo && !$logoFile instanceof UploadedFile) {
+                    $previousLogo = $etablissement->getLogo();
+                    if ($previousLogo !== null) {
+                        try {
+                            $secureUploadService->delete('logos', $previousLogo);
+                        } catch (FileUploadException) {
+                            // Ignore si l'ancien chemin ne correspond pas à un fichier géré dans uploads/logos
+                        }
+                    }
+                    $etablissement->setLogo(null);
+                }
+
+                $this->handleLogoUpload($logoFile, $etablissement, $secureUploadService);
+                $etablissementRepository->save($etablissement, true);
+
+                $this->addFlashBag('success', 'Identité visuelle et couleurs des exports enregistrées avec succès.');
+
+                return $this->redirectToRoute('app_etablissement_branding', ['id' => $etablissement->getId()]);
+            } catch (FileUploadException $e) {
+                $this->addFlashBag('danger', 'Erreur lors du téléversement du logo : ' . $e->getMessage());
+            }
+        }
+
+        return $this->render('config/etablissement/branding.html.twig', [
+            'etablissement' => $etablissement,
+            'form' => $form->createView(),
+            'titre' => 'Identité visuelle & Exports — ' . $etablissement->getLibelle(),
+            'palette' => $exportBranding->getPalette($etablissement),
+            'logoDataUri' => $exportBranding->getUniversityLogoDataUri($etablissement),
+            'oreofLogoDataUri' => $exportBranding->getOreofLogoLightDataUri(),
+            'institutionName' => $exportBranding->getInstitutionName($etablissement),
+            'institutionShort' => $exportBranding->getInstitutionShort($etablissement),
+            'defaultPrimary' => ExportBranding::COLOR_INDIGO_DARK,
+            'defaultAccent' => ExportBranding::COLOR_COPPER,
+        ]);
+    }
+
     #[Route('/{id}', name: 'app_etablissement_delete', methods: ['DELETE', 'POST'])]
     public function delete(
         TurboStreamResponseFactory $turboStream,
@@ -208,5 +317,28 @@ class EtablissementController extends BaseController
         }
 
         return $turboStream->streamToastError('Erreur lors de la suppression', true);
+    }
+
+    private function handleLogoUpload(
+        mixed               $logoFile,
+        Etablissement       $etablissement,
+        SecureUploadService $secureUploadService,
+    ): void
+    {
+        if (!$logoFile instanceof UploadedFile) {
+            return;
+        }
+
+        $previousLogo = $etablissement->getLogo();
+        $metadata = $secureUploadService->upload($logoFile, 'logos');
+        $etablissement->setLogo($metadata->getStoredFilename());
+
+        if ($previousLogo !== null && $previousLogo !== $metadata->getStoredFilename()) {
+            try {
+                $secureUploadService->delete('logos', $previousLogo);
+            } catch (FileUploadException) {
+                // Ignore si l'ancien chemin ne correspond pas à un fichier géré dans uploads/logos
+            }
+        }
     }
 }

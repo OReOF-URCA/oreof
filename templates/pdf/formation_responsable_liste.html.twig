@@ -1,7 +1,11 @@
 {% extends 'pdf/base-pdf.html.twig' %}
 
 {% block content %}
-    <h1 class="text-center">CFVU du {{ dateCfvu|date('d/m/Y') }}</h1>
+    {{ include('pdf/_partials/_doc_banner.html.twig', {
+        kicker: 'CFVU • Gouvernance des formations',
+        title: 'CFVU du ' ~ (dateCfvu|date('d/m/Y')),
+        subtitle: 'Demandes de changement de responsables et co-responsables de formation',
+    }) }}
     {% for composante in composantes|filter(composante => demandes[composante.id]|length > 0) %}
         <h2><strong>{{ composante.libelle }}</strong></h2>
         {% for demande in demandes[composante.id] %}

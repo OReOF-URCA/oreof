@@ -148,4 +148,74 @@ class HistoriqueFormationRepository extends ServiceEntityRepository
 
         return $qb->getQuery()->getResult();
     }
+
+    /**
+     * Retourne les derniers historiques par formation et par étape demandée.
+     *
+     * @param list<int> $formationIds
+     * @param list<string> $steps
+     *
+     * @return array<int, array<string, HistoriqueFormation>>
+     */
+    public function findLatestStepsIndexedByFormation(array $formationIds, array $steps): array
+    {
+        if ($formationIds === [] || $steps === []) {
+            return [];
+        }
+
+        /** @var list<HistoriqueFormation> $rows */
+        $rows = $this->createQueryBuilder('h')
+            ->leftJoin('h.documentPv', 'pv')
+            ->leftJoin('h.dpeFormation', 'df')
+            ->addSelect('pv', 'df')
+            ->where('IDENTITY(h.formation) IN (:formationIds) OR IDENTITY(df.formation) IN (:formationIds)')
+            ->andWhere('h.etape IN (:steps)')
+            ->setParameter('formationIds', $formationIds)
+            ->setParameter('steps', $steps)
+            ->orderBy('h.date', 'DESC')
+            ->addOrderBy('h.created', 'DESC')
+            ->addOrderBy('h.id', 'DESC')
+            ->getQuery()
+            ->getResult();
+
+        $indexed = [];
+        foreach ($rows as $row) {
+            $formationId = $row->getFormation()?->getId();
+            $etape = $row->getEtape();
+            if ($formationId === null || $etape === null) {
+                continue;
+            }
+            if (!isset($indexed[$formationId][$etape])) {
+                $indexed[$formationId][$etape] = $row;
+            }
+        }
+
+        return $indexed;
+    }
+
+    /**
+     * @param list<int> $formationIds
+     *
+     * @return array<int, bool>
+     */
+    public function findFormationsWithPvConseil(array $formationIds): array
+    {
+        $latest = $this->findLatestStepsIndexedByFormation($formationIds, ['conseil', 'soumis_conseil']);
+        $flags = [];
+
+        foreach ($latest as $formationId => $steps) {
+            $conseil = $steps['conseil'] ?? $steps['soumis_conseil'] ?? null;
+            if (!$conseil instanceof HistoriqueFormation) {
+                $flags[$formationId] = false;
+                continue;
+            }
+
+            $complements = $conseil->getComplements() ?? [];
+            $flags[$formationId] = $conseil->getDocumentPv() !== null
+                || array_key_exists('fichier', $complements);
+        }
+
+        return $flags;
+    }
 }
+

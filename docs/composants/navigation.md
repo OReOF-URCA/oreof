@@ -28,13 +28,14 @@ Recherche : `NavigationSearchService`.
   `asMegaMenu()` (sinon `MenuDisplayModeEnum::Dropdown`), `inColumn('menu.config.…')` (colonne de mega-menu et de page
   de section).
 
-| Propriété | Règle |
-|---|---|
-| `key` | unique et préfixée par la section : `administration.profils` (pas `profils`) ; sert aux breadcrumbs |
-| `label`, `description` | **toujours** une clé de traduction (`menu.droits.profils`), jamais un libellé en dur |
-| `icon` | nom UX Icons (`mdi:account`, `icon:*`) affiché dans les pages de section |
-| `position` | 10 Pilotage, 20 Conseils, 30 Droits, 90 Administration |
-| colonnes Administration | `menu.config.menu_etablissement`, `menu_config_globale`, `offre_formation`, `menu.menu_configuration`, `menu.config.menu_developpement` (outils techniques : stats de visites, logs, versioning JSON, styleguide, doc API) |
+| Propriété                 | Règle                                                                                                                                                                                                                                                                                                           |
+|---------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `key`                     | unique et préfixée par la section : `administration.profils` (pas `profils`) ; sert aux breadcrumbs                                                                                                                                                                                                             |
+| `label`, `description`    | **toujours** une clé de traduction (`menu.droits.profils`), jamais un libellé en dur                                                                                                                                                                                                                            |
+| `icon`                    | nom UX Icons (`mdi:account`, `icon:*`) affiché dans les pages de section                                                                                                                                                                                                                                        |
+| `position`                | 10 Pilotage, 20 Conseils, 30 Droits, 90 Administration                                                                                                                                                                                                                                                          |
+| colonnes Pilotage (admin) | `menu.admin.menu_offre`, `menu_suivi`, `menu_validation`, `menu_publication` (mega-menu)                                                                                                                                                                                                                        |
+| colonnes Administration   | `menu.config.menu_etablissement`, `menu_config_globale`, `offre_formation`, `menu.menu_configuration`, `menu.config.menu_assistance` (aides, FAQ, tutoriels vidéo), `menu.config.menu_developpement` (outils techniques : stats de visites, logs, versioning JSON, styleguide, doc API, santé des outils & API) |
 
 ```php
 MenuItem::section(key: 'droits', label: 'menu.menu_droits', route: 'app_section_droits', children: [

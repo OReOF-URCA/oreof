@@ -49,7 +49,7 @@ final class TypeUeDataTable extends AbstractAppDataTable
         return [
             TextColumn::new('libelle', 'Libellé du type d\'UE'),
             TemplateColumn::new('typeDiplomes', 'Type(s) de diplôme')
-                ->setTemplate('config/type_ue/_column_type_diplomes.html.twig'),
+                ->template('config/type_ue/_column_type_diplomes.html.twig'),
         ];
     }
 

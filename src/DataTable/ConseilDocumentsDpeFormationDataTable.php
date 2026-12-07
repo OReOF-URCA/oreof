@@ -106,24 +106,25 @@ final class ConseilDocumentsDpeFormationDataTable extends AbstractAppDataTable
     {
         return [
             TextColumn::new('composante', 'Composante')
-                ->setField('formation.composantePorteuse.libelle')
-                ->setSearchField('formation.composantePorteuse.libelle')
-                ->setOrderable(true)
-                ->setSearchable(true),
+                ->field('formation.composantePorteuse.libelle')
+                ->searchField('formation.composantePorteuse.libelle')
+                ->orderable(true)
+                ->searchable(true),
             SearchableTemplateColumn::new('formation', 'Formation')
-                ->setField('formation.libelle')
-                ->setSearchField('formation.libelle')
-                ->setTemplate('conseils/documents/_datatable_formation.html.twig'),
+                ->field('formation.sigle')
+                ->searchField('formation.sigle')
+                ->searchPredicate(static fn(QueryBuilder $qb, string $alias, string $value, string $paramName): ?string => \App\DataTable\Helper\FormationSearchHelper::buildSearchPredicate($qb, $alias, 'formation', $value, $paramName))
+                ->template('conseils/documents/_datatable_formation.html.twig'),
             TextColumn::new('etape', 'Étape')
-                ->setOrderable(true)
-                ->setSearchable(true),
+                ->orderable(true)
+                ->searchable(true),
             DateColumn::new('created', 'Date de création')
-                ->setFormat('d/m/Y H:i')
-                ->setOrderable(true),
+                ->format('d/m/Y H:i')
+                ->orderable(true),
             SearchableTemplateColumn::new('pv', 'PV')
-                ->setTemplate('conseils/documents/_datatable_pv.html.twig'),
+                ->template('conseils/documents/_datatable_pv.html.twig'),
             SearchableTemplateColumn::new('justification', 'Justificatif')
-                ->setTemplate('conseils/documents/_datatable_justification.html.twig'),
+                ->template('conseils/documents/_datatable_justification.html.twig'),
         ];
     }
 }

@@ -18,7 +18,8 @@ final class LdapEmailExists extends Constraint
         ?string                 $message = null,
         mixed                   $options = null,
         ?array                  $groups = null,
-        mixed                   $payload = null
+        mixed                $payload = null,
+        public readonly bool $skipExternalDomain = false,
     )
     {
         parent::__construct($options ?? [], $groups, $payload);

@@ -86,11 +86,20 @@ class RessourceVoter extends Voter
         }
 
         if ($subject instanceof Parcours || $subject instanceof DpeParcours) {
-            return [RessourceEnum::app_parcours->value, $subject];
+            return [[
+                RessourceEnum::app_parcours->value,
+                RessourceEnum::app_formation->value,
+                RessourceEnum::app_composante->value,
+                RessourceEnum::app_etablissement->value,
+            ], $subject];
         }
 
         if ($subject instanceof Formation) {
-            return [RessourceEnum::app_formation->value, $subject];
+            return [[
+                RessourceEnum::app_formation->value,
+                RessourceEnum::app_composante->value,
+                RessourceEnum::app_etablissement->value,
+            ], $subject];
         }
 
         if ($subject instanceof FicheMatiere) {
@@ -99,7 +108,10 @@ class RessourceVoter extends Voter
         }
 
         if ($subject instanceof Composante) {
-            return [RessourceEnum::app_composante->value, $subject];
+            return [[
+                RessourceEnum::app_composante->value,
+                RessourceEnum::app_etablissement->value,
+            ], $subject];
         }
 
         if ($subject instanceof Etablissement) {
@@ -165,12 +177,15 @@ class RessourceVoter extends Voter
         // Récupère tous les profils liés à l'utilisateur
         $userProfils = $this->userProfilRepository->findBy(['user' => $user]);
 
+        $routesToCheck = is_array($route) ? $route : [$route];
         $attributesToCheck = $this->getAttributesIncludingStronger($attribute);
         foreach ($userProfils as $userProfil) {
             $profile = $userProfil->getProfil();
             foreach ($attributesToCheck as $attr) {
-                if ($this->profilDroitsRepository->hasDroit($profile, $attr, $route) && $this->checkScope($userProfil, $object, $attribute)) {
-                    return true;
+                foreach ($routesToCheck as $r) {
+                    if ($this->profilDroitsRepository->hasDroit($profile, $attr, $r) && $this->checkScope($userProfil, $object, $attribute)) {
+                        return true;
+                    }
                 }
             }
         }
@@ -317,6 +332,10 @@ class RessourceVoter extends Voter
                 }
             }
 
+            if ($object->getEtatReconduction() === null || $object->getEtatReconduction() === TypeModificationDpeEnum::OUVERT) {
+                return true;
+            }
+
             return in_array($object->getEtatReconduction()->value, [
                 TypeModificationDpeEnum::MODIFICATION->value,
                 TypeModificationDpeEnum::MODIFICATION_TEXTE->value,
@@ -385,21 +404,23 @@ class RessourceVoter extends Voter
         }
 
         if ($attribute === 'manage') {
-            return $dpeParcours === null || (
-                $this->dpeParcoursWorkflow->can($dpeParcours, 'reouvrir_mccc') ||
-                $this->dpeParcoursWorkflow->can($dpeParcours, 'relancer_annee') ||
-                $this->dpeParcoursWorkflow->can($dpeParcours, 'reouvrir_tacite') ||
-                $this->dpeParcoursWorkflow->can($dpeParcours, 'reouvrir_avant_publie')
-            );
+            return $dpeParcours === null || count($this->dpeParcoursWorkflow->getEnabledTransitions($dpeParcours)) > 0;
         }
 
         if ($dpeParcours === null) {
             return true;
         }
 
+        if (Access::isEditable($dpeParcours)) {
+            return true;
+        }
+
         if ($isRespParcours || $userProfil->getProfil()?->getCentre() === CentreGestionEnum::CENTRE_GESTION_PARCOURS) {
             if ($this->dpeParcoursWorkflow->can($dpeParcours, 'autoriser') ||
                 $this->dpeParcoursWorkflow->can($dpeParcours, 'valider_parcours') ||
+                $this->dpeParcoursWorkflow->can($dpeParcours, 'transmettre_ses_etablissement') ||
+                $this->dpeParcoursWorkflow->can($dpeParcours, 'reouvrir_etablissement') ||
+                $this->dpeParcoursWorkflow->can($dpeParcours, 'reouvrir_relecture_etablissement') ||
                 $this->dpeParcoursWorkflow->can($dpeParcours, 'valider_reserve_central_cfvu') ||
                 $this->dpeParcoursWorkflow->can($dpeParcours, 'valider_ouverture_sans_cfvu')) {
                 return true;
@@ -409,6 +430,9 @@ class RessourceVoter extends Voter
         if ($isRespFormation || $userProfil->getProfil()?->getCentre() === CentreGestionEnum::CENTRE_GESTION_FORMATION) {
             if ($this->dpeParcoursWorkflow->can($dpeParcours, 'autoriser') ||
                 $this->dpeParcoursWorkflow->can($dpeParcours, 'valider_parcours') ||
+                $this->dpeParcoursWorkflow->can($dpeParcours, 'transmettre_ses_etablissement') ||
+                $this->dpeParcoursWorkflow->can($dpeParcours, 'reouvrir_etablissement') ||
+                $this->dpeParcoursWorkflow->can($dpeParcours, 'reouvrir_relecture_etablissement') ||
                 $this->dpeParcoursWorkflow->can($dpeParcours, 'valider_reserve_central_cfvu') ||
                 $this->dpeParcoursWorkflow->can($dpeParcours, 'valider_ouverture_sans_cfvu') ||
                 $this->dpeParcoursWorkflow->can($dpeParcours, 'valider_publication') ||
@@ -420,6 +444,9 @@ class RessourceVoter extends Voter
         if ($isRespComposante || $userProfil->getProfil()?->getCentre() === CentreGestionEnum::CENTRE_GESTION_COMPOSANTE) {
             if ($this->dpeParcoursWorkflow->can($dpeParcours, 'autoriser') ||
                 $this->dpeParcoursWorkflow->can($dpeParcours, 'valider_parcours') ||
+                $this->dpeParcoursWorkflow->can($dpeParcours, 'transmettre_ses_etablissement') ||
+                $this->dpeParcoursWorkflow->can($dpeParcours, 'reouvrir_etablissement') ||
+                $this->dpeParcoursWorkflow->can($dpeParcours, 'reouvrir_relecture_etablissement') ||
                 $this->dpeParcoursWorkflow->can($dpeParcours, 'valider_ouverture_sans_cfvu') ||
                 $this->dpeParcoursWorkflow->can($dpeParcours, 'valider_reserve_central_cfvu') ||
                 $this->dpeParcoursWorkflow->can($dpeParcours, 'valider_dpe_composante') ||
@@ -451,11 +478,17 @@ class RessourceVoter extends Voter
         return $this->dpeParcoursWorkflow->can($dpeParcours, 'autoriser') ||
             $this->dpeParcoursWorkflow->can($dpeParcours, 'valider_ouverture_sans_cfvu') ||
             $this->dpeParcoursWorkflow->can($dpeParcours, 'valider_parcours') ||
+            $this->dpeParcoursWorkflow->can($dpeParcours, 'transmettre_ses_etablissement') ||
+            $this->dpeParcoursWorkflow->can($dpeParcours, 'valider_ses_etablissement') ||
+            $this->dpeParcoursWorkflow->can($dpeParcours, 'reserver_ses_etablissement') ||
+            $this->dpeParcoursWorkflow->can($dpeParcours, 'reouvrir_etablissement') ||
+            $this->dpeParcoursWorkflow->can($dpeParcours, 'reouvrir_relecture_etablissement') ||
             $this->dpeParcoursWorkflow->can($dpeParcours, 'valider_rf') ||
             $this->dpeParcoursWorkflow->can($dpeParcours, 'valider_dpe_composante') ||
             $this->dpeParcoursWorkflow->can($dpeParcours, 'valider_reserve_central_cfvu') ||
             $this->dpeParcoursWorkflow->can($dpeParcours, 'valider_conseil') ||
             $this->dpeParcoursWorkflow->can($dpeParcours, 'valider_publication') ||
+            $this->dpeParcoursWorkflow->can($dpeParcours, 'publier') ||
             $this->dpeParcoursWorkflow->can($dpeParcours, 'valider_central');
     }
 }

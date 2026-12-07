@@ -192,7 +192,7 @@ class ExportBcc implements ExportInterface
     public function export(Parcours $parcours): StreamedResponse
     {
         $this->prepareExport($parcours);
-        return $this->excelWriter->genereFichier($this->fileName);
+        return $this->excelWriter->genereFichier($this->fileName, official: false);
     }
 
     public function exportLink(CampagneCollecte $campagneCollecte): string

@@ -115,28 +115,29 @@ final class ConseilDocumentsDpeParcoursDataTable extends AbstractAppDataTable
     {
         return [
             TextColumn::new('composante', 'Composante')
-                ->setField('parcours.formation.composantePorteuse.libelle')
-                ->setSearchField('parcours.formation.composantePorteuse.libelle')
-                ->setOrderable(true)
-                ->setSearchable(true),
+                ->field('parcours.formation.composantePorteuse.libelle')
+                ->searchField('parcours.formation.composantePorteuse.libelle')
+                ->orderable(true)
+                ->searchable(true),
             SearchableTemplateColumn::new('formation', 'Formation')
-                ->setField('parcours.formation.libelle')
-                ->setSearchField('parcours.formation.libelle')
-                ->setTemplate('conseils/documents/_datatable_formation.html.twig'),
+                ->field('parcours.formation.sigle')
+                ->searchField('parcours.formation.sigle')
+                ->searchPredicate(static fn(QueryBuilder $qb, string $alias, string $value, string $paramName): ?string => \App\DataTable\Helper\FormationSearchHelper::buildSearchPredicate($qb, $alias, 'parcours.formation', $value, $paramName))
+                ->template('conseils/documents/_datatable_formation.html.twig'),
             SearchableTemplateColumn::new('parcours', 'Parcours')
-                ->setField('parcours.libelle')
-                ->setSearchField('parcours.libelle')
-                ->setTemplate('conseils/documents/_datatable_parcours.html.twig'),
+                ->field('parcours.libelle')
+                ->searchField('parcours.libelle')
+                ->template('conseils/documents/_datatable_parcours.html.twig'),
             TextColumn::new('etape', 'Étape')
-                ->setOrderable(true)
-                ->setSearchable(true),
+                ->orderable(true)
+                ->searchable(true),
             DateColumn::new('created', 'Date de création')
-                ->setFormat('d/m/Y H:i')
-                ->setOrderable(true),
+                ->format('d/m/Y H:i')
+                ->orderable(true),
             SearchableTemplateColumn::new('pv', 'PV')
-                ->setTemplate('conseils/documents/_datatable_pv.html.twig'),
+                ->template('conseils/documents/_datatable_pv.html.twig'),
             SearchableTemplateColumn::new('justification', 'Justificatif')
-                ->setTemplate('conseils/documents/_datatable_justification.html.twig'),
+                ->template('conseils/documents/_datatable_justification.html.twig'),
         ];
     }
 }

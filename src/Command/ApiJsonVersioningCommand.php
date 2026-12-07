@@ -100,17 +100,19 @@ class ApiJsonVersioningCommand extends Command
             $io->writeln("Génération de l'index de l'API JSON en cours...");
         }
 
-        if ($this->fs->exists($path . $filename)) {
-            $now = (new DateTime())->format('d-m-Y_H-i');
-            $this->fs->rename($path . $filename, $path . $now . "-" .  $filename);
-        }
-
         if (!$this->fs->exists($path)) {
             $this->fs->mkdir($path);
         }
 
         $apiJson = $this->apiJsonExport->generateApiVersioning($hostname, $io, $this->lheoXml, $this->lheoV2, $apiV2);
-        $this->fs->dumpFile($path . $filename, json_encode($apiJson));
+        $encodedJson = json_encode($apiJson, JSON_THROW_ON_ERROR);
+
+        if ($this->fs->exists($path . $filename)) {
+            $now = (new DateTime())->format('d-m-Y_H-i');
+            $this->fs->rename($path . $filename, $path . $now . '-' . $filename, true);
+        }
+
+        $this->fs->dumpFile($path . $filename, $encodedJson);
 
         if ($isV2) {
             $io->success("Index de l'API JSON (versioning) V2 généré !");
