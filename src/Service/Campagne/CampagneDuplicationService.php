@@ -260,6 +260,9 @@ class CampagneDuplicationService
                 $cloneDpe->setFormation($linkFormationDpe);
                 $cloneDpe->setCampagneCollecte($newCampagne);
                 $cloneDpe->setEtatValidation(['tacite_reconduction' => 1]);
+                $cloneDpe->setEtatPublication(['non_publie' => 1]);
+                $cloneDpe->setDatePublicationOffre(null);
+                $cloneDpe->setDatePublicationMaquettes(null);
                 $cloneDpe->setCreated($now);
 
                 $this->entityManager->persist($cloneDpe);

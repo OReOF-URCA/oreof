@@ -171,7 +171,7 @@ final readonly class RechercheParcours
     private function titre(array $ligne): string
     {
         $titre = $ligne['type_diplome_libelle'] !== null ? $ligne['type_diplome_libelle'] . ' - ' : '';
-        $titre .= $ligne['mention_libelle'] ?? $ligne['formation_mention_texte'] ?? '';
+        $titre .= $ligne['mention_libelle'] ?? '';
         if ($ligne['formation_sigle'] !== null && trim($ligne['formation_sigle']) !== '') {
             $titre .= ' (' . $ligne['formation_sigle'] . ')';
         }

@@ -160,26 +160,71 @@
             </div>
         </section>
 
-        <section class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-            <div class="flex items-center gap-3 rounded-2xl border px-4 py-3 shadow-sm {{ this.editable ? 'border-success-200 bg-success-50 text-success-800 dark:border-success-800/70 dark:bg-success-500/10 dark:text-success-300' : 'border-warning-200 bg-warning-50 text-warning-800 dark:border-warning-800/70 dark:bg-warning-500/10 dark:text-warning-300' }}">
-                <div class="flex h-10 w-10 items-center justify-center rounded-full {{ this.editable ? 'bg-success-100 text-success-700 dark:bg-success-500/15 dark:text-success-300' : 'bg-warning-100 text-warning-700 dark:bg-warning-500/15 dark:text-warning-300' }}"
+        {% set headerCampagne = dpeParcours != null ? dpeParcours.campagneCollecte : null %}
+        {% set visibleValidationOptions = {} %}
+        {% for key, option in validationOptions %}
+            {% if not should_hide_transition(key, option.metadata|default([]), headerCampagne) %}
+                {% set visibleValidationOptions = visibleValidationOptions|merge({ (key): option }) %}
+            {% endif %}
+        {% endfor %}
+
+        {% set isTacite = this.place == 'tacite_reconduction' %}
+        {% set canValidateTacite = visibleValidationOptions['valider_tacite_composante'] is defined
+            and can_execute_transition('valider_tacite_composante', visibleValidationOptions['valider_tacite_composante'].metadata|default([]), headerCampagne) %}
+        {% set canReouvrirTacite = false %}
+        {% for rKey in ['reouvrir_tacite_mccc', 'reouvrir_tacite_sans_cfvu', 'reouvrir_etablissement'] %}
+            {% if visibleValidationOptions[rKey] is defined
+                and can_execute_transition(rKey, visibleValidationOptions[rKey].metadata|default([]), headerCampagne) %}
+                {% set canReouvrirTacite = true %}
+            {% endif %}
+        {% endfor %}
+        {% set timelineOpenForHeader = is_timeline_open(headerCampagne) %}
+
+        {% set stateCardClass = this.editable
+            ? 'border-success-200 bg-success-50 text-success-800 dark:border-success-800/70 dark:bg-success-500/10 dark:text-success-300'
+            : (isTacite
+            ? 'border-info-200 bg-info-50 text-info-800 dark:border-info-800/70 dark:bg-info-500/10 dark:text-info-300'
+            : 'border-warning-200 bg-warning-50 text-warning-800 dark:border-warning-800/70 dark:bg-warning-500/10 dark:text-warning-300') %}
+        {% set stateIconBgClass = this.editable
+            ? 'bg-success-100 text-success-700 dark:bg-success-500/15 dark:text-success-300'
+            : (isTacite
+            ? 'bg-info-100 text-info-700 dark:bg-info-500/15 dark:text-info-300'
+            : 'bg-warning-100 text-warning-700 dark:bg-warning-500/15 dark:text-warning-300') %}
+        {% set stateTitle = this.editable
+            ? 'Parcours en cours de modification.'
+            : (isTacite ? 'Parcours en tacite reconduction.' : 'Parcours verrouillé.') %}
+        {% set stateIcon = this.editable ? 'icon:unlock' : (isTacite ? 'icon:refresh' : 'icon:lock') %}
+
+        <section class="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+            <div class="flex min-w-0 items-center gap-3 rounded-2xl border px-3.5 py-2.5 shadow-sm xl:flex-1 xl:max-w-md {{ stateCardClass }}">
+                <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full {{ stateIconBgClass }}"
                         {{ stimulus_controller('tooltip') }}
-                     data-bs-title="{{ this.editable ? 'Parcours en cours de modification.' : 'Parcours verrouillé.' }}">
-                    {{ ux_icon(this.editable ? 'icon:unlock' : 'icon:lock', {class: 'h-4 w-4'}) }}
+                     data-bs-title="{{ stateTitle }}">
+                    {{ ux_icon(stateIcon, {class: 'h-4 w-4'}) }}
                 </div>
-                <div>
-                    <p class="text-sm font-semibold">{{ this.editable ? 'Parcours en cours de modification.' : 'Parcours verrouillé.' }}</p>
+                <div class="min-w-0">
+                    <p class="text-sm font-semibold">{{ stateTitle }}</p>
                     <p class="text-xs opacity-80">
                         {% if this.editable %}
-                            Suivez l'avancement et les actions disponibles pour ce parcours.
-                        {% elseif not can_edit_timeline() %}
+                            Suivez l'avancement et les actions disponibles.
+                        {% elseif isTacite %}
+                            {% if not timelineOpenForHeader %}
+                                Période de saisie fermée pour cette campagne.
+                            {% elseif canValidateTacite %}
+                                Envoi au SES ou réouverture disponible.
+                            {% elseif canReouvrirTacite %}
+                                Réouverture possible pour modification.
+                            {% else %}
+                                Reconduit sans modification.
+                            {% endif %}
+                        {% elseif not can_edit_timeline(headerCampagne) %}
                             Période de saisie fermée pour cette campagne.
                         {% else %}
-                            Suivez l'avancement et les actions disponibles pour ce parcours.
+                            Suivez l'avancement et les actions disponibles.
                         {% endif %}
                     </p>
                     {% if is_granted('ROLE_ADMIN') and parcours != null %}
-                        <div class="mt-2 flex flex-wrap items-center gap-2">
+                        <div class="mt-1.5 flex flex-wrap items-center gap-2">
                             <span class="text-[11px] font-semibold uppercase tracking-wider opacity-75">Cohérence :</span>
                             <twig:CoherenceBadge :parcours="parcours"/>
                         </div>
@@ -187,36 +232,101 @@
                 </div>
             </div>
 
-            <div class="rounded-2xl border border-secondary-200 bg-white px-4 py-3 shadow-sm dark:border-secondary-700 dark:bg-secondary-800/70">
-                <p class="mb-2 text-[11px] font-black uppercase tracking-[0.18em] text-secondary-400 dark:text-secondary-500">
-                    Avancement du process</p>
-                <div class="flex flex-wrap items-center justify-center gap-2">
-                    {% for key, step in processSteps %}
-                        {% if validationSteps[key] is defined and validationSteps[key].status == 'completed' %}
-                            {% set state = 'completed' %}
-                        {% elseif validationSteps[key] is defined and validationSteps[key].status == 'active' %}
-                            {% set state = 'active' %}
-                        {% elseif validationSteps[key] is defined and validationSteps[key].status == 'reserved' %}
-                            {% set state = 'reserved' %}
-                        {% elseif validationSteps[key] is defined and validationSteps[key].status == 'refused' %}
-                            {% set state = 'refused' %}
-                        {% else %}
-                            {% set state = 'pending' %}
-                        {% endif %}
-                        {% set stateConfig = statusBadgeMap[state] %}
-                        <div class="flex items-center">
-                            <div class="flex h-10 w-10 items-center justify-center rounded-full ring-2 ring-white {{ stateConfig.bubble }} dark:ring-secondary-900"
-                                    {{ stimulus_controller('tooltip') }}
-                                 aria-label="{{ (prefix~'.'~step.label~'.btn-'~state)|trans({}, 'process') }}"
-                                 data-bs-title="{{ (prefix~'.'~step.label~'.btn-'~state)|trans({}, 'process') }}">
-                                {{ ux_icon(stateConfig.icon, {class: 'h-4 w-4'}) }}
+            <div class="flex flex-col gap-3 lg:flex-row lg:items-stretch xl:shrink-0">
+                <div class="rounded-2xl border border-secondary-200 bg-white px-3.5 py-2.5 shadow-sm dark:border-secondary-700 dark:bg-secondary-800/70">
+                    <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                        <p class="text-[11px] font-black uppercase tracking-[0.18em] text-secondary-400 dark:text-secondary-500">
+                            Validation administrative</p>
+                        {% if dpeParcours != null %}
+                            <div class="flex items-center gap-1.5">
+                                {{ include('communs/_badge_collection.html.twig', { badges: dpeParcours.etatValidation|badgeDpeDto }) }}
                             </div>
-                            {% if not loop.last %}
-                                <div class="mx-1 h-0.5 w-5 rounded-full {{ stateConfig.line }}"></div>
-                            {% endif %}
+                        {% endif %}
+                    </div>
+                    {% if isTacite and not formation.isClassique() %}
+                        <div class="flex max-w-[16.5rem] items-center gap-2 rounded-xl border border-info-200 bg-info-50/70 px-2.5 py-1.5 text-xs leading-snug text-info-800 dark:border-info-800/70 dark:bg-info-500/10 dark:text-info-300">
+                            {{ ux_icon('icon:refresh', {class: 'h-4 w-4 shrink-0'}) }}
+                            <span>
+                                {% if not timelineOpenForHeader %}
+                                    Reconduit (saisie fermée).
+                                {% elseif canReouvrirTacite %}
+                                    Reconduit — réouverture possible.
+                                {% else %}
+                                    Reconduit sans modification.
+                                {% endif %}
+                            </span>
                         </div>
-                    {% endfor %}
+                    {% else %}
+                        <div class="flex flex-wrap sm:flex-nowrap items-center justify-center gap-1">
+                            {% for key, step in processSteps %}
+                                {% if validationSteps[key] is defined and validationSteps[key].status == 'completed' %}
+                                    {% set state = 'completed' %}
+                                {% elseif validationSteps[key] is defined and validationSteps[key].status == 'active' %}
+                                    {% set state = 'active' %}
+                                {% elseif validationSteps[key] is defined and validationSteps[key].status == 'reserved' %}
+                                    {% set state = 'reserved' %}
+                                {% elseif validationSteps[key] is defined and validationSteps[key].status == 'refused' %}
+                                    {% set state = 'refused' %}
+                                {% else %}
+                                    {% set state = 'pending' %}
+                                {% endif %}
+                                {% set stateConfig = statusBadgeMap[state] %}
+                                <div class="flex items-center">
+                                    <div class="flex h-9 w-9 items-center justify-center rounded-full ring-2 ring-white {{ stateConfig.bubble }} dark:ring-secondary-900"
+                                            {{ stimulus_controller('tooltip') }}
+                                         aria-label="{{ (prefix~'.'~step.label~'.btn-'~state)|trans({}, 'process') }}"
+                                         data-bs-title="{{ (prefix~'.'~step.label~'.btn-'~state)|trans({}, 'process') }}">
+                                        {{ ux_icon(stateConfig.icon, {class: 'h-4 w-4'}) }}
+                                    </div>
+                                    {% if not loop.last %}
+                                        <div class="mx-0.5 h-0.5 w-3 rounded-full {{ stateConfig.line }}"></div>
+                                    {% endif %}
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
                 </div>
+
+                {% if dpeParcours != null %}
+                    <div class="rounded-2xl border border-secondary-200 bg-white px-3.5 py-2.5 shadow-sm lg:shrink-0 dark:border-secondary-700 dark:bg-secondary-800/70">
+                        <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                            <p class="text-[11px] font-black uppercase tracking-[0.18em] text-secondary-400 dark:text-secondary-500">
+                                Publication</p>
+                            <div class="flex items-center gap-1.5">
+                                {{ include('communs/_badge_collection.html.twig', { badges: dpeParcours.etatPublication|badgePublicationDto }) }}
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap sm:flex-nowrap items-center justify-center gap-1">
+                            {% for key, step in publicationProcess %}
+                                {% set state = publicationSteps[key] is defined ? publicationSteps[key].status : 'pending' %}
+                                {% set stateConfig = statusBadgeMap[state]|default(statusBadgeMap['pending']) %}
+                                <div class="flex items-center">
+                                    <div class="flex h-9 w-9 items-center justify-center rounded-full ring-2 ring-white {{ stateConfig.bubble }} dark:ring-secondary-900"
+                                            {{ stimulus_controller('tooltip') }}
+                                         aria-label="{{ ('publication.'~key~'.btn-'~state)|trans({}, 'process') }}"
+                                         data-bs-title="{{ ('publication.'~key~'.btn-'~state)|trans({}, 'process') }}">
+                                        {{ ux_icon(stateConfig.icon, {class: 'h-4 w-4'}) }}
+                                    </div>
+                                    {% if not loop.last %}
+                                        <div class="mx-0.5 h-0.5 w-3 rounded-full {{ stateConfig.line }}"></div>
+                                    {% endif %}
+                                </div>
+                            {% endfor %}
+                        </div>
+                        {% if dpeParcours.datePublicationOffre != null or dpeParcours.datePublicationMaquettes != null %}
+                            <div class="mt-2 flex flex-wrap items-center justify-center gap-3 text-[11px] text-secondary-500 dark:text-secondary-400">
+                                {% if dpeParcours.datePublicationOffre != null %}
+                                    <span>Offre : <strong
+                                                class="text-secondary-700 dark:text-secondary-200">{{ dpeParcours.datePublicationOffre|date('d/m/Y') }}</strong></span>
+                                {% endif %}
+                                {% if dpeParcours.datePublicationMaquettes != null %}
+                                    <span>Maquettes : <strong
+                                                class="text-secondary-700 dark:text-secondary-200">{{ dpeParcours.datePublicationMaquettes|date('d/m/Y') }}</strong></span>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endif %}
             </div>
         </section>
 
@@ -233,7 +343,7 @@
                     </button>
                 {% endif %}
 
-                {% if validationOptions|length > 0 %}
+                {% if visibleValidationOptions|length > 0 %}
                     <div class="relative" data-controller="navbar-dropdown"
                          data-action="click@window->navbar-dropdown#close">
                         <button class="{{ quickBtnSuccess }}"
@@ -246,18 +356,19 @@
                         </button>
                         <ul data-navbar-dropdown-target="content"
                             class="hidden absolute right-0 top-full z-30 mt-2 min-w-[22rem] rounded-2xl border border-secondary-200 bg-white p-2 shadow-2xl dark:border-secondary-700 dark:bg-secondary-900">
-                            {% for key, option in validationOptions %}
-                                {% set isAllowedByTimeline = can_execute_transition(key, option.metadata|default([])) %}
-                                {% set disabledReason = not isAllowedByTimeline ? transition_disabled_reason(key, option.metadata|default([])) : '' %}
+                            {% for key, option in visibleValidationOptions %}
+                                {% set isAllowedByTimeline = can_execute_transition(key, option.metadata|default([]), headerCampagne) %}
+                                {% set disabledReason = not isAllowedByTimeline ? transition_disabled_reason(key, option.metadata|default([]), headerCampagne) : '' %}
                                 {% set isOptionDisabled = not isAllowedByTimeline %}
                                 {% set itemStyle = dpeItemStyles[option.metadata.button_class]|default(dpeItemStyles['secondary']) %}
+                                {% set btnIcon = option.metadata.button_icon|default('icon:check') %}
                                 <li>
                                     {% if isOptionDisabled %}
                                         <div class="flex items-start gap-3 rounded-xl px-3 py-3 text-sm text-secondary-400 opacity-60 cursor-not-allowed select-none dark:text-secondary-500"
                                              {{ stimulus_controller('tooltip') }}
                                              title="{{ disabledReason }}">
                                             <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-secondary-100 text-secondary-400 dark:bg-secondary-800">
-                                                <i class="fas {{ option.metadata.button_icon|default('fa-check') }} text-xs"></i>
+                                                {{ ux_icon(':' in btnIcon ? btnIcon : 'icon:check', {class: 'h-4 w-4'}) }}
                                             </span>
                                             <span class="min-w-0">
                                                 <span class="block font-semibold text-secondary-500 dark:text-secondary-400">{{ ('workflow.'~key~'.menu.label')|trans({}, 'process') }}</span>
@@ -268,9 +379,9 @@
                                         <a class="flex items-start gap-3 rounded-xl px-3 py-3 text-sm text-secondary-700 transition {{ itemStyle.hover }} dark:text-secondary-200"
                                            data-action="click->modalturbo#open"
                                            data-turbo="true"
-                                           href="{{ path('parcours_process_apply', {type: option.metadata.type|default('valider'), dpeParcours: dpeParcours.id, transition: key }) }}">
+                                           href="{{ path('parcours_process_apply', {type: option.metadata.type|default('valider'), dpeParcours: dpeParcours.id, transition: key, workflow: 'dpeParcours' }) }}">
                                             <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full {{ itemStyle.badge }}">
-                                                <i class="fas {{ option.metadata.button_icon|default('fa-check') }} text-xs"></i>
+                                                {{ ux_icon(':' in btnIcon ? btnIcon : 'icon:check', {class: 'h-4 w-4'}) }}
                                             </span>
                                             <span class="min-w-0">
                                                 <span class="block font-semibold {{ itemStyle.title }}">{{ ('workflow.'~key~'.menu.label')|trans({}, 'process') }}</span>
@@ -292,10 +403,61 @@
                             type="button"
                             disabled
                             {{ stimulus_controller('tooltip') }}
-                            title="{{ not isTimelineOpen ? 'Aucune étape de la timeline n\'autorise d\'action actuellement.' : 'Aucune action disponible pour le statut actuel.' }}">
+                            title="{{ not is_timeline_open(headerCampagne) ? 'Aucune étape de la timeline n\'autorise d\'action actuellement.' : 'Aucune action disponible pour le statut actuel.' }}">
                         {{ ux_icon('icon:check', {class: 'h-4 w-4'}) }}
                         <span>Gestion du parcours</span>
                     </button>
+                {% endif %}
+
+                {% if is_granted('ROLE_ADMIN') and dpeParcours != null %}
+                    {% if publicationOptions|length > 0 %}
+                        <div class="relative" data-controller="navbar-dropdown"
+                             data-action="click@window->navbar-dropdown#close">
+                            <button class="{{ quickBtnPrimary }}"
+                                    type="button"
+                                    data-action="click->navbar-dropdown#toggle"
+                                    aria-expanded="false">
+                                {{ ux_icon('ph:globe', {class: 'h-4 w-4'}) }}
+                                <span>Publication</span>
+                                {{ ux_icon('icon:chevron-down', {class: 'h-4 w-4'}) }}
+                            </button>
+                            <ul data-navbar-dropdown-target="content"
+                                class="hidden absolute right-0 top-full z-30 mt-2 min-w-[22rem] rounded-2xl border border-secondary-200 bg-white p-2 shadow-2xl dark:border-secondary-700 dark:bg-secondary-900">
+                                {% for key, option in publicationOptions %}
+                                    {% set itemStyle = dpeItemStyles[option.metadata.button_class]|default(dpeItemStyles['secondary']) %}
+                                    {% set btnIcon = option.metadata.button_icon|default('ph:globe') %}
+                                    <li>
+                                        <a class="flex items-start gap-3 rounded-xl px-3 py-3 text-sm text-secondary-700 transition {{ itemStyle.hover }} dark:text-secondary-200"
+                                           data-action="click->modalturbo#open"
+                                           data-turbo="true"
+                                           href="{{ path('parcours_process_apply', {type: option.metadata.type|default('valider'), dpeParcours: dpeParcours.id, transition: key, workflow: 'dpeParcoursPublication' }) }}">
+                                            <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full {{ itemStyle.badge }}">
+                                                {{ ux_icon(':' in btnIcon ? btnIcon : 'ph:globe', {class: 'h-4 w-4'}) }}
+                                            </span>
+                                            <span class="min-w-0">
+                                                <span class="block font-semibold {{ itemStyle.title }}">{{ ('workflow.'~key~'.menu.label')|trans({}, 'process') }}</span>
+                                                <span class="block text-xs text-secondary-500 dark:text-secondary-400">{{ ('workflow.'~key~'.menu.description')|trans({}, 'process') }}</span>
+                                                {% if option.operation_status|default('ready') == 'blocked' %}
+                                                    <span class="mt-1 inline-flex rounded-full bg-danger-100 px-2 py-0.5 text-[10px] font-bold text-danger-700 dark:bg-danger-900/30 dark:text-danger-300">
+                                                        {{ option.blocking_count }} blocage{% if option.blocking_count > 1 %}s{% endif %}
+                                                    </span>
+                                                {% endif %}
+                                            </span>
+                                        </a>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    {% else %}
+                        <button class="{{ quickBtnSecondary }} opacity-60 cursor-not-allowed"
+                                type="button"
+                                disabled
+                                {{ stimulus_controller('tooltip') }}
+                                title="Aucune action de publication disponible pour le statut actuel.">
+                            {{ ux_icon('ph:globe', {class: 'h-4 w-4'}) }}
+                            <span>Publication</span>
+                        </button>
+                    {% endif %}
                 {% endif %}
 
                 {% if dpeParcours != null and dpeParcours.isReouvert %}
@@ -524,6 +686,11 @@
                             <code class="rounded bg-secondary-200 px-1.5 py-0.5 font-mono text-xs text-secondary-700 dark:bg-secondary-700 dark:text-secondary-200">{{ this.place }}</code>
                         </div>
                         {% if dpeParcours != null %}
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="{{ metaLabelClass }} mb-0">État de publication :</span>
+                                {{ include('communs/_badge_collection.html.twig', { badges: dpeParcours.etatPublication|badgePublicationDto }) }}
+                                <code class="rounded bg-secondary-200 px-1.5 py-0.5 font-mono text-xs text-secondary-700 dark:bg-secondary-700 dark:text-secondary-200">{{ this.publicationPlace }}</code>
+                            </div>
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="{{ metaLabelClass }} mb-0">État d'ouverture :</span>
                                 <twig:Badge :dto="dpeParcours.etatReconduction|badgeTypeModificationDto" size="sm" />

@@ -17,6 +17,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Serializer\Attribute\MaxDepth;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: ComposanteRepository::class)]
 class Composante
@@ -60,6 +61,8 @@ class Composante
     #[ORM\Column]
     private ?int $id = null;
 
+    #[Assert\NotBlank(message: 'Le libellé ne peut pas être vide')]
+    #[Assert\Length(max: 255, maxMessage: 'Le libellé ne peut pas dépasser {{ limit }} caractères')]
     #[Groups(['parcours_json_versioning', 'fiche_matiere_versioning', 'formation_json_versioning'])]
     #[ORM\Column(length: 255)]
     private ?string $libelle = null;
@@ -78,22 +81,29 @@ class Composante
     #[ORM\ManyToMany(targetEntity: Formation::class, mappedBy: 'composantesInscription')]
     private Collection $formations;
 
+    #[Assert\Valid]
     #[Groups(['parcours_json_versioning', 'formation_json_versioning'])]
     #[ORM\OneToOne(cascade: ['persist', 'remove'])]
     private ?Adresse $adresse = null;
 
+    #[Assert\Length(max: 10, maxMessage: 'Le téléphone standard ne peut pas dépasser {{ limit }} chiffres.')]
     #[Groups(['parcours_json_versioning', 'formation_json_versioning'])]
     #[ORM\Column(length: 10, nullable: true)]
     private ?string $telStandard = null;
 
+    #[Assert\Length(max: 10, maxMessage: 'Le téléphone complémentaire ne peut pas dépasser {{ limit }} chiffres.')]
     #[Groups(['parcours_json_versioning', 'formation_json_versioning'])]
     #[ORM\Column(length: 10, nullable: true)]
     private ?string $telComplementaire = null;
 
+    #[Assert\Email(message: 'L\'adresse email {{ value }} n\'est pas valide.')]
+    #[Assert\Length(max: 255, maxMessage: 'L\'adresse email ne peut pas dépasser {{ limit }} caractères.')]
     #[Groups(['parcours_json_versioning', 'formation_json_versioning'])]
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $mailContact = null;
 
+    #[Assert\Url(message: 'L\'URL {{ value }} n\'est pas valide.', requireTld: false)]
+    #[Assert\Length(max: 255, maxMessage: 'L\'URL ne peut pas dépasser {{ limit }} caractères.')]
     #[Groups(['parcours_json_versioning', 'formation_json_versioning'])]
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $urlSite = null;
@@ -101,15 +111,18 @@ class Composante
     #[ORM\Column(nullable: true)]
     private ?array $etatComposante = [];
 
+    #[Assert\Length(max: 20, maxMessage: 'Le sigle ne peut pas dépasser {{ limit }} caractères')]
     #[ORM\Column(length: 20, nullable: true)]
     private ?string $sigle = null;
 
     #[ORM\ManyToMany(targetEntity: FicheMatiere::class, mappedBy: 'composante')]
     private Collection $ficheMatieres;
 
+    #[Assert\Length(max: 3, maxMessage: 'Le code composante ne peut pas dépasser {{ limit }} caractères.')]
     #[ORM\Column(length: 3, nullable: true)]
     private ?string $codeComposante = null;
 
+    #[Assert\Length(max: 2, maxMessage: 'Le code CIP (Apogée) ne peut pas dépasser {{ limit }} caractères.')]
     #[ORM\Column(length: 2, nullable: true)]
     private ?string $codeApogee = null;
 

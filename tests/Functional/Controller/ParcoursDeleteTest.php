@@ -6,6 +6,7 @@ namespace App\Tests\Functional\Controller;
 
 use App\Entity\CampagneCollecte;
 use App\Entity\Formation;
+use App\Entity\Mention;
 use App\Entity\Parcours;
 use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
@@ -55,8 +56,11 @@ final class ParcoursDeleteTest extends WebTestCase
         $formation = $em->getRepository(Formation::class)->findOneBy([]);
         if ($formation === null) {
             $campagne = $em->getRepository(CampagneCollecte::class)->findOneBy(['defaut' => true]);
+            $mention = (new Mention())->setLibelle('Formation Test Deletion');
+            $em->persist($mention);
+
             $formation = new Formation($campagne);
-            $formation->setMentionTexte('Formation Test Deletion');
+            $formation->setMention($mention);
             $formation->setSlug('formation-test-deletion-' . uniqid());
             $em->persist($formation);
         }

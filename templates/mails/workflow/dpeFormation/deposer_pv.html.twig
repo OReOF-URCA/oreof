@@ -1,0 +1,12 @@
+{% extends 'mails/base_mail.html.twig' %}
+
+{% block content %}
+    <p>Bonjour{% if user is defined and user != null %} {{ user.display }}{% endif %},</p>
+
+    <p>
+        Le procès-verbal (PV) final a été déposé pour
+        {% if formation is defined and formation != null %}la formation
+        <strong>{{ formation.displayLong }}</strong>{% else %}la formation{% endif %}.
+        La validation de la formation est désormais complète et publiée.
+    </p>
+{% endblock %}

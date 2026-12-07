@@ -191,19 +191,31 @@ class CampagneAccessibilityServiceTest extends TestCase
 
         $currentDate = new DateTime('2026-10-15');
 
-        // reouvrir_tacite_sans_cfvu requires descriptifs (open) -> true
+        // reouvrir_tacite_sans_cfvu requires descriptifs (open) -> true, not hidden
         $this->assertTrue($service->canExecuteTransition('reouvrir_tacite_sans_cfvu', [
             'timeline_modules' => ['descriptifs'],
             'type' => 'reouvrir',
         ], $campagne, $currentDate));
-
-        // valider_tacite_composante has no module requirement -> true
-        $this->assertTrue($service->canExecuteTransition('valider_tacite_composante', [
-            'type' => 'valider',
+        $this->assertFalse($service->shouldHideTransition('reouvrir_tacite_sans_cfvu', [
+            'timeline_modules' => ['descriptifs'],
+            'type' => 'reouvrir',
         ], $campagne, $currentDate));
 
-        // reouvrir_tacite_mccc requires maquettes or mccc (closed) -> false
+        // valider_tacite_composante requires maquettes or mccc (closed in Phase 1) and has hide_when_timeline_closed: true
+        $validerTaciteMeta = [
+            'timeline_modules' => ['maquettes', 'mccc'],
+            'hide_when_timeline_closed' => true,
+            'type' => 'valider',
+        ];
+        $this->assertFalse($service->canExecuteTransition('valider_tacite_composante', $validerTaciteMeta, $campagne, $currentDate));
+        $this->assertTrue($service->shouldHideTransition('valider_tacite_composante', $validerTaciteMeta, $campagne, $currentDate));
+
+        // reouvrir_tacite_mccc requires maquettes or mccc (closed) -> disabled, NOT hidden
         $this->assertFalse($service->canExecuteTransition('reouvrir_tacite_mccc', [
+            'timeline_modules' => ['maquettes', 'mccc'],
+            'type' => 'reouvrir',
+        ], $campagne, $currentDate));
+        $this->assertFalse($service->shouldHideTransition('reouvrir_tacite_mccc', [
             'timeline_modules' => ['maquettes', 'mccc'],
             'type' => 'reouvrir',
         ], $campagne, $currentDate));
@@ -214,5 +226,17 @@ class CampagneAccessibilityServiceTest extends TestCase
         ], $campagne, $currentDate);
         $this->assertNotNull($reason);
         $this->assertNotEmpty($reason);
+
+        // Phase 2 : ouverture maquettes -> valider_tacite_composante autorisé et visible
+        $stepMaquettes = new TimelineDate();
+        $stepMaquettes->setLibelle('Saisie des maquettes');
+        $stepMaquettes->setDateDebut(new DateTime('2026-11-01'));
+        $stepMaquettes->setDate(new DateTime('2026-11-30'));
+        $stepMaquettes->setModulesActifs([CampagneModuleEnum::MAQUETTES]);
+        $campagne->addTimelineDate($stepMaquettes);
+
+        $phase2Date = new DateTime('2026-11-15');
+        $this->assertTrue($service->canExecuteTransition('valider_tacite_composante', $validerTaciteMeta, $campagne, $phase2Date));
+        $this->assertFalse($service->shouldHideTransition('valider_tacite_composante', $validerTaciteMeta, $campagne, $phase2Date));
     }
 }

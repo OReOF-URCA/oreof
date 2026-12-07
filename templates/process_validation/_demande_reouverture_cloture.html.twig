@@ -25,7 +25,7 @@
     <div class="mt-3 rounded-lg border border-secondary-200 bg-secondary-50 p-2.5 text-xs text-secondary-600 dark:border-secondary-700 dark:bg-secondary-800/60 dark:text-secondary-300">
         <i class="fal fa-info-circle mr-1"></i>
         État restauré :
-        <strong class="text-secondary-800 dark:text-secondary-100">{{ targetState == 'tacite_reconduction' ? 'Tacite reconduction' : 'Publié' }}</strong>
+        <strong class="text-secondary-800 dark:text-secondary-100">{{ ('validation.' ~ targetState)|trans({}, 'process') }}</strong>
     </div>
 
     <div class="mt-4 flex flex-wrap gap-2">

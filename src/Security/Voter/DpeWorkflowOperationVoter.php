@@ -30,7 +30,7 @@ final class DpeWorkflowOperationVoter extends Voter
         return self::APPLY === $attribute
             && $subject instanceof OperationAuthorizationSubject
             && $subject->subject instanceof DpeParcours
-            && 'dpeParcours' === $subject->operation->workflowName;
+            && in_array($subject->operation->workflowName, ['dpeParcours', 'dpeParcoursPublication'], true);
     }
 
     protected function voteOnAttribute(
@@ -41,6 +41,10 @@ final class DpeWorkflowOperationVoter extends Voter
     ): bool {
         \assert($subject instanceof OperationAuthorizationSubject);
         \assert($subject->subject instanceof DpeParcours);
+
+        if ('dpeParcoursPublication' === $subject->operation->workflowName) {
+            return $this->security->isGranted('ROLE_ADMIN');
+        }
 
         if ($this->security->isGranted('ROLE_ADMIN')) {
             return true;

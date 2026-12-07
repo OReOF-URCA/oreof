@@ -1,0 +1,17 @@
+{% extends 'mails/base_mail.html.twig' %}
+
+{% block content %}
+    <p>Bonjour{% if user is defined and user != null %} {{ user.display }}{% endif %},</p>
+
+    <p>
+        La formation d'établissement
+        {% if formation is defined and formation != null %}<strong>{{ formation.displayLong }}</strong>{% endif %}
+        a été transmise au Service des Enseignements et de la Scolarité (SES) pour validation.
+    </p>
+
+    {% if formation is defined and formation != null and formation.slug != null %}
+        <p>Vous pouvez consulter la formation en cliquant sur le lien suivant :<br>
+            <a href="{{ url('formation_v2_modifier', {'slug': formation.slug}) }}">{{ url('formation_v2_modifier', {'slug': formation.slug}) }}</a>
+        </p>
+    {% endif %}
+{% endblock %}

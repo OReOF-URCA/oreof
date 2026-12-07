@@ -491,7 +491,7 @@ final class OffreEtablissementController extends BaseController
                 if ($isOuvert) {
                     $nbParcoursOuvert++;
                     $state = array_key_first($dpePar->getEtatValidation()) ?? 'initialisation_dpe';
-                    if (!in_array($state, ['publie', 'valide_a_publier'], true)) {
+                    if (!in_array($state, ['valide_ses', 'valide_cfvu', 'valide_sans_cfvu'], true)) {
                         $nbAConfirmer++;
                     }
                 } else {

@@ -8,6 +8,7 @@ use App\Entity\CampagneCollecte;
 use App\Entity\Composante;
 use App\Entity\FicheMatiere;
 use App\Entity\Formation;
+use App\Entity\Mention;
 use App\Entity\Parcours;
 use App\Entity\Profil;
 use App\Entity\User;
@@ -109,10 +110,13 @@ final class FunctionalTestFixtures extends Fixture implements FixtureGroupInterf
             ->setModeleMcc('App\\TypeDiplome\\Du\\DuHandler')
             ->setCodeApogee('T');
 
+        $mention = (new Mention())
+            ->setLibelle('Formation de test');
+
         $formation = (new Formation($campagne))
             ->setSigle('TEST-FORM')
             ->setTypeDiplome($typeDiplome)
-            ->setMentionTexte('Formation de test')
+            ->setMention($mention)
             ->setComposantePorteuse($composante);
 
         $parcours = (new Parcours($formation))
@@ -184,7 +188,7 @@ final class FunctionalTestFixtures extends Fixture implements FixtureGroupInterf
             ->setParcours($parcours)
             ->setCampagneCollecte($campagne);
 
-        foreach ([$admin, $profil, $composante, $anneeUniversitaire, $campagne, $typeDiplome, $formation, $parcours, $fiche, $semestre, $semestreParcours, $ue, $natureEc, $typeEc, $ec, $dpeParcours, $changeRf, $userProfil] as $entity) {
+        foreach ([$admin, $profil, $composante, $anneeUniversitaire, $campagne, $typeDiplome, $mention, $formation, $parcours, $fiche, $semestre, $semestreParcours, $ue, $natureEc, $typeEc, $ec, $dpeParcours, $changeRf, $userProfil] as $entity) {
             $manager->persist($entity);
         }
 

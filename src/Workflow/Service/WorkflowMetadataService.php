@@ -320,6 +320,6 @@ final class WorkflowMetadataService
      */
     public function isPublishedState(string $placeName): bool
     {
-        return $placeName === 'publie';
+        return in_array($placeName, ['publie', 'publie_offre', 'publie_maquettes'], true);
     }
 }

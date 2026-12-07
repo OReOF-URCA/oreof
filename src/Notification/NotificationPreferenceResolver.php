@@ -38,11 +38,10 @@ final class NotificationPreferenceResolver
 
         // transition-level override
         if ($transition) {
-            $criteria = ['user' => $user, 'workflow' => $workflow, 'transitionName' => $transition];
-            if ($step) {
-                $criteria['step'] = $step;
-            }
-            if ($tr = $repo->findOneBy($criteria)) {
+            if ($step && $tr = $repo->findOneBy(['user' => $user, 'workflow' => $workflow, 'step' => $step, 'transitionName' => $transition])) {
+                $effective = ['email' => $tr->isEmailEnabled(), 'inapp' => $tr->isInAppEnabled()];
+                $source = 'transition';
+            } elseif ($tr = $repo->findOneBy(['user' => $user, 'workflow' => $workflow, 'step' => null, 'transitionName' => $transition])) {
                 $effective = ['email' => $tr->isEmailEnabled(), 'inapp' => $tr->isInAppEnabled()];
                 $source = 'transition';
             }

@@ -628,6 +628,12 @@ final class MigrateV2Command extends Command
             }
         }
 
+        foreach (['etat_publication', 'date_publication_offre', 'date_publication_maquettes'] as $column) {
+            if ($this->tableExists('dpe_parcours') && !$this->columnExists('dpe_parcours', $column)) {
+                $errors[] = "Colonne manquante : dpe_parcours.{$column}";
+            }
+        }
+
         foreach ($warnings as $message) {
             $io->warning($message);
         }

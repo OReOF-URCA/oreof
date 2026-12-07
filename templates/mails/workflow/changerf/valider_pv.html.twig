@@ -1,0 +1,22 @@
+{% extends 'mails/base_mail.html.twig' %}
+
+{% block content %}
+    <p>Bonjour{% if user is defined and user != null %} {{ user.display }}{% endif %},</p>
+
+    <p>
+        Le procès-verbal (PV) déposé pour la demande de changement de
+        {% if demande is defined and demande != null and demande.typeRf != null and demande.typeRf.value == 'RF' %}responsable{% else %}co-responsable{% endif %}
+        de la formation
+        {% if formation is defined and formation != null %}<strong>{{ formation.displayLong }}</strong>{% endif %}
+        a été vérifié et validé. Le changement est désormais effectif.
+    </p>
+
+    {% if demande is defined and demande != null %}
+        <p>
+            Remplacement de
+            <strong>{{ demande.ancienResponsable != null ? demande.ancienResponsable.display : 'Pas de responsable' }}</strong>
+            par
+            <strong>{{ demande.nouveauResponsable != null ? demande.nouveauResponsable.display : 'Pas de responsable' }}</strong>.
+        </p>
+    {% endif %}
+{% endblock %}

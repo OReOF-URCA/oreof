@@ -71,10 +71,9 @@ abstract class AbstractTypeDiplomeHandler implements TypeDiplomeHandlerInterface
 
         $formationSesData = $request->request->all('formation_ses');
         $mentionId = $formationSesData['mention'] ?? null;
-        if ($mentionId !== null && $mentionId !== '' && $mentionId !== 'autre' && $formation->getMention() === null) {
+        if ($mentionId !== null && $mentionId !== '' && $formation->getMention() === null) {
             $mention = $mentionRepository->find($mentionId);
             if ($mention !== null) {
-                $formation->setMentionTexte(null);
                 $formation->setMention($mention);
             }
         }

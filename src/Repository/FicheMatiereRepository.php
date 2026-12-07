@@ -159,14 +159,7 @@ class FicheMatiereRepository extends ServiceEntityRepository
             $qb->addOrderBy('u.prenom', $direction);
         } elseif ($sort === 'mention') {
             $qb->leftJoin(Mention::class, 'm', 'WITH', 'fo.mention = m.id');
-            $qb->addOrderBy(
-                'CASE
-                        WHEN fo.mention IS NOT NULL THEN m.libelle
-                        WHEN fo.mentionTexte IS NOT NULL THEN fo.mentionTexte
-                        ELSE fo.mentionTexte
-                        END',
-                $direction
-            );
+            $qb->addOrderBy('m.libelle', $direction);
         } else {
             $qb->addOrderBy('f.' . $sort, $direction);
         }

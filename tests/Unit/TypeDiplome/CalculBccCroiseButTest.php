@@ -10,6 +10,7 @@ use App\Entity\ButNiveau;
 use App\Entity\ElementConstitutif;
 use App\Entity\FicheMatiere;
 use App\Entity\Formation;
+use App\Entity\Mention;
 use App\Entity\Parcours;
 use App\Entity\Semestre;
 use App\Entity\SemestreParcours;
@@ -23,7 +24,7 @@ class CalculBccCroiseButTest extends TestCase
     public function testCalculBccCroiseButCalculatesMatrixAndCoverage(): void
     {
         $formation = new Formation(null);
-        $formation->setMentionTexte('BUT Informatique');
+        $formation->setMention((new Mention())->setLibelle('BUT Informatique'));
 
         $parcours = new Parcours();
         $parcours->setLibelle('Déploiement');

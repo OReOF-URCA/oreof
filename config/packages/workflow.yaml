@@ -79,18 +79,20 @@ framework:
             icon: 'mdi:stamper'
             label: 'relecture.avant_publication'
             isTimeline: true
-        valide_a_publier: # Etape de saisie de la date pour publication post CFVU
-          metadata:
-            process: true
-            icon: 'flowbite:bullhorn-outline'
-            label: 'validation.publication'
-            isTimeline: false
-        publie:
+        valide_sans_cfvu:
           metadata:
             process: false
-            icon: 'flowbite:bullhorn-outline'
-            label: 'publie'
+            icon: 'mdi:stamper'
+            label: 'validation.valide_sans_cfvu'
             isTimeline: false
+            color: 'success'
+        valide_ses:
+          metadata:
+            process: true
+            icon: 'mdi:stamper'
+            label: 'validation.valide_ses'
+            isTimeline: false
+            color: 'success'
         soumis_conseil_reserve:
           metadata:
             process: false
@@ -311,19 +313,6 @@ framework:
                 argumentaire: motif
             form:
               type: 'App\Form\Workflow\ArgumentaireType'
-        valider_publication_directe:
-          from: 'soumis_central'
-          to: 'valide_a_publier'
-          guard: "subject.getFormation() != null and subject.getFormation().isClassique()"
-          metadata:
-            recipients: [ 'DPE', 'RF', 'CoRF', 'RP', 'CoRP' ]
-            type: valider
-            #            btn: success
-            #            icon: ph:check
-            button_class: 'success'
-            button_icon: 'flowbite:rocket-outline'
-            form:
-              fields: [ ]
         refuser_revoir_cfvu:
           from: 'soumis_cfvu'
           to: 'en_cours_redaction'
@@ -434,65 +423,55 @@ framework:
               options:
                 date_property: dateConseil
                 date_label: 'Date de la CFVU'
-        valider_publication:
+        relancer_annee_valide_cfvu:
+          name: 'relancer_annee'
           from: 'valide_cfvu'
-          to: 'valide_a_publier'
-          metadata:
-            recipients: [ 'DPE', 'RF', 'CoRF', 'RP', 'CoRP' ]
+          to: 'tacite_reconduction'
+          metadata: &relancer_annee_metadata
+            recipients: [ 'RF', 'CoRF', 'RP', 'CoRP' ]
             type: valider
-            #            btn: success
-            #            icon: ph:check
-            button_class: 'success'
-            button_icon: 'flowbite:bullhorn-outline'
-            context:
-              aliases:
-                datePublication: date
-            form:
-              type: 'App\Form\Workflow\WorkflowDateType'
-              options:
-                date_property: datePublication
-                date_label: 'Date de publication'
-        publier:
-          from: 'valide_a_publier'
-          to: 'publie'
-          metadata:
-            recipients: [ 'DPE', 'RF', 'CoRF', 'RP', 'CoRP' ]
-            type: valider
-            #            btn: success
-            #            icon: ph:check
             button_class: 'success'
             button_icon: 'ph:globe'
             form:
               fields: [ ]
-        relancer_annee:
-          from: 'publie'
+        relancer_annee_valide_sans_cfvu:
+          name: 'relancer_annee'
+          from: 'valide_sans_cfvu'
           to: 'tacite_reconduction'
-          metadata:
-            recipients: [ 'RF', 'CoRF', 'RP', 'CoRP' ]
-            type: valider
-            #            btn: success
-            #            icon: ph:check
-            button_class: 'success' #todo: a voir...
-            button_icon: 'ph:globe' #todo: a voir...
-            form:
-              fields: [ ]
+          metadata: *relancer_annee_metadata
+        relancer_annee_valide_ses:
+          name: 'relancer_annee'
+          from: 'valide_ses'
+          to: 'tacite_reconduction'
+          metadata: *relancer_annee_metadata
         valider_tacite_composante:
           from: 'tacite_reconduction'
           to: 'soumis_central'
           guard: "subject.getFormation() != null and subject.getFormation().isClassique()"
-          metadata:
+          metadata: &valider_tacite_composante_metadata
             recipients: [ 'DPE', 'RF', 'CoRF', 'RP', 'CoRP' ]
+            timeline_modules: [ 'maquettes', 'mccc' ]
+            hide_when_timeline_closed: true
             label: 'Valider la tacite reconduction'
             description: 'Reconduire le parcours sans modification'
             type: valider
             button_class: 'success'
             button_icon: 'ph:check'
+            form:
+              fields: [ ]
+        valider_tacite_valide_sans_cfvu:
+          name: 'valider_tacite_composante'
+          from: 'valide_sans_cfvu'
+          to: 'soumis_central'
+          guard: "subject.getFormation() != null and subject.getFormation().isClassique()"
+          metadata: *valider_tacite_composante_metadata
         ##### Rouvrir #####
-        reouvrir_mccc:
-          from: 'publie'
+        reouvrir_mccc_valide_cfvu:
+          name: 'reouvrir_mccc'
+          from: 'valide_cfvu'
           to: 'en_cours_redaction'
           guard: "subject.getFormation() != null and subject.getFormation().isClassique()"
-          metadata:
+          metadata: &reouvrir_mccc_metadata
             recipients: [ 'DPE', 'RF', 'CoRF', 'RP', 'CoRP' ]
             timeline_modules: [ 'maquettes', 'mccc' ]
             label: 'Réouvrir (MCCC)'
@@ -508,11 +487,18 @@ framework:
               options:
                 argumentaire_required: true
                 min_length: 5
-        reouvrir_sans_cfvu:
-          from: 'publie'
+        reouvrir_mccc_valide_sans_cfvu:
+          name: 'reouvrir_mccc'
+          from: 'valide_sans_cfvu'
+          to: 'en_cours_redaction'
+          guard: "subject.getFormation() != null and subject.getFormation().isClassique()"
+          metadata: *reouvrir_mccc_metadata
+        reouvrir_sans_cfvu_valide_cfvu:
+          name: 'reouvrir_sans_cfvu'
+          from: 'valide_cfvu'
           to: 'en_cours_redaction_ss_cfvu'
           guard: "subject.getFormation() != null and subject.getFormation().isClassique()"
-          metadata:
+          metadata: &reouvrir_sans_cfvu_metadata
             recipients: [ 'DPE', 'RF', 'CoRF', 'RP', 'CoRP' ]
             timeline_modules: [ 'descriptifs' ]
             label: 'Modification sans CFVU'
@@ -530,8 +516,12 @@ framework:
               options:
                 argumentaire_required: true
                 min_length: 5
-
-
+        reouvrir_sans_cfvu_valide_sans_cfvu:
+          name: 'reouvrir_sans_cfvu'
+          from: 'valide_sans_cfvu'
+          to: 'en_cours_redaction_ss_cfvu'
+          guard: "subject.getFormation() != null and subject.getFormation().isClassique()"
+          metadata: *reouvrir_sans_cfvu_metadata
         reouvrir_tacite_mccc:
           from: 'tacite_reconduction'
           to: 'en_cours_redaction'
@@ -572,28 +562,6 @@ framework:
               options:
                 argumentaire_required: true
                 min_length: 5
-
-        reouvrir_avant_publie:
-          from: 'valide_a_publier'
-          to: 'en_cours_redaction'
-          metadata:
-            recipients: [ 'DPE', 'RF', 'CoRF', 'RP', 'CoRP' ]
-            label: 'Réouvrir'
-            description: 'Réouvrir pour modification avant publication'
-            button_class: 'warning'
-            button_icon: 'flowbite:undo-outline'
-            type: 'reouvrir'
-            context:
-              aliases:
-                argumentaire: motif
-            form:
-              title: "Réouvrir avant publication"
-              submit_label: "Valider la demande"
-              type: 'App\Form\Workflow\ArgumentaireType'
-              options:
-                argumentaire_required: true
-                min_length: 5
-
         valider_ouverture_sans_cfvu:
           from: 'en_cours_redaction_ss_cfvu'
           to: 'soumis_central_sans_cfvu'
@@ -610,17 +578,16 @@ framework:
             button_icon: 'mdi:paper-airplane-outline'
         valider_transmettre_ouverture_sans_cfvu:
           from: 'soumis_central_sans_cfvu'
-          to: 'valide_a_publier'
+          to: 'valide_sans_cfvu'
           metadata:
             recipients: [ 'DPE', 'RF', 'CoRF', 'RP', 'CoRP' ]
-            titre_with_parcours: 'La fiche du parcours %%s de la formation %%s a été validée par le SES et va être publié'
-            titre: 'La fiche de la formation %%s a été validée par le SES et va être publiée'
+            titre_with_parcours: 'La fiche du parcours %%s de la formation %%s a été validée par le SES'
+            titre: 'La fiche de la formation %%s a été validée par le SES'
             type: valider
             btn: success
-            hasDate: true
             hasValidLheo: true
             icon: ph:check
-            description: 'Approuver les modifications et republier'
+            description: 'Approuver les modifications (sans CFVU)'
             button_class: 'success'
             button_icon: 'ph:check'
             form:
@@ -680,11 +647,12 @@ framework:
             button_icon: 'ph:check'
             description: '--'
         # Transitions spécifiques aux parcours d'établissement (non classiques / au fil de l'eau)
-        transmettre_ses_etablissement:
+        transmettre_ses_etablissement_redaction:
+          name: 'transmettre_ses_etablissement'
           from: 'en_cours_redaction'
           to: 'soumis_central'
           guard: "subject.getFormation() != null and not subject.getFormation().isClassique()"
-          metadata:
+          metadata: &transmettre_ses_etablissement_metadata
             recipients: [ 'DPE', 'RF', 'CoRF', 'RP', 'CoRP' ]
             titre_with_parcours: "Le parcours %%s de votre formation %%s a été soumis à validation au SES"
             titre: 'Un parcours de votre formation %%s a été soumis à validation au SES'
@@ -694,9 +662,15 @@ framework:
             button_icon: 'ph:paper-plane-tilt'
             form:
               fields: [ ]
+        transmettre_ses_etablissement_ss_cfvu:
+          name: 'transmettre_ses_etablissement'
+          from: 'en_cours_redaction_ss_cfvu'
+          to: 'soumis_central'
+          guard: "subject.getFormation() != null and not subject.getFormation().isClassique()"
+          metadata: *transmettre_ses_etablissement_metadata
         valider_ses_etablissement:
           from: 'soumis_central'
-          to: 'valide_cfvu'
+          to: 'valide_ses'
           guard: "subject.getFormation() != null and not subject.getFormation().isClassique()"
           metadata:
             recipients: [ 'DPE', 'RF', 'CoRF', 'RP', 'CoRP' ]
@@ -728,48 +702,387 @@ framework:
               options:
                 argumentaire_required: true
                 min_length: 5
-        reouvrir_relecture_etablissement:
+        reouvrir_etablissement_valide_ses:
+          name: 'reouvrir_etablissement'
+          from: 'valide_ses'
+          to: 'en_cours_redaction'
+          guard: "subject.getFormation() != null and not subject.getFormation().isClassique()"
+          metadata: &reouvrir_etablissement_metadata
+            recipients: [ 'DPE', 'RF', 'CoRF', 'RP', 'CoRP' ]
+            label: 'btn.offre_v2.composante.reouvrir_etablissement'
+            description: 'Réouvrir pour modification au fil de l’eau'
+            button_class: 'warning'
+            button_icon: 'flowbite:undo-outline'
+            type: 'reouvrir'
+            context:
+              aliases:
+                argumentaire: motif
+            form:
+              title: "Réouvrir le parcours"
+              submit_label: "Valider la demande"
+              type: 'App\Form\Workflow\ArgumentaireType'
+              options:
+                argumentaire_required: true
+                min_length: 5
+        reouvrir_etablissement_valide_cfvu:
+          name: 'reouvrir_etablissement'
           from: 'valide_cfvu'
           to: 'en_cours_redaction'
           guard: "subject.getFormation() != null and not subject.getFormation().isClassique()"
-          metadata:
-            recipients: [ 'DPE', 'RF', 'CoRF', 'RP', 'CoRP' ]
-            label: 'btn.offre_v2.composante.reouvrir_etablissement'
-            description: 'Réouvrir pour modification au fil de l’eau'
-            button_class: 'warning'
-            button_icon: 'flowbite:undo-outline'
-            type: 'reouvrir'
-            context:
-              aliases:
-                argumentaire: motif
-            form:
-              title: "Réouvrir le parcours"
-              submit_label: "Valider la demande"
-              type: 'App\Form\Workflow\ArgumentaireType'
-              options:
-                argumentaire_required: true
-                min_length: 5
-        reouvrir_etablissement:
-          from: 'publie'
+          metadata: *reouvrir_etablissement_metadata
+        reouvrir_etablissement_tacite:
+          name: 'reouvrir_etablissement'
+          from: 'tacite_reconduction'
           to: 'en_cours_redaction'
           guard: "subject.getFormation() != null and not subject.getFormation().isClassique()"
+          metadata: *reouvrir_etablissement_metadata
+    dpeParcoursPublication:
+      type: 'workflow'
+      marking_store:
+        type: 'method'
+        property: 'etatPublication'
+      supports:
+        - App\Entity\DpeParcours
+      metadata:
+        operation_defaults:
+          authorization:
+            attribute: 'DPE_WORKFLOW_TRANSITION'
+            subject: 'operation'
+            reason: 'workflow.authorization.dpe_transition.denied'
+      initial_marking: 'non_publie'
+      places:
+        non_publie:
+          metadata:
+            process: true
+            icon: 'ph:clock'
+            label: 'publication.non_publie'
+            color: 'secondary'
+        a_publier_offre:
+          metadata:
+            process: true
+            icon: 'ph:calendar-check'
+            label: 'publication.a_publier_offre'
+            color: 'warning'
+        publie_offre:
+          metadata:
+            process: true
+            icon: 'flowbite:bullhorn-outline'
+            label: 'publication.publie_offre'
+            color: 'info'
+        a_republier_offre:
+          metadata:
+            process: false
+            icon: 'ph:arrows-clockwise'
+            label: 'publication.a_republier_offre'
+            color: 'warning'
+        a_publier_maquettes:
+          metadata:
+            process: true
+            icon: 'ph:calendar-check'
+            label: 'publication.a_publier_maquettes'
+            color: 'warning'
+        publie_maquettes:
+          metadata:
+            process: true
+            icon: 'ph:globe'
+            label: 'publication.publie_maquettes'
+            color: 'success'
+      transitions:
+        programmer_publication_offre:
+          from: 'non_publie'
+          to: 'a_publier_offre'
+          guard: "subject.isEligiblePublicationOffre()"
+          metadata:
+            validation:
+              step: publication_offre
+              display: true
+              view: 'parcours_v2/process/_validation_apply.html.twig'
+            recipients: [ 'DPE', 'RF', 'CoRF', 'RP', 'CoRP' ]
+            titre_with_parcours: 'La publication de l’offre du parcours %%s de la formation %%s est programmée'
+            titre: 'La publication de l’offre de la formation %%s est programmée'
+            type: valider
+            hasDate: true
+            hasValidLheo: true
+            label: 'publication.transition.programmer_publication_offre'
+            description: "Programmer la publication de l'offre de formation"
+            button_class: 'warning'
+            button_icon: 'ph:calendar-check'
+            context:
+              aliases:
+                datePublication: date
+            form:
+              type: 'App\Form\Workflow\WorkflowDateType'
+              options:
+                date_property: datePublication
+                date_label: "Date de publication de l'offre"
+        publier_offre_non_publie:
+          name: 'publier_offre'
+          from: 'non_publie'
+          to: 'publie_offre'
+          guard: "subject.isEligiblePublicationOffre()"
+          metadata: &publier_offre_metadata
+            validation:
+              step: publication_offre
+              display: true
+              view: 'parcours_v2/process/_validation_apply.html.twig'
+            recipients: [ 'DPE', 'RF', 'CoRF', 'RP', 'CoRP' ]
+            titre_with_parcours: 'L’offre du parcours %%s de la formation %%s a été publiée'
+            titre: 'L’offre de la formation %%s a été publiée'
+            type: valider
+            hasValidLheo: true
+            label: 'publication.transition.publier_offre'
+            description: "Publier immédiatement l'offre de formation"
+            button_class: 'info'
+            button_icon: 'flowbite:bullhorn-outline'
+            form:
+              fields: [ ]
+        publier_offre_programmee:
+          name: 'publier_offre'
+          from: 'a_publier_offre'
+          to: 'publie_offre'
+          guard: "subject.isEligiblePublicationOffre()"
+          metadata: *publier_offre_metadata
+        annuler_publication_offre:
+          from: 'a_publier_offre'
+          to: 'non_publie'
           metadata:
             recipients: [ 'DPE', 'RF', 'CoRF', 'RP', 'CoRP' ]
-            label: 'btn.offre_v2.composante.reouvrir_etablissement'
-            description: 'Réouvrir pour modification au fil de l’eau'
+            type: reserver
+            label: 'publication.transition.annuler_publication_offre'
+            description: "Annuler la publication programmée de l'offre"
             button_class: 'warning'
             button_icon: 'flowbite:undo-outline'
-            type: 'reouvrir'
             context:
               aliases:
                 argumentaire: motif
             form:
-              title: "Réouvrir le parcours"
-              submit_label: "Valider la demande"
               type: 'App\Form\Workflow\ArgumentaireType'
               options:
                 argumentaire_required: true
                 min_length: 5
+        programmer_republication_offre:
+          from: 'publie_offre'
+          to: 'a_republier_offre'
+          guard: "subject.isEligiblePublicationOffre()"
+          metadata:
+            validation:
+              step: publication_offre
+              display: true
+              view: 'parcours_v2/process/_validation_apply.html.twig'
+            recipients: [ 'DPE', 'RF', 'CoRF', 'RP', 'CoRP' ]
+            titre_with_parcours: 'La republication de l’offre du parcours %%s de la formation %%s est programmée'
+            titre: 'La republication de l’offre de la formation %%s est programmée'
+            type: valider
+            hasDate: true
+            hasValidLheo: true
+            label: 'publication.transition.programmer_republication_offre'
+            description: "Programmer la republication de l'offre mise à jour"
+            button_class: 'warning'
+            button_icon: 'ph:calendar-check'
+            context:
+              aliases:
+                datePublication: date
+            form:
+              type: 'App\Form\Workflow\WorkflowDateType'
+              options:
+                date_property: datePublication
+                date_label: "Date de republication de l'offre"
+        republier_offre_publie:
+          name: 'republier_offre'
+          from: 'publie_offre'
+          to: 'publie_offre'
+          guard: "subject.isEligiblePublicationOffre()"
+          metadata: &republier_offre_metadata
+            validation:
+              step: publication_offre
+              display: true
+              view: 'parcours_v2/process/_validation_apply.html.twig'
+            recipients: [ 'DPE', 'RF', 'CoRF', 'RP', 'CoRP' ]
+            titre_with_parcours: 'L’offre mise à jour du parcours %%s de la formation %%s a été republiée'
+            titre: 'L’offre mise à jour de la formation %%s a été republiée'
+            type: valider
+            hasValidLheo: true
+            label: 'publication.transition.republier_offre'
+            description: "Republier immédiatement l'offre mise à jour"
+            button_class: 'info'
+            button_icon: 'ph:arrows-clockwise'
+            form:
+              fields: [ ]
+        republier_offre_programmee:
+          name: 'republier_offre'
+          from: 'a_republier_offre'
+          to: 'publie_offre'
+          guard: "subject.isEligiblePublicationOffre()"
+          metadata: *republier_offre_metadata
+        annuler_republication_offre:
+          from: 'a_republier_offre'
+          to: 'publie_offre'
+          metadata:
+            recipients: [ 'DPE', 'RF', 'CoRF', 'RP', 'CoRP' ]
+            type: reserver
+            label: 'publication.transition.annuler_republication_offre'
+            description: "Annuler la republication programmée de l'offre"
+            button_class: 'warning'
+            button_icon: 'flowbite:undo-outline'
+            context:
+              aliases:
+                argumentaire: motif
+            form:
+              type: 'App\Form\Workflow\ArgumentaireType'
+              options:
+                argumentaire_required: true
+                min_length: 5
+        programmer_publication_maquettes_non_publie:
+          name: 'programmer_publication_maquettes'
+          from: 'non_publie'
+          to: 'a_publier_maquettes'
+          guard: "subject.isEligiblePublicationMaquettes()"
+          metadata: &programmer_publication_maquettes_metadata
+            validation:
+              step: publication_maquettes
+              display: true
+              view: 'parcours_v2/process/_validation_apply.html.twig'
+            recipients: [ 'DPE', 'RF', 'CoRF', 'RP', 'CoRP' ]
+            titre_with_parcours: 'La publication des maquettes du parcours %%s de la formation %%s est programmée'
+            titre: 'La publication des maquettes de la formation %%s est programmée'
+            type: valider
+            hasDate: true
+            hasValidLheo: true
+            label: 'publication.transition.programmer_publication_maquettes'
+            description: 'Programmer la publication des maquettes et MCCC'
+            button_class: 'warning'
+            button_icon: 'ph:calendar-check'
+            context:
+              aliases:
+                datePublication: date
+            form:
+              type: 'App\Form\Workflow\WorkflowDateType'
+              options:
+                date_property: datePublication
+                date_label: 'Date de publication des maquettes'
+        programmer_publication_maquettes_publie_offre:
+          name: 'programmer_publication_maquettes'
+          from: 'publie_offre'
+          to: 'a_publier_maquettes'
+          guard: "subject.isEligiblePublicationMaquettes()"
+          metadata: *programmer_publication_maquettes_metadata
+        programmer_publication_maquettes_a_republier_offre:
+          name: 'programmer_publication_maquettes'
+          from: 'a_republier_offre'
+          to: 'a_publier_maquettes'
+          guard: "subject.isEligiblePublicationMaquettes()"
+          metadata: *programmer_publication_maquettes_metadata
+        publier_maquettes_non_publie:
+          name: 'publier_maquettes'
+          from: 'non_publie'
+          to: 'publie_maquettes'
+          guard: "subject.isEligiblePublicationMaquettes()"
+          metadata: &publier_maquettes_metadata
+            validation:
+              step: publication_maquettes
+              display: true
+              view: 'parcours_v2/process/_validation_apply.html.twig'
+            recipients: [ 'DPE', 'RF', 'CoRF', 'RP', 'CoRP' ]
+            titre_with_parcours: 'Les maquettes du parcours %%s de la formation %%s ont été publiées'
+            titre: 'Les maquettes de la formation %%s ont été publiées'
+            type: valider
+            hasValidLheo: true
+            label: 'publication.transition.publier_maquettes'
+            description: 'Publier immédiatement les maquettes et MCCC'
+            button_class: 'success'
+            button_icon: 'ph:globe'
+            form:
+              fields: [ ]
+        publier_maquettes_publie_offre:
+          name: 'publier_maquettes'
+          from: 'publie_offre'
+          to: 'publie_maquettes'
+          guard: "subject.isEligiblePublicationMaquettes()"
+          metadata: *publier_maquettes_metadata
+        publier_maquettes_a_republier_offre:
+          name: 'publier_maquettes'
+          from: 'a_republier_offre'
+          to: 'publie_maquettes'
+          guard: "subject.isEligiblePublicationMaquettes()"
+          metadata: *publier_maquettes_metadata
+        publier_maquettes_programmee:
+          name: 'publier_maquettes'
+          from: 'a_publier_maquettes'
+          to: 'publie_maquettes'
+          guard: "subject.isEligiblePublicationMaquettes()"
+          metadata: *publier_maquettes_metadata
+        annuler_publication_maquettes:
+          from: 'a_publier_maquettes'
+          to: 'publie_offre'
+          guard: "subject.getDatePublicationOffre() != null"
+          metadata:
+            recipients: [ 'DPE', 'RF', 'CoRF', 'RP', 'CoRP' ]
+            type: reserver
+            label: 'publication.transition.annuler_publication_maquettes'
+            description: 'Annuler la publication programmée des maquettes'
+            button_class: 'warning'
+            button_icon: 'flowbite:undo-outline'
+            context:
+              aliases:
+                argumentaire: motif
+            form:
+              type: 'App\Form\Workflow\ArgumentaireType'
+              options:
+                argumentaire_required: true
+                min_length: 5
+        annuler_publication_maquettes_non_publie:
+          from: 'a_publier_maquettes'
+          to: 'non_publie'
+          guard: "subject.getDatePublicationOffre() == null"
+          metadata:
+            recipients: [ 'DPE', 'RF', 'CoRF', 'RP', 'CoRP' ]
+            type: reserver
+            label: 'publication.transition.annuler_publication_maquettes'
+            description: 'Annuler la publication programmée des maquettes'
+            button_class: 'warning'
+            button_icon: 'flowbite:undo-outline'
+            context:
+              aliases:
+                argumentaire: motif
+            form:
+              type: 'App\Form\Workflow\ArgumentaireType'
+              options:
+                argumentaire_required: true
+                min_length: 5
+        depublier_publie_offre:
+          name: 'depublier'
+          from: 'publie_offre'
+          to: 'non_publie'
+          metadata: &depublier_metadata
+            recipients: [ 'DPE', 'RF', 'CoRF', 'RP', 'CoRP' ]
+            type: reserver
+            label: 'publication.transition.depublier'
+            description: 'Dépublier le parcours'
+            button_class: 'danger'
+            button_icon: 'ph:x-circle'
+            context:
+              aliases:
+                argumentaire: motif
+            form:
+              type: 'App\Form\Workflow\ArgumentaireType'
+              options:
+                argumentaire_required: true
+                min_length: 5
+        depublier_a_republier_offre:
+          name: 'depublier'
+          from: 'a_republier_offre'
+          to: 'non_publie'
+          metadata: *depublier_metadata
+        depublier_a_publier_maquettes:
+          name: 'depublier'
+          from: 'a_publier_maquettes'
+          to: 'non_publie'
+          metadata: *depublier_metadata
+        depublier_publie_maquettes:
+          name: 'depublier'
+          from: 'publie_maquettes'
+          to: 'non_publie'
+          metadata: *depublier_metadata
     fiche:
       type: 'workflow'
       marking_store:

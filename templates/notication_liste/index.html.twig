@@ -5,76 +5,333 @@
             class="rounded-2xl border border-secondary-200 bg-white shadow-sm dark:border-secondary-700 dark:bg-secondary-900"
             {{ stimulus_controller('notification_liste', {
                 url: path('app_notification_liste_mise_a_jour'),
+                complementUrl: path('app_notification_liste_complement_mise_a_jour'),
             }) }}
     >
         <div class="border-b border-secondary-200 px-5 py-4 dark:border-secondary-700">
-            <h2 class="text-lg font-semibold text-secondary-900 dark:text-secondary-100">Paramétrage des
-                notifications</h2>
-            <p class="mt-1 text-sm text-secondary-600 dark:text-secondary-300">
-                Activez les notifications par profil et par étape de workflow.
-            </p>
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <h2 class="text-lg font-semibold text-secondary-900 dark:text-secondary-100">
+                        Paramétrage des destinataires et notifications
+                    </h2>
+                    <p class="mt-1 text-sm text-secondary-600 dark:text-secondary-300">
+                        Configurez les profils notifiés, les destinataires institutionnels ou directs, les copies (Cc)
+                        et les modèles d'emails pour chaque événement de workflow.
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-secondary-200 bg-secondary-50/70 px-3 py-1.5 text-xs font-medium text-secondary-700 dark:border-secondary-700 dark:bg-secondary-800 dark:text-secondary-200">
+                        <input type="checkbox"
+                               data-action="change->notification-liste#toggleMailingOnly"
+                               class="h-3.5 w-3.5 rounded border-secondary-300 text-primary-600 focus:ring-primary-500">
+                        <span>Profils mailing uniquement</span>
+                    </label>
+                    <div class="relative w-full sm:w-72">
+                        <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                            <twig:UX:Icon name="icon:search" class="h-4 w-4 text-secondary-400"/>
+                        </div>
+                        <input
+                                type="search"
+                                placeholder="Filtrer une transition..."
+                                data-action="input->notification-liste#filterTransitions"
+                                class="block w-full rounded-xl border border-secondary-200 bg-secondary-50/50 py-1.5 pl-9 pr-3 text-xs text-secondary-900 placeholder-secondary-400 focus:border-primary focus:bg-white focus:outline-none focus:ring-1 focus:ring-primary dark:border-secondary-700 dark:bg-secondary-800 dark:text-secondary-100 dark:focus:bg-secondary-900"
+                        />
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-3 flex items-start gap-2.5 rounded-xl border border-info-200 bg-info-50/60 p-3 text-xs text-info-900 dark:border-info-900/60 dark:bg-info-950/20 dark:text-info-300">
+                <twig:UX:Icon name="icon:info" class="mt-0.5 h-4 w-4 shrink-0 text-info-600"/>
+                <div>
+                    Les cases cochées par profil sont résolues dynamiquement selon le périmètre (Composante, Formation,
+                    Parcours ou Établissement). Les utilisateurs reçoivent par défaut tous les mails et notifications
+                    applicatives, sauf s'ils désactivent un événement dans <strong>Mes notifications</strong>.
+                </div>
+            </div>
         </div>
 
-        <div class="max-h-[70vh] overflow-auto">
-            <table class="min-w-full divide-y divide-secondary-200 text-sm dark:divide-secondary-700">
-                <thead class="bg-secondary-50 dark:bg-secondary-800/70">
-                <tr>
-                    <th class="sticky top-0 z-20 bg-secondary-50 px-4 py-3 text-left font-semibold text-secondary-700 dark:bg-secondary-800 dark:text-secondary-200">
-                        Workflow
-                    </th>
-                    {% for profil in profils %}
-                        <th class="sticky top-0 z-20 bg-secondary-50 px-3 py-3 text-center font-semibold text-secondary-700 dark:bg-secondary-800 dark:text-secondary-200">
-                            {{ profil.libelle }}
-                        </th>
-                    {% endfor %}
-                </tr>
-                </thead>
-                <tbody class="divide-y divide-secondary-100 dark:divide-secondary-800">
-                {% for key, notification in workflows %}
-                    <tr>
-                        <th colspan="{{ profils|length + 1 }}"
-                            class="bg-primary-600 px-4 py-2 text-left text-sm font-semibold text-white dark:bg-primary-700">
-                            {{ key }}
-                        </th>
-                    </tr>
-                    {% for value in notification %}
-                        <tr class="hover:bg-secondary-50/70 dark:hover:bg-secondary-800/40">
-                            <td class="px-4 py-3 font-medium text-secondary-800 dark:text-secondary-100">
-                                {{ value|afficheProcess(false) }}
-                            </td>
-                            {% for profil in profils %}
-                                <td class="px-3 py-3 text-center">
-                                    <label class="sr-only" for="{{ profil.id }}_{{ value }}">Activer</label>
-                                    <input
-                                            type="checkbox"
-                                            id="{{ profil.id }}_{{ value }}"
-                                            value="true"
-                                            class="h-4 w-4 rounded border-secondary-300 text-primary-600 focus:ring-primary-500 dark:border-secondary-600 dark:bg-secondary-900 dark:text-primary-400"
-                                            {% if notifications[value] is defined and profil.id in notifications[value] %}checked{% endif %}
-                                            {{ stimulus_action('notification_liste', 'change', 'click', {
-                                                profil: profil.id,
-                                                workflow: value
-                                            }) }}
-                                    >
-                                </td>
-                            {% endfor %}
-                        </tr>
-                    {% endfor %}
-                {% endfor %}
-                </tbody>
-            </table>
+        {# Onglets workflows #}
+        <div class="flex flex-wrap items-center gap-2 border-b border-secondary-200 bg-secondary-50/60 px-5 py-3 dark:border-secondary-700 dark:bg-secondary-800/40">
+            {% for wfName, wf in workflows %}
+                <button type="button"
+                        data-notification-liste-target="workflowTab"
+                        data-action="click->notification-liste#switchWorkflow"
+                        data-workflow-name="{{ wfName }}"
+                        class="inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition {{ loop.first ? 'border-primary bg-primary text-white shadow-xs' : 'border-secondary-200 bg-white text-secondary-700 hover:bg-secondary-50 hover:text-secondary-900 dark:border-secondary-700 dark:bg-secondary-800 dark:text-secondary-300 dark:hover:bg-secondary-700' }}">
+                    <twig:UX:Icon name="{{ wf.icon }}" class="h-4 w-4"/>
+                    <span>{{ wf.label }}</span>
+                    <span data-tab-count
+                          class="inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-bold {{ loop.first ? 'bg-white/20 text-white' : 'bg-secondary-100 text-secondary-600 dark:bg-secondary-700 dark:text-secondary-300' }}">
+                        {{ wf.transitions|length }}
+                    </span>
+                </button>
+            {% endfor %}
         </div>
+
+        {% for wfName, wf in workflows %}
+            <div data-notification-liste-target="workflowPanel"
+                 data-workflow-name="{{ wfName }}"
+                 class="{{ loop.first ? '' : 'hidden' }}">
+                <div class="border-b border-secondary-100 px-5 py-3 text-xs text-secondary-600 dark:border-secondary-800 dark:text-secondary-400">
+                    <span class="font-semibold text-secondary-800 dark:text-secondary-200">{{ wf.label }}</span>
+                    <span class="font-mono text-secondary-400">({{ wfName }})</span>
+                    — {{ wf.description }}
+                </div>
+
+                <div class="relative max-h-[65vh] overflow-auto rounded-b-2xl">
+                    <table class="min-w-full divide-y divide-secondary-200 text-sm dark:divide-secondary-700">
+                        <thead class="bg-secondary-50 dark:bg-secondary-800/70">
+                        <tr>
+                            <th class="sticky left-0 top-0 z-30 min-w-[240px] border-r border-secondary-200 bg-secondary-50 px-4 py-3 text-left font-semibold text-secondary-700 dark:border-secondary-700 dark:bg-secondary-800 dark:text-secondary-200">
+                                Transition / Événement
+                            </th>
+                            {% for profil in profils %}
+                                <th data-notification-liste-target="profilCol"
+                                    data-is-mailing="{{ profil.isMailing ? '1' : '0' }}"
+                                    class="sticky top-0 z-20 min-w-[100px] bg-secondary-50 px-2.5 py-3 text-center font-semibold text-secondary-700 dark:bg-secondary-800 dark:text-secondary-200">
+                                    <div class="text-xs font-semibold leading-tight">{{ profil.libelle }}</div>
+                                    {% if profil.centre and profil.centre.libelle != '' %}
+                                        <div class="mt-0.5 text-[10px] font-normal text-secondary-500 dark:text-secondary-400">
+                                            {{ profil.centre.libelle }}
+                                        </div>
+                                    {% endif %}
+                                </th>
+                            {% endfor %}
+                            <th class="sticky top-0 z-20 min-w-[230px] bg-secondary-50 px-3 py-3 text-left font-semibold text-secondary-700 dark:bg-secondary-800 dark:text-secondary-200">
+                                Destinataires directs &amp; Cc
+                            </th>
+                            <th class="sticky top-0 z-20 min-w-[170px] bg-secondary-50 px-3 py-3 text-left font-semibold text-secondary-700 dark:bg-secondary-800 dark:text-secondary-200">
+                                Modèle de mail
+                            </th>
+                        </tr>
+                        </thead>
+                        <tbody class="divide-y divide-secondary-100 dark:divide-secondary-800">
+                        {% for tName, transition in wf.transitions %}
+                            {% set transitionKey = transition.key %}
+                            {% set comp = complements[transitionKey] ?? {
+                                specialDestinataires: [],
+                                customDestinataires: '',
+                                specialCopies: [],
+                                customCopies: ''
+                            } %}
+                            {% set customDestCount = comp.customDestinataires != '' ? (comp.customDestinataires|split(',')|length) : 0 %}
+                            {% set customCopyCount = comp.customCopies != '' ? (comp.customCopies|split(',')|length) : 0 %}
+                            {% set destCount = comp.specialDestinataires|length + customDestCount %}
+                            {% set copyCount = comp.specialCopies|length + customCopyCount %}
+                            {% set customTemplate = emailTemplates[transitionKey] ?? null %}
+
+                            <tr class="hover:bg-secondary-50/70 dark:hover:bg-secondary-800/40"
+                                data-notification-liste-target="transitionRow"
+                                data-workflow-name="{{ wfName }}"
+                                data-search-text="{{ (transition.label ~ ' ' ~ tName ~ ' ' ~ wfName)|lower }}">
+                                <td class="sticky left-0 z-10 border-r border-secondary-200 bg-white px-4 py-3 align-top font-medium text-secondary-800 dark:border-secondary-700 dark:bg-secondary-900 dark:text-secondary-100">
+                                    <div class="text-xs font-semibold text-secondary-900 dark:text-secondary-100">
+                                        {{ transition.label }}
+                                    </div>
+                                    <div class="mt-0.5 font-mono text-[11px] text-secondary-400">
+                                        {{ tName }}
+                                    </div>
+                                </td>
+
+                                {% for profil in profils %}
+                                    <td data-notification-liste-target="profilCol"
+                                        data-is-mailing="{{ profil.isMailing ? '1' : '0' }}"
+                                        class="px-2.5 py-3 text-center align-middle">
+                                        <label class="sr-only" for="{{ profil.id }}_{{ transitionKey }}">
+                                            Activer {{ profil.libelle }} pour {{ transition.label }}
+                                        </label>
+                                        <input
+                                                type="checkbox"
+                                                id="{{ profil.id }}_{{ transitionKey }}"
+                                                value="true"
+                                                class="h-4 w-4 rounded border-secondary-300 text-primary-600 focus:ring-primary-500 dark:border-secondary-600 dark:bg-secondary-900 dark:text-primary-400"
+                                                {% if notifications[transitionKey] is defined and profil.id in notifications[transitionKey] %}checked{% endif %}
+                                                {{ stimulus_action('notification_liste', 'change', 'click', {
+                                                    profil: profil.id,
+                                                    workflow: transitionKey
+                                                }) }}
+                                        >
+                                    </td>
+                                {% endfor %}
+
+                                <td class="px-3 py-2.5 align-top">
+                                    {% set destLabels = [] %}
+                                    {% for tok in comp.specialDestinataires %}
+                                        {% set destLabels = destLabels|merge([specialRecipientsByWorkflow[wfName][tok] ?? tok]) %}
+                                    {% endfor %}
+                                    {% if comp.customDestinataires != '' %}
+                                        {% set destLabels = destLabels|merge([comp.customDestinataires]) %}
+                                    {% endif %}
+                                    {% set copyLabels = [] %}
+                                    {% for tok in comp.specialCopies %}
+                                        {% set copyLabels = copyLabels|merge([specialCopies[tok] ?? tok]) %}
+                                    {% endfor %}
+                                    {% if comp.customCopies != '' %}
+                                        {% set copyLabels = copyLabels|merge([comp.customCopies]) %}
+                                    {% endif %}
+                                    {% set summaryTooltip = (destLabels|length > 0 ? 'Dest. : ' ~ destLabels|join(', ') : '') ~ (destLabels|length > 0 and copyLabels|length > 0 ? ' | ' : '') ~ (copyLabels|length > 0 ? 'Cc : ' ~ copyLabels|join(', ') : '') %}
+                                    <details class="group" data-action="toggle->notification-liste#closeOtherDetails">
+                                        <summary
+                                                class="flex cursor-pointer list-none items-center justify-between gap-2 rounded-lg border border-secondary-200 bg-secondary-50/70 px-2.5 py-1.5 text-xs hover:bg-secondary-100 dark:border-secondary-700 dark:bg-secondary-800/60 dark:hover:bg-secondary-800 [&::-webkit-details-marker]:hidden">
+                                            <span class="flex flex-wrap items-center gap-1"
+                                                  data-complement-summary
+                                                  {% if summaryTooltip != '' %}title="{{ summaryTooltip }}"{% endif %}>
+                                                {% if destCount == 0 and copyCount == 0 %}
+                                                    <span class="text-secondary-400">Aucun</span>
+                                                {% else %}
+                                                    {% if destCount > 0 %}
+                                                        <span class="rounded-full bg-primary-100 px-2 py-0.5 text-[10px] font-semibold text-primary-800 dark:bg-primary-950/50 dark:text-primary-300">
+                                                            {{ destCount }} dest.
+                                                        </span>
+                                                    {% endif %}
+                                                    {% if copyCount > 0 %}
+                                                        <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
+                                                            {{ copyCount }} Cc
+                                                        </span>
+                                                    {% endif %}
+                                                {% endif %}
+                                            </span>
+                                            <span class="font-medium text-primary-600 dark:text-primary-400">Éditer</span>
+                                        </summary>
+
+                                        <div class="mt-2 min-w-[270px] space-y-3 rounded-xl border border-secondary-200 bg-white p-3 text-xs shadow-sm dark:border-secondary-700 dark:bg-secondary-950"
+                                             data-complement-row
+                                             data-workflow="{{ wfName }}"
+                                             data-step="{{ tName }}">
+                                            <div class="space-y-1.5">
+                                                <div class="font-semibold text-secondary-700 dark:text-secondary-200">
+                                                    Destinataires directs / spéciaux
+                                                </div>
+                                                {% for token, tokenLabel in specialRecipientsByWorkflow[wfName] ?? {} %}
+                                                    <label class="flex items-center gap-2 text-secondary-700 dark:text-secondary-300">
+                                                        <input type="checkbox"
+                                                               value="{{ token }}"
+                                                               data-complement-dest
+                                                               class="h-3.5 w-3.5 rounded border-secondary-300 text-primary-600 focus:ring-primary-500"
+                                                               {% if token in comp.specialDestinataires %}checked{% endif %}
+                                                        >
+                                                        <span>{{ tokenLabel }}</span>
+                                                    </label>
+                                                {% endfor %}
+                                                <input type="text"
+                                                       data-complement-custom-dest
+                                                       value="{{ comp.customDestinataires }}"
+                                                       placeholder="Emails directs (séparés par ,)"
+                                                       class="mt-1 block w-full rounded-lg border border-secondary-300 bg-white px-2.5 py-1 text-xs text-secondary-900 placeholder-secondary-400 focus:border-primary focus:outline-none dark:border-secondary-700 dark:bg-secondary-900 dark:text-secondary-100">
+                                            </div>
+
+                                            <div class="space-y-1.5 border-t border-secondary-100 pt-2 dark:border-secondary-800">
+                                                <div class="font-semibold text-secondary-700 dark:text-secondary-200">
+                                                    En copie (Cc)
+                                                </div>
+                                                {% for token, tokenLabel in specialCopies %}
+                                                    <label class="flex items-center gap-2 text-secondary-700 dark:text-secondary-300">
+                                                        <input type="checkbox"
+                                                               value="{{ token }}"
+                                                               data-complement-copy
+                                                               class="h-3.5 w-3.5 rounded border-secondary-300 text-primary-600 focus:ring-primary-500"
+                                                               {% if token in comp.specialCopies %}checked{% endif %}
+                                                        >
+                                                        <span>{{ tokenLabel }}</span>
+                                                    </label>
+                                                {% endfor %}
+                                                <input type="text"
+                                                       data-complement-custom-copy
+                                                       value="{{ comp.customCopies }}"
+                                                       placeholder="Emails Cc (séparés par ,)"
+                                                       class="mt-1 block w-full rounded-lg border border-secondary-300 bg-white px-2.5 py-1 text-xs text-secondary-900 placeholder-secondary-400 focus:border-primary focus:outline-none dark:border-secondary-700 dark:bg-secondary-900 dark:text-secondary-100">
+                                            </div>
+
+                                            <div class="flex items-center justify-end gap-2 border-t border-secondary-100 pt-2 dark:border-secondary-800">
+                                                <button type="button"
+                                                        data-action="click->notification-liste#saveComplement"
+                                                        class="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1 text-xs font-semibold text-white hover:bg-primary-700 disabled:opacity-50">
+                                                    <twig:UX:Icon name="icon:save" class="h-3.5 w-3.5"/>
+                                                    <span>Enregistrer</span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </details>
+                                </td>
+
+                                <td class="px-3 py-3 align-top">
+                                    {% if customTemplate %}
+                                        <div class="flex flex-col items-start gap-1.5">
+                                            {% if customTemplate.active %}
+                                                <span class="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+                                                    Personnalisé · Actif
+                                                </span>
+                                            {% else %}
+                                                <span class="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+                                                    Personnalisé · Brouillon
+                                                </span>
+                                            {% endif %}
+                                            <twig:Button
+                                                    href="{{ path('admin_email_template_edit', {id: customTemplate.id}) }}"
+                                                    variant="secondary"
+                                                    :outline="true"
+                                                    :soft="false"
+                                                    size="sm"
+                                                    icon="icon:edit"
+                                                    label="Éditer"
+                                                    tooltip="Modifier le modèle d'email personnalisé"
+                                            />
+                                        </div>
+                                    {% else %}
+                                        <div class="flex flex-col items-start gap-1.5">
+                                            <span class="inline-flex items-center rounded-full bg-secondary-100 px-2 py-0.5 text-[10px] font-medium text-secondary-600 dark:bg-secondary-800 dark:text-secondary-400">
+                                                Par défaut
+                                            </span>
+                                            <twig:Button
+                                                    href="{{ path('admin_email_template_new', {workflow: transitionKey}) }}"
+                                                    variant="primary"
+                                                    :outline="true"
+                                                    :soft="false"
+                                                    size="sm"
+                                                    icon="icon:add"
+                                                    label="Personnaliser"
+                                                    tooltip="Créer un modèle d'email personnalisé pour cette transition"
+                                            />
+                                        </div>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        <tr data-notification-liste-target="emptyRow"
+                            data-workflow-name="{{ wfName }}"
+                            class="hidden">
+                            <td colspan="{{ profils|length + 3 }}"
+                                class="px-4 py-6 text-center text-xs text-secondary-500 dark:text-secondary-400">
+                                Aucune transition ne correspond à votre recherche.
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        {% endfor %}
     </section>
 {% endblock %}
 
 {% block bouton_header %}
-    <twig:Button
-            href="{{ path('app_section_administration') }}"
-            variant="success"
-            :outline="true"
-            :soft="false"
-            icon="icon:arrow-left"
-            label="Retour à l'administration"
-            tooltip="Retour à l'administration"
-    />
+    <div class="flex flex-wrap items-center gap-2">
+        <twig:Button
+                href="{{ path('app_config_email') }}"
+                variant="primary"
+                :outline="true"
+                :soft="false"
+                icon="icon:mail"
+                label="Éditeur de mails"
+                tooltip="Gérer les modèles d'emails"
+        />
+        <twig:Button
+                href="{{ path('app_section_administration') }}"
+                variant="success"
+                :outline="true"
+                :soft="false"
+                icon="icon:arrow-left"
+                label="Retour à l'administration"
+                tooltip="Retour à l'administration"
+        />
+    </div>
 {% endblock %}

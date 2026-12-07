@@ -12,6 +12,7 @@ use App\Events\HistoriqueParcoursEvent;
 use App\Repository\ChangeRfRepository;
 use App\Repository\DpeParcoursRepository;
 use App\Repository\FicheMatiereRepository;
+use App\Service\CampagneAccessibilityService;
 use App\Service\SecureUploadService;
 use Dannebicque\WorkflowOperationsBundle\Operation\OperationContextNormalizer;
 use Dannebicque\WorkflowOperationsBundle\Operation\WorkflowOperationExecutor;
@@ -26,6 +27,7 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 final readonly class BulkWorkflowManager
 {
     public const DPE_PARCOURS = 'dpeParcours';
+    public const DPE_PARCOURS_PUBLICATION = 'dpeParcoursPublication';
     public const FICHE = 'fiche';
     public const CHANGE_RF = 'changeRf';
 
@@ -38,8 +40,11 @@ final readonly class BulkWorkflowManager
         private EntityManagerInterface $entityManager,
         private EventDispatcherInterface $eventDispatcher,
         private SecureUploadService $secureUploadService,
+        private CampagneAccessibilityService $campagneAccessibilityService,
         #[Target('dpeParcours')]
         private WorkflowInterface $dpeParcoursWorkflow,
+        #[Target('dpeParcoursPublication')]
+        private WorkflowInterface            $dpeParcoursPublicationWorkflow,
         #[Target('fiche')]
         private WorkflowInterface $ficheWorkflow,
         #[Target('changeRf')]
@@ -49,13 +54,14 @@ final readonly class BulkWorkflowManager
 
     public function supports(string $workflowName): bool
     {
-        return in_array($workflowName, [self::DPE_PARCOURS, self::FICHE, self::CHANGE_RF], true);
+        return in_array($workflowName, [self::DPE_PARCOURS, self::DPE_PARCOURS_PUBLICATION, self::FICHE, self::CHANGE_RF], true);
     }
 
     public function label(string $workflowName): string
     {
         return match ($workflowName) {
             self::DPE_PARCOURS => 'parcours',
+            self::DPE_PARCOURS_PUBLICATION => 'publication de parcours',
             self::FICHE => 'fiche matière',
             self::CHANGE_RF => 'demande de changement de responsable',
             default => throw new \InvalidArgumentException('Workflow non pris en charge.'),
@@ -95,6 +101,50 @@ final readonly class BulkWorkflowManager
 
     /**
      * @param list<int> $ids
+     */
+    public function getTimelineBlockingReason(string $workflowName, string $transitionName, array $ids): ?string
+    {
+        if (self::DPE_PARCOURS !== $workflowName) {
+            return null;
+        }
+
+        $metadata = $this->transitionMetadata($workflowName, $transitionName);
+        $firstSubject = null;
+
+        foreach ($ids as $id) {
+            $subject = $this->dpeParcoursRepository->find($id);
+            if (!$subject instanceof DpeParcours) {
+                continue;
+            }
+
+            $firstSubject ??= $subject;
+            if ($this->campagneAccessibilityService->canExecuteTransition(
+                $transitionName,
+                $metadata,
+                $subject->getCampagneCollecte(),
+            )) {
+                return null;
+            }
+        }
+
+        if ($firstSubject instanceof DpeParcours) {
+            return $this->campagneAccessibilityService->getTransitionDisabledReason(
+                $transitionName,
+                $metadata,
+                $firstSubject->getCampagneCollecte(),
+            ) ?? 'Cette action n’est pas autorisée dans la période actuelle.';
+        }
+
+        if (!$this->campagneAccessibilityService->canExecuteTransition($transitionName, $metadata)) {
+            return $this->campagneAccessibilityService->getTransitionDisabledReason($transitionName, $metadata)
+                ?? 'Cette action n’est pas autorisée dans la période actuelle.';
+        }
+
+        return null;
+    }
+
+    /**
+     * @param list<int> $ids
      * @param array<string, mixed> $formData
      */
     public function execute(
@@ -123,6 +173,28 @@ final readonly class BulkWorkflowManager
             }
 
             $label = $this->subjectLabel($subject);
+
+            if (
+                self::DPE_PARCOURS === $workflowName
+                && $subject instanceof DpeParcours
+                && !$this->campagneAccessibilityService->canExecuteTransition(
+                    $transitionName,
+                    $metadata,
+                    $subject->getCampagneCollecte(),
+                )
+            ) {
+                $rejected[] = [
+                    'id' => $id,
+                    'label' => $label,
+                    'message' => $this->campagneAccessibilityService->getTransitionDisabledReason(
+                            $transitionName,
+                            $metadata,
+                            $subject->getCampagneCollecte(),
+                        ) ?? 'Cette action n’est pas autorisée dans la période actuelle.',
+                ];
+                continue;
+            }
+
             $previousPlace = array_key_first($workflow->getMarking($subject)->getPlaces()) ?? 'inconnue';
 
             try {
@@ -163,6 +235,7 @@ final readonly class BulkWorkflowManager
     {
         return match ($workflowName) {
             self::DPE_PARCOURS => $this->dpeParcoursWorkflow,
+            self::DPE_PARCOURS_PUBLICATION => $this->dpeParcoursPublicationWorkflow,
             self::FICHE => $this->ficheWorkflow,
             self::CHANGE_RF => $this->changeRfWorkflow,
             default => throw new \InvalidArgumentException('Workflow non pris en charge.'),
@@ -172,7 +245,7 @@ final readonly class BulkWorkflowManager
     private function findSubject(string $workflowName, int $id): DpeParcours|FicheMatiere|ChangeRf|null
     {
         return match ($workflowName) {
-            self::DPE_PARCOURS => $this->dpeParcoursRepository->find($id),
+            self::DPE_PARCOURS, self::DPE_PARCOURS_PUBLICATION => $this->dpeParcoursRepository->find($id),
             self::FICHE => $this->ficheMatiereRepository->find($id),
             self::CHANGE_RF => $this->changeRfRepository->find($id),
             default => null,

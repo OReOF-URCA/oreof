@@ -10,7 +10,7 @@ use Pentiminax\UX\DataTables\Query\RelationFieldResolver;
 
 /**
  * Helper DQL pour la recherche textuelle sur Formation (qui n'a pas de colonne `libelle` mappée ;
- * son affichage provient de mention.libelle, mentionTexte et sigle).
+ * son affichage provient de mention.libelle et sigle).
  */
 final class FormationSearchHelper
 {
@@ -48,10 +48,8 @@ final class FormationSearchHelper
         }
 
         $mentionExpr = RelationFieldResolver::resolve($qb, $alias, $formationPath . '.mention.libelle');
-        $mentionTexteExpr = RelationFieldResolver::resolve($qb, $alias, $formationPath . '.mentionTexte');
         $expressions = [
             $mentionExpr,
-            $mentionTexteExpr,
             RelationFieldResolver::resolve($qb, $alias, $formationPath . '.sigle'),
         ];
         if ($avecTypeDiplome) {

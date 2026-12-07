@@ -10,6 +10,7 @@
 namespace App\Controller\Parcours;
 
 use App\Classes\ValidationProcess;
+use App\Classes\ValidationPublicationProcess;
 use App\Controller\BaseController;
 use App\Entity\DpeParcours;
 use App\Entity\User;
@@ -45,8 +46,11 @@ class ParcoursProcessController extends BaseController
         private SecureUploadService           $secureUploadService,
         #[Target('dpeParcours')]
         private WorkflowInterface          $dpeParcoursWorkflow,
+        #[Target('dpeParcoursPublication')]
+        private WorkflowInterface                     $dpeParcoursPublicationWorkflow,
         private readonly EventDispatcherInterface      $eventDispatcher,
         private readonly ValidationProcess             $validationProcess,
+        private readonly ValidationPublicationProcess $validationPublicationProcess,
         private readonly \App\Service\CampagneAccessibilityService $campagneAccessibilityService,
     )
     {
@@ -196,11 +200,34 @@ class ParcoursProcessController extends BaseController
         string                     $transition,
     ): Response
     {
-        $rawMeta = $this->validationProcess->getMetaFromTransition($transition);
+        $workflowName = $request->query->getString('workflow', '');
+        if ('' === $workflowName) {
+            $pubMeta = $this->validationPublicationProcess->getMetaFromTransition($transition);
+            $workflowName = [] !== $pubMeta ? 'dpeParcoursPublication' : 'dpeParcours';
+        }
+
+        if (!in_array($workflowName, ['dpeParcours', 'dpeParcoursPublication'], true)) {
+            throw $this->createNotFoundException(sprintf('Workflow "%s" inconnu.', $workflowName));
+        }
+
+        if ('dpeParcoursPublication' === $workflowName) {
+            $this->denyAccessUnlessGranted('ROLE_ADMIN');
+            $workflow = $this->dpeParcoursPublicationWorkflow;
+            $rawMeta = $this->validationPublicationProcess->getMetaFromTransition($transition);
+        } else {
+            $workflow = $this->dpeParcoursWorkflow;
+            $rawMeta = $this->validationProcess->getMetaFromTransition($transition);
+        }
+
+        if ([] === $rawMeta) {
+            throw $this->createNotFoundException(sprintf('Transition "%s" introuvable dans le workflow "%s".', $transition, $workflowName));
+        }
+
         $metaDto = $this->workflowMetaMapper->fromArray($rawMeta);
 
-        if (!$this->campagneAccessibilityService->canExecuteTransition($transition, $rawMeta)) {
-            $reason = $this->campagneAccessibilityService->getTransitionDisabledReason($transition, $rawMeta) ?? 'Cette action n\'est pas autorisée dans la période actuelle.';
+        $campagne = $dpeParcours->getCampagneCollecte();
+        if ('dpeParcours' === $workflowName && !$this->campagneAccessibilityService->canExecuteTransition($transition, $rawMeta, $campagne)) {
+            $reason = $this->campagneAccessibilityService->getTransitionDisabledReason($transition, $rawMeta, $campagne) ?? 'Cette action n\'est pas autorisée dans la période actuelle.';
             return $turboStream->stream('parcours_v2/turbo/apply_error.stream.html.twig', [
                 'dpeParcours' => $dpeParcours,
                 'transition' => $transition,
@@ -209,19 +236,14 @@ class ParcoursProcessController extends BaseController
             ]);
         }
 
-        $view = $this->transitionModalViewBuilder->build($transition, $dpeParcours, $rawMeta);
+        $view = $this->transitionModalViewBuilder->build($transition, $dpeParcours, $rawMeta, $workflowName);
 
-//        if ($view?->mode === 'report') {
-//            $formId = $metaDto->form?->formId ?? 'modal_form';
-//            $form = $this->metaDrivenFormFactory->createEmpty($formId);
-//        } else {
-            // si pas de form dans metadata : form vide
-            if ($metaDto->form === null) {
-                $form = $this->metaDrivenFormFactory->createEmpty();
-            } else {
-                $form = $this->metaDrivenFormFactory->create($metaDto->form, $transition);
-            }
-        // }
+        // si pas de form dans metadata : form vide
+        if ($metaDto->form === null) {
+            $form = $this->metaDrivenFormFactory->createEmpty();
+        } else {
+            $form = $this->metaDrivenFormFactory->create($metaDto->form, $transition);
+        }
 
         $form->handleRequest($request);
 
@@ -247,14 +269,14 @@ class ParcoursProcessController extends BaseController
 
                     $operationInput = $formData;
                     unset($operationInput['uploadPv'], $operationInput['uploadArgumentaire']);
-                    $previousPlace = array_keys($dpeParcours->getEtatValidation())[0] ?? 'inconnue';
+                    $previousPlace = array_key_first($workflow->getMarking($dpeParcours)->getPlaces()) ?? 'inconnue';
 
                     $this->operationExecutor->execute(
-                        $this->dpeParcoursWorkflow,
+                        $workflow,
                         $dpeParcours,
                         $transition,
                         $this->operationContextNormalizer->normalize(
-                            workflow: $this->dpeParcoursWorkflow,
+                            workflow: $workflow,
                             transitionName: $transition,
                             actor: $user,
                             input: $operationInput,
@@ -293,11 +315,12 @@ class ParcoursProcessController extends BaseController
                     'dpeParcours' => $dpeParcours,
                     'transition' => $transition,
                     'type' => $metaDto->type,
+                    'workflowName' => $workflowName,
                 ]);
             }
         }
 
-// rendu modal
+        // rendu modal
         return $turboStream->streamOpenModalFromTemplates(
             new TranslatableKey('modal_title.' . $transition . '.' . $metaDto->type, [], 'modal'),
             'Parcours : ' . $dpeParcours->getParcours()?->getDisplay(),
@@ -306,6 +329,7 @@ class ParcoursProcessController extends BaseController
                 'dpeParcours' => $dpeParcours,
                 'metaDto' => $metaDto,
                 'transition' => $transition,
+                'workflowName' => $workflowName,
                 'view' => $view,
                 'form' => $form->createView(),
             ],

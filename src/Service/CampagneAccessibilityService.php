@@ -243,6 +243,17 @@ class CampagneAccessibilityService
         return $this->getModuleStatus(CampagneModuleEnum::DPE, $campagne, $date)['message'];
     }
 
+    public function shouldHideTransition(
+        string             $transitionName,
+        array              $metadata = [],
+        ?CampagneCollecte  $campagne = null,
+        ?DateTimeInterface $date = null
+    ): bool
+    {
+        return (bool)($metadata['hide_when_timeline_closed'] ?? false)
+            && !$this->canExecuteTransition($transitionName, $metadata, $campagne, $date);
+    }
+
     private function isStepActiveAt(TimelineDate $step, DateTimeImmutable $now): bool
     {
         $endDate = $step->getDate();

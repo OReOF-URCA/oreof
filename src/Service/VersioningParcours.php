@@ -184,6 +184,32 @@ class VersioningParcours
         return $lastVersion[0] ?? null;
     }
 
+    public function resolveLastCfvuAncestorVersion(Parcours $parcours): ?ParcoursVersioning
+    {
+        $repo = $this->entityManager->getRepository(ParcoursVersioning::class);
+        $cursor = $parcours->getParcoursOrigineCopie();
+        $visited = [];
+
+        while ($cursor !== null) {
+            $cursorId = $cursor->getId();
+            if ($cursorId !== null) {
+                if (isset($visited[$cursorId])) {
+                    break;
+                }
+                $visited[$cursorId] = true;
+            }
+
+            $versions = $repo->findLastCfvuVersion($cursor);
+            if ($versions !== []) {
+                return $versions[0];
+            }
+
+            $cursor = $cursor->getParcoursOrigineCopie();
+        }
+
+        return null;
+    }
+
     public function getDifferencesBetweenParcoursAndLastVersion(Parcours $parcours, bool $fromLastYear = false): array
     {
         $this->textDifferences = [];

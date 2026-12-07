@@ -18,6 +18,7 @@ use App\Entity\CampagneCollecte;
 use App\Navigation\Breadcrumb\Attribute\Breadcrumb;
 use App\Repository\CampagneCollecteRepository;
 use App\Service\ChangeRfTableFactory;
+use App\Service\DpeParcoursTableFactory;
 use App\Repository\ChangeRfRepository;
 use App\Repository\ComposanteRepository;
 use App\Repository\DpeParcoursRepository;
@@ -37,11 +38,9 @@ class ValidationComposanteController extends BaseController
     private const ETAPES_SANS_ACTIONS = [
         'soumis_cfvu',
         'refuse_central',
-        'soumis_cfvu',
         'refuse_definitif_cfvu',
         'valide_cfvu',
-        'valide_a_publier',
-        'publie',
+        'valide_ses',
         'soumis_central_sans_cfvu',
         'soumis_central_reserve_cfvu',
         'non_ouverture_ses',
@@ -110,7 +109,10 @@ class ValidationComposanteController extends BaseController
         $statistiques = [];
         $allParcours = $dpeParcoursRepository->findByComposanteAndCampagne($composante, $this->getCampagneCollecte());
         foreach ($allParcours as $parcours) {
-            $etat = array_keys($parcours->getEtatValidation())[0];
+            $etat = $parcours->getEtatValidationPlace();
+            if ($etat === null) {
+                continue;
+            }
             if (!isset($statistiques[$etat])) {
                 $statistiques[$etat]['nbParcours'] = 0;
                 $statistiques[$etat]['formations'] = [];
@@ -254,16 +256,32 @@ class ValidationComposanteController extends BaseController
 
     #[Route('{composante}/dpe/liste', name: 'dpe_liste')]
     public function dpeListe(
-        ValidationProcess     $validationProcess,
-        DpeParcoursRepository $dpeParcoursRepository,
-        Composante            $composante,
-        Request               $request
+        ValidationProcess       $validationProcess,
+        DpeParcoursRepository   $dpeParcoursRepository,
+        DpeParcoursTableFactory $tableFactory,
+        Composante              $composante,
+        Request                 $request
     ): Response
     {
-        $typeValidation = $request->query->get('typeValidation');
+        $typeValidation = $request->query->get('typeValidation', $request->query->get('value'));
+        $campagneCollecte = $this->getCampagneCollecte();
+
+        if (!is_string($typeValidation) || $typeValidation === '') {
+            return $this->render('validation/_liste_datatable.html.twig', [
+                'table' => null,
+                'nbFormations' => 0,
+                'nbParcours' => 0,
+                'etape' => null,
+                'process' => null,
+                'hideLotButtons' => true,
+                'bulkTransitions' => [],
+                'campagne' => $campagneCollecte,
+            ]);
+        }
+
         $process = $validationProcess->getEtape($typeValidation);
 
-        $allparcours = $dpeParcoursRepository->findByComposanteAndCampagneAndTypeValidation($composante, $this->getCampagneCollecte(), $typeValidation);
+        $allparcours = $dpeParcoursRepository->findByComposanteAndCampagneAndTypeValidation($composante, $campagneCollecte, $typeValidation);
 
         $nbParcours = count($allparcours);
 
@@ -277,13 +295,27 @@ class ValidationComposanteController extends BaseController
         // valeurs uniques dans tFormations
         $nbFormations = count(array_unique($tFormations));
 
-        return $this->render('validation/_liste.html.twig', [
+        $table = $tableFactory->create(
+            $campagneCollecte,
+            $typeValidation,
+            $composante,
+            $this->isGranted('ROLE_ADMIN'),
+            !$hideLotButtons,
+        );
+        $bulkTransitions = $hideLotButtons
+            ? []
+            : $tableFactory->collectBulkTransitions($allparcours, $campagneCollecte);
+
+        return $this->render('validation/_liste_datatable.html.twig', [
+            'table' => $table,
             'nbFormations' => $nbFormations,
             'nbParcours' => $nbParcours,
             'process' => $process,
-            'allparcours' => $allparcours,
-            'etape' => $typeValidation ?? null,
+            'etape' => $typeValidation,
+            'oneParcours' => $allparcours[0] ?? null,
             'hideLotButtons' => $hideLotButtons,
+            'bulkTransitions' => $bulkTransitions,
+            'campagne' => $campagneCollecte,
         ]);
     }
 

@@ -14,37 +14,8 @@ export default class extends Controller {
         url: String,
     }
 
-    connect() {
-        const mentionTexte = document.getElementById('formation_ses_mentionTexte');
-        if (mentionTexte) {
-            mentionTexte.disabled = false;
-        }
-    }
-
     changeDomaine(event) {
         this._updateListeMention(event.target.value);
-    }
-
-    changeMention(event) {
-        const val = event.target ? event.target.value : '';
-        const mentionTexte = document.getElementById('formation_ses_mentionTexte');
-        if (mentionTexte && val !== 'autre' && val !== '') {
-            mentionTexte.value = '';
-        }
-    }
-
-    changeMentionTexte(event) {
-        if (event.target.value.trim() !== '') {
-            const mention = document.getElementById('formation_ses_mention');
-            if (mention) {
-                const ts = mention.tomselect;
-                if (ts) {
-                    ts.setValue('autre');
-                } else {
-                    mention.value = 'autre';
-                }
-            }
-        }
     }
 
     async _updateListeMention(domaine) {
@@ -86,11 +57,6 @@ export default class extends Controller {
                     opt.text = mention.libelle;
                     selectMention.add(opt, null);
                 });
-
-                const autreOpt = document.createElement('option');
-                autreOpt.value = 'autre';
-                autreOpt.text = 'Autre mention';
-                selectMention.add(autreOpt, null);
 
                 const targetValue = (selectedMention != null && selectedMention !== '') ? selectedMention : (currentVal || '');
                 selectMention.value = targetValue;

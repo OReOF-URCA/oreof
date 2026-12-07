@@ -29,6 +29,7 @@ class BadgeDpeExtension extends AbstractExtension
     {
         return [
             new TwigFilter('badgeDpeDto', $this->badgeDpeDto(...)),
+            new TwigFilter('badgePublicationDto', $this->badgePublicationDto(...)),
             new TwigFilter('badgeTypeModificationDto', $this->badgeTypeModificationDto(...)),
             new TwigFilter('badgeStepDto', $this->badgeStepDto(...)),
             new TwigFilter('badgeEtatComposanteDto', $this->badgeEtatComposanteDto(...)),
@@ -118,6 +119,14 @@ class BadgeDpeExtension extends AbstractExtension
     public function badgeDpeDto(array $etatsDpe): array
     {
         return $this->badgePresenter->fromEtatDpeStates($etatsDpe);
+    }
+
+    /**
+     * @return list<BadgeView>
+     */
+    public function badgePublicationDto(array $etatsPublication): array
+    {
+        return $this->badgePresenter->fromEtatPublicationStates($etatsPublication);
     }
 
     public function badgeTypeModificationDto(?TypeModificationDpeEnum $typeModificationDpe): BadgeView

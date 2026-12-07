@@ -1,15 +1,17 @@
 {% extends 'mails/base_mail.html.twig' %}
 
 {% block content %}
-    {% if parcours.isParcoursDefaut == true %}
+    {% if parcours is defined and parcours != null and parcours.isParcoursDefaut == true %}
     {% set texteFormation = 'la formation <strong>'~ formation.displayLong ~'</strong>' %}
+    {% elseif parcours is defined and parcours != null %}
+        {% set texteFormation = 'le parcours <strong>'~ parcours.libelle ~'</strong> de la formation <strong>'~ formation.displayLong ~'</strong>' %}
     {% else %}
-    {% set texteFormation = 'le parcours <strong>'~ parcours.libelle ~'</strong> de la formation <strong>'~ formation.displayLong ~'</strong>' %}
+        {% set texteFormation = 'la formation <strong>'~ formation.displayLong ~'</strong>' %}
     {% endif %}
 
 
 
-    <p>Bonjour {{ user.display }},</p>
+    <p>Bonjour{% if user is defined and user != null %} {{ user.display }}{% endif %},</p>
 
     {% if acceptationDirecte is defined and acceptationDirecte  == true %}
         <p>La CFVU du {{ date|date('d/m/Y') }} a validé {{ texteFormation|raw }}.</p>

@@ -6,7 +6,26 @@
         data-action="change->validation--bulk-actions#refresh check-all:changed@window->validation--bulk-actions#refresh validation:bulk-success@window->validation--bulk-actions#onBulkSuccess submit@document->validation--bulk-actions#submit"
 >
     {% if table is not null %}
-        {% if oneParcours is defined and oneParcours is not null %}
+        {% set hideLotButtons = hideLotButtons|default(false) %}
+        {% set resolvedBulkTransitions = {} %}
+        {% if bulkTransitions is defined %}
+            {% set resolvedBulkTransitions = bulkTransitions %}
+        {% elseif oneParcours is defined and oneParcours is not null %}
+            {% for key, state in hasTransitions(oneParcours) %}
+                {% for keyTrans, transition in state %}
+                    {% set resolvedBulkTransitions = resolvedBulkTransitions|merge({ (keyTrans): transition }) %}
+                {% endfor %}
+            {% endfor %}
+        {% endif %}
+
+        {% set visibleBulkTransitions = {} %}
+        {% for keyTrans, transition in resolvedBulkTransitions %}
+            {% if not should_hide_transition(keyTrans, transition.meta|default([]), campagne|default(null)) %}
+                {% set visibleBulkTransitions = visibleBulkTransitions|merge({ (keyTrans): transition }) %}
+            {% endif %}
+        {% endfor %}
+
+        {% if not hideLotButtons and visibleBulkTransitions|length > 0 %}
             <div class="sticky top-2 z-10 rounded-xl border border-indigo-200 bg-indigo-50/95 p-3 backdrop-blur dark:border-indigo-800 dark:bg-indigo-950/40">
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <p class="text-xs font-semibold uppercase tracking-wide text-indigo-700 dark:text-indigo-200">
@@ -17,11 +36,25 @@
                     </p>
                     <div class="flex flex-wrap gap-2" {{ stimulus_target('validation--bulk-actions', 'actions') }}>
                         {% set prefix = 'parcours' %}
-                        {% for key, state in hasTransitions(oneParcours) %}
-                            {% for keyTrans, transition in state %}
-                                {% set hasMetaForm = transition.meta.form is defined and transition.meta.form.fields is defined and transition.meta.form.fields|length > 0 %}
+                        {% for keyTrans, transition in visibleBulkTransitions %}
+                            {% set transitionMeta = transition.meta|default([]) %}
+                            {% set isAllowedByTimeline = can_execute_transition(keyTrans, transitionMeta, campagne|default(null)) %}
+                            {% set disabledReason = not isAllowedByTimeline ? transition_disabled_reason(keyTrans, transitionMeta, campagne|default(null)) : '' %}
+                            {% set btnIcon = transitionMeta.button_icon|default('icon:check') %}
+                            {% if not isAllowedByTimeline %}
                                 <twig:Button
-                                        variant="{{ transition.meta.button_class }}"
+                                        variant="{{ transitionMeta.button_class|default('secondary') }}"
+                                        size="sm"
+                                        :disabled="true"
+                                        tooltip="{{ disabledReason }}"
+                                >
+                                    {{ ux_icon(':' in btnIcon ? btnIcon : 'icon:check', {class: 'h-4 w-4'}) }}
+                                    <span>{{ ('btn.validation.' ~ prefix ~ '.' ~ keyTrans)|trans({}, 'process') }}</span>
+                                </twig:Button>
+                            {% else %}
+                                {% set hasMetaForm = transitionMeta.form is defined and (transitionMeta.form.type is defined or (transitionMeta.form.fields is defined and transitionMeta.form.fields|length > 0)) %}
+                                <twig:Button
+                                        variant="{{ transitionMeta.button_class|default('secondary') }}"
                                         size="sm"
                                         tooltip="{{ ('title.validation.' ~ prefix ~ '.' ~ keyTrans)|trans({}, 'process') }}"
                                         dataAction="click->modalturbo#open click->validation--bulk-actions#open"
@@ -30,10 +63,10 @@
                                         data-validation--bulk-actions-form-param="{{ hasMetaForm ? 'true' : 'false' }}"
                                         data-validation--bulk-actions-target="trigger"
                                 >
-                                    <i class="fal {{ transition.meta.button_icon }}"></i>
+                                    {{ ux_icon(':' in btnIcon ? btnIcon : 'icon:check', {class: 'h-4 w-4'}) }}
                                     <span>{{ ('btn.validation.' ~ prefix ~ '.' ~ keyTrans)|trans({}, 'process') }}</span>
                                 </twig:Button>
-                            {% endfor %}
+                            {% endif %}
                         {% endfor %}
                     </div>
                 </div>

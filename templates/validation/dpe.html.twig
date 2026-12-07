@@ -37,12 +37,23 @@
                 </p>
             </div>
 
-            <div class="inline-flex items-center rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-cyan-800 dark:border-cyan-800 dark:bg-cyan-950/30 dark:text-cyan-200">
-                {% if composante is defined and composante is not null %}
-                    {{ composante.libelle }}
-                {% else %}
-                    {{ steps|length }} étapes
+            <div class="flex flex-wrap items-center gap-2">
+                {% if (composante is not defined or composante is null) and is_granted('ROLE_ADMIN') %}
+                    <twig:Button
+                            href="{{ path('app_publication_dpe_index') }}"
+                            variant="info"
+                            size="sm"
+                            icon="ph:globe"
+                            label="Publication de l'offre & maquettes"
+                    />
                 {% endif %}
+                <div class="inline-flex items-center rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-cyan-800 dark:border-cyan-800 dark:bg-cyan-950/30 dark:text-cyan-200">
+                    {% if composante is defined and composante is not null %}
+                        {{ composante.libelle }}
+                    {% else %}
+                        {{ steps|length }} étapes
+                    {% endif %}
+                </div>
             </div>
         </div>
 

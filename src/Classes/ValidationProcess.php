@@ -51,17 +51,41 @@ class ValidationProcess extends AbstractValidationProcess
 
     public const ETAPES_COMPOSANTE = [
         'en_cours_redaction',
+        'tacite_reconduction',
         'soumis_parcours',
         'soumis_dpe_composante',
         'soumis_conseil',
         'en_cours_redaction_ss_cfvu',
+        'valide_sans_cfvu',
+    ];
+
+    public const ETAPES_CLASSIQUE = [
+        'en_cours_redaction',
+        'soumis_parcours',
+        'soumis_dpe_composante',
+        'soumis_conseil',
+        'soumis_central',
+        'soumis_cfvu',
+        'valide_cfvu',
+    ];
+
+    public const ETAPES_TACITE_RECONDUCTION = [
+        'tacite_reconduction',
+        'soumis_central',
+        'soumis_cfvu',
+        'valide_cfvu',
+    ];
+
+    public const ETAPES_SANS_CFVU = [
+        'en_cours_redaction_ss_cfvu',
+        'soumis_central_sans_cfvu',
+        'valide_sans_cfvu',
     ];
 
     public const ETAPES_NON_CLASSIQUE = [
         'en_cours_redaction',
         'soumis_central',
-        'valide_cfvu',
-        'valide_a_publier',
+        'valide_ses',
     ];
 
     public function getProcess(?bool $isClassique = true): array
@@ -70,7 +94,31 @@ class ValidationProcess extends AbstractValidationProcess
             return array_intersect_key($this->process, array_flip(self::ETAPES_NON_CLASSIQUE));
         }
 
-        return $this->process;
+        return array_diff_key($this->process, ['valide_ses' => true]);
+    }
+
+    /**
+     * Retourne les étapes ordonnées du stepper selon le circuit ('classique', 'tacite', 'sans_cfvu', 'non_classique').
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public function getStepperProcess(string $circuit = 'classique'): array
+    {
+        $keys = match ($circuit) {
+            'non_classique' => self::ETAPES_NON_CLASSIQUE,
+            'tacite' => self::ETAPES_TACITE_RECONDUCTION,
+            'sans_cfvu' => self::ETAPES_SANS_CFVU,
+            default => self::ETAPES_CLASSIQUE,
+        };
+
+        $steps = [];
+        foreach ($keys as $key) {
+            if (isset($this->processAll[$key])) {
+                $steps[$key] = $this->processAll[$key];
+            }
+        }
+
+        return $steps;
     }
 
     public function getProcessComposante(): array

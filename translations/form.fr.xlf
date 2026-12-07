@@ -157,12 +157,6 @@
         <target>Choisissez une mention / spécialité</target>
       </segment>
     </unit>
-    <unit id="oMf.lYp" name="Autre mention">
-      <segment>
-        <source>Autre mention</source>
-        <target>Autre</target>
-      </segment>
-    </unit>
     <unit id="fYCxP6T" name="Information non communiquée">
       <segment>
         <source>Information non communiquée</source>
@@ -239,12 +233,6 @@
       <segment>
         <source>formation_ses.labels.composantePorteuse</source>
         <target>Composante porteuse de la formation</target>
-      </segment>
-    </unit>
-    <unit id="SOqHZsI" name="formation_ses.labels.mentionTexte">
-      <segment>
-        <source>formation_ses.labels.mentionTexte</source>
-        <target>Autre mention/spécialité</target>
       </segment>
     </unit>
     <unit id="hRB6vmv" name="formation_ses.labels.niveauEntree">

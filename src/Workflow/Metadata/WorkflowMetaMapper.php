@@ -41,6 +41,7 @@ final class WorkflowMetaMapper
             form: $form,
             viewTemplate: is_string($viewTemplate) && '' !== trim($viewTemplate) ? $viewTemplate : null,
             validationStep: is_string($validationStep) && '' !== trim($validationStep) ? $validationStep : null,
+            hideWhenTimelineClosed: (bool)($meta['hide_when_timeline_closed'] ?? false),
         );
     }
 

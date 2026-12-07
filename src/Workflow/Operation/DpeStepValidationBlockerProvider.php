@@ -26,7 +26,7 @@ final readonly class DpeStepValidationBlockerProvider implements OperationBlocke
         $validationStep = $this->resolveValidationStep($operation);
 
         return $subject instanceof DpeParcours
-            && 'dpeParcours' === $operation->workflowName
+            && in_array($operation->workflowName, ['dpeParcours', 'dpeParcoursPublication'], true)
             && null !== $validationStep
             && $this->validationService->hasValidatorForStep($validationStep);
     }

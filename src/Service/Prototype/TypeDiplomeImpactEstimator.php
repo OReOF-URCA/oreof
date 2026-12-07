@@ -24,7 +24,6 @@ final class TypeDiplomeImpactEstimator
      *     counts: array{
      *         formations: int,
      *         ficheMatieres: int,
-     *         formationDemandes: int,
      *         typeEcs: int,
      *         typeUes: int,
      *         typeEpreuves: int
@@ -36,7 +35,6 @@ final class TypeDiplomeImpactEstimator
         $counts = [
             'formations' => $typeDiplome->getFormations()->count(),
             'ficheMatieres' => $typeDiplome->getFicheMatieres()->count(),
-            'formationDemandes' => $typeDiplome->getFormationDemandes()->count(),
             'typeEcs' => $typeDiplome->getTypeEcs()->count(),
             'typeUes' => $typeDiplome->getTypeUes()->count(),
             'typeEpreuves' => $typeDiplome->getTypeEpreuves()->count(),
@@ -45,7 +43,6 @@ final class TypeDiplomeImpactEstimator
         $score =
             ($counts['formations'] * 8)
             + ($counts['ficheMatieres'] * 5)
-            + ($counts['formationDemandes'] * 4)
             + ($counts['typeEcs'] * 2)
             + ($counts['typeUes'] * 2)
             + ($counts['typeEpreuves'] * 2);
@@ -62,9 +59,6 @@ final class TypeDiplomeImpactEstimator
         }
         if ($counts['ficheMatieres'] > 0) {
             $blockers[] = 'Des fiches matière sont encore rattachées.';
-        }
-        if ($counts['formationDemandes'] > 0) {
-            $blockers[] = 'Des demandes de formation sont encore rattachées.';
         }
 
         return [

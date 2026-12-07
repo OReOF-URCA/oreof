@@ -24,4 +24,21 @@ class WorkflowRoleNotificationConfigRepository extends ServiceEntityRepository
             ->andWhere('c.placeName = :p')->setParameter('p', $place)
             ->getQuery()->getOneOrNullResult();
     }
+
+    /**
+     * @return array<string, WorkflowRoleNotificationConfig>
+     */
+    public function findAllIndexedByKey(): array
+    {
+        $indexed = [];
+        foreach ($this->findAll() as $cfg) {
+            $wf = $cfg->getWorkflowName();
+            $place = $cfg->getPlaceName();
+            if (is_string($wf) && $wf !== '' && is_string($place) && $place !== '') {
+                $indexed[$wf . '_' . $place] = $cfg;
+            }
+        }
+
+        return $indexed;
+    }
 }

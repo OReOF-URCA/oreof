@@ -70,8 +70,7 @@ class FormationRepository extends ServiceEntityRepository
             ->setParameter('campagne', $campagne)
             ->setParameter('classique', $classique ? 1 : 0)
             ->orderBy('td.libelle', 'ASC')
-            ->addOrderBy('m.libelle', 'ASC')
-            ->addOrderBy('f.mentionTexte', 'ASC');
+            ->addOrderBy('m.libelle', 'ASC');
 
         if ($composante !== null) {
             $qb->andWhere('f.composantePorteuse = :composante')
@@ -98,20 +97,13 @@ class FormationRepository extends ServiceEntityRepository
             ->setParameter('campagneCollecte', $campagneCollecte);
 
         if ($q !== null && trim($q) !== '') {
-            $query->andWhere('m.libelle LIKE :q or f.sigle LIKE :q or m.sigle LIKE :q or f.mentionTexte LIKE :q or parcours.libelle LIKE :q or parcours.sigle LIKE :q')
+            $query->andWhere('m.libelle LIKE :q or f.sigle LIKE :q or m.sigle LIKE :q or parcours.libelle LIKE :q or parcours.sigle LIKE :q')
                 ->setParameter('q', '%' . trim($q) . '%');
         }
 
         foreach ($sorts as $sort => $direction) {
             if ($sort === 'mention') {
-                $query->addOrderBy(
-                    'CASE
-                            WHEN f.mention IS NOT NULL THEN m.libelle
-                            WHEN f.mentionTexte IS NOT NULL THEN f.mentionTexte
-                            ELSE f.mentionTexte
-                            END',
-                    $direction
-                );
+                $query->addOrderBy('m.libelle', $direction);
             } else {
                 $query->addOrderBy('f.' . $sort, $direction);
             }
@@ -146,27 +138,20 @@ class FormationRepository extends ServiceEntityRepository
         if ($sort === 'typeDiplome') {
             $query->orderBy('td_sort.libelle', $direction)
                 ->addOrderBy('cp_sort.libelle', 'ASC')
-                ->addOrderBy('CASE WHEN f.mention IS NOT NULL THEN m.libelle WHEN f.mentionTexte IS NOT NULL THEN f.mentionTexte ELSE \'\' END', 'ASC');
+                ->addOrderBy('m.libelle', 'ASC');
         } elseif ($sort === 'mention') {
-            $query->orderBy(
-                'CASE
-                    WHEN f.mention IS NOT NULL THEN m.libelle
-                    WHEN f.mentionTexte IS NOT NULL THEN f.mentionTexte
-                    ELSE \'\'
-                END',
-                $direction
-            )
+            $query->orderBy('m.libelle', $direction)
             ->addOrderBy('cp_sort.libelle', 'ASC')
             ->addOrderBy('td_sort.libelle', 'ASC');
         } else {
             // 'default' ou 'composantePorteuse'
             $query->orderBy('cp_sort.libelle', $direction)
                 ->addOrderBy('td_sort.libelle', 'ASC')
-                ->addOrderBy('CASE WHEN f.mention IS NOT NULL THEN m.libelle WHEN f.mentionTexte IS NOT NULL THEN f.mentionTexte ELSE \'\' END', 'ASC');
+                ->addOrderBy('m.libelle', 'ASC');
         }
 
         if ($q !== null && trim($q) !== '') {
-            $query->andWhere('m.libelle LIKE :q or f.sigle LIKE :q or m.sigle LIKE :q or f.mentionTexte LIKE :q or parcours.libelle LIKE :q or parcours.sigle LIKE :q')
+            $query->andWhere('m.libelle LIKE :q or f.sigle LIKE :q or m.sigle LIKE :q or parcours.libelle LIKE :q or parcours.sigle LIKE :q')
                 ->setParameter('q', '%' . trim($q) . '%');
         }
 
@@ -254,27 +239,20 @@ class FormationRepository extends ServiceEntityRepository
         if ($sort === 'typeDiplome') {
             $query->orderBy('td_sort.libelle', $direction)
                 ->addOrderBy('cp_sort.libelle', 'ASC')
-                ->addOrderBy('CASE WHEN f.mention IS NOT NULL THEN m.libelle WHEN f.mentionTexte IS NOT NULL THEN f.mentionTexte ELSE \'\' END', 'ASC');
+                ->addOrderBy('m.libelle', 'ASC');
         } elseif ($sort === 'mention') {
-            $query->orderBy(
-                'CASE
-                    WHEN f.mention IS NOT NULL THEN m.libelle
-                    WHEN f.mentionTexte IS NOT NULL THEN f.mentionTexte
-                    ELSE \'\'
-                END',
-                $direction
-            )
+            $query->orderBy('m.libelle', $direction)
             ->addOrderBy('cp_sort.libelle', 'ASC')
             ->addOrderBy('td_sort.libelle', 'ASC');
         } else {
             // 'default' ou 'composantePorteuse'
             $query->orderBy('cp_sort.libelle', $direction)
                 ->addOrderBy('td_sort.libelle', 'ASC')
-                ->addOrderBy('CASE WHEN f.mention IS NOT NULL THEN m.libelle WHEN f.mentionTexte IS NOT NULL THEN f.mentionTexte ELSE \'\' END', 'ASC');
+                ->addOrderBy('m.libelle', 'ASC');
         }
 
         if ($q !== null && trim($q) !== '') {
-            $query->andWhere('m.libelle LIKE :q or f.sigle LIKE :q or m.sigle LIKE :q or f.mentionTexte LIKE :q or parcours.libelle LIKE :q or parcours.sigle LIKE :q')
+            $query->andWhere('m.libelle LIKE :q or f.sigle LIKE :q or m.sigle LIKE :q or parcours.libelle LIKE :q or parcours.sigle LIKE :q')
                 ->setParameter('q', '%' . trim($q) . '%');
         }
 
@@ -343,7 +321,7 @@ class FormationRepository extends ServiceEntityRepository
             ->setParameter('etatDpe', json_encode(['soumis_conseil' => 1]));
 
         if ($q !== null && trim($q) !== '') {
-            $query->andWhere('m.libelle LIKE :q or f.sigle LIKE :q or m.sigle LIKE :q or f.mentionTexte LIKE :q or parcours.libelle LIKE :q or parcours.sigle LIKE :q')
+            $query->andWhere('m.libelle LIKE :q or f.sigle LIKE :q or m.sigle LIKE :q or parcours.libelle LIKE :q or parcours.sigle LIKE :q')
                 ->setParameter('q', '%' . trim($q) . '%');
         }
 
@@ -370,14 +348,7 @@ class FormationRepository extends ServiceEntityRepository
         $query->orderBy('f.' . $sort, $direction);
 
         if (isset($filtres['mention'])) {
-            $query->addOrderBy(
-                'CASE
-                            WHEN f.mention IS NOT NULL THEN m.libelle
-                            WHEN f.mentionTexte IS NOT NULL THEN f.mentionTexte
-                            ELSE f.mentionTexte
-                            END',
-                $filtres['mention']
-            );
+            $query->addOrderBy('m.libelle', $filtres['mention']);
         }
 
         $results = $query->getQuery()->getResult();
@@ -402,14 +373,7 @@ class FormationRepository extends ServiceEntityRepository
 
         foreach ($sorts as $sort => $direction) {
             if ($sort === 'mention') {
-                $query->addOrderBy(
-                    'CASE
-                            WHEN f.mention IS NOT NULL THEN m.libelle
-                            WHEN f.mentionTexte IS NOT NULL THEN f.mentionTexte
-                            ELSE f.mentionTexte
-                            END',
-                    $direction
-                );
+                $query->addOrderBy('m.libelle', $direction);
             } else {
                 $query->addOrderBy('f.' . $sort, $direction);
             }
@@ -433,14 +397,7 @@ class FormationRepository extends ServiceEntityRepository
 
         foreach ($sorts as $sort => $direction) {
             if ($sort === 'mention') {
-                $query->addOrderBy(
-                    'CASE
-                            WHEN f.mention IS NOT NULL THEN m.libelle
-                            WHEN f.mentionTexte IS NOT NULL THEN f.mentionTexte
-                            ELSE f.mentionTexte
-                            END',
-                    $direction
-                );
+                $query->addOrderBy('m.libelle', $direction);
             } else {
                 $query->addOrderBy('f.' . $sort, $direction);
             }
@@ -465,14 +422,7 @@ class FormationRepository extends ServiceEntityRepository
 
         foreach ($sorts as $sort => $direction) {
             if ($sort === 'mention') {
-                $query->addOrderBy(
-                    'CASE
-                            WHEN f.mention IS NOT NULL THEN m.libelle
-                            WHEN f.mentionTexte IS NOT NULL THEN f.mentionTexte
-                            ELSE f.mentionTexte
-                            END',
-                    $direction
-                );
+                $query->addOrderBy('m.libelle', $direction);
             } else {
                 $query->addOrderBy('f.' . $sort, $direction);
             }
@@ -513,14 +463,8 @@ class FormationRepository extends ServiceEntityRepository
 
             ->leftJoin('f.mention', 'm')
             ->addOrderBy('f.typeDiplome', 'ASC')
-            ->addOrderBy(
-                'CASE
-                            WHEN f.mention IS NOT NULL THEN m.libelle
-                            WHEN f.mentionTexte IS NOT NULL THEN f.mentionTexte
-                            ELSE f.mentionTexte
-                            END',
-                'ASC'
-            )->getQuery()
+            ->addOrderBy('m.libelle', 'ASC')
+            ->getQuery()
             ->getResult();
     }
 
@@ -534,14 +478,8 @@ class FormationRepository extends ServiceEntityRepository
             ->setParameter('composante', $composante)
             ->setParameter('campagneCollecte', $campagneCollecte)
             ->leftJoin('f.mention', 'm')
-            ->addOrderBy(
-                'CASE
-                            WHEN f.mention IS NOT NULL THEN m.libelle
-                            WHEN f.mentionTexte IS NOT NULL THEN f.mentionTexte
-                            ELSE f.mentionTexte
-                            END',
-                'ASC'
-            )->getQuery()
+            ->addOrderBy('m.libelle', 'ASC')
+            ->getQuery()
             ->getResult();
     }
 
@@ -558,14 +496,8 @@ class FormationRepository extends ServiceEntityRepository
             ->setParameter('campagneCollecte', $campagneCollecte)
             ->setParameter('typeDiplome', $typeDiplome)
             ->leftJoin('f.mention', 'm')
-            ->addOrderBy(
-                'CASE
-                            WHEN f.mention IS NOT NULL THEN m.libelle
-                            WHEN f.mentionTexte IS NOT NULL THEN f.mentionTexte
-                            ELSE f.mentionTexte
-                            END',
-                'ASC'
-            )->getQuery()
+            ->addOrderBy('m.libelle', 'ASC')
+            ->getQuery()
             ->getResult();
     }
 
@@ -579,14 +511,8 @@ class FormationRepository extends ServiceEntityRepository
             ->setParameter('campagneCollecte', $campagneCollecte)
             ->setParameter('typeDiplome', $typeDiplome)
             ->leftJoin('f.mention', 'm')
-            ->addOrderBy(
-                'CASE
-                            WHEN f.mention IS NOT NULL THEN m.libelle
-                            WHEN f.mentionTexte IS NOT NULL THEN f.mentionTexte
-                            ELSE f.mentionTexte
-                            END',
-                'ASC'
-            )->getQuery()
+            ->addOrderBy('m.libelle', 'ASC')
+            ->getQuery()
             ->getResult();
     }
 
@@ -602,14 +528,8 @@ class FormationRepository extends ServiceEntityRepository
             ->setParameter('composante', $composante)
             ->setParameter('campagneCollecte', $campagneCollecte)
             ->leftJoin(Mention::class, 'm', 'WITH', 'f.mention = m.id')
-            ->addOrderBy(
-                'CASE
-                            WHEN f.mention IS NOT NULL THEN m.libelle
-                            WHEN f.mentionTexte IS NOT NULL THEN f.mentionTexte
-                            ELSE f.mentionTexte
-                            END',
-                'ASC'
-            )->getQuery()
+            ->addOrderBy('m.libelle', 'ASC')
+            ->getQuery()
             ->getResult();
     }
 
@@ -639,14 +559,8 @@ class FormationRepository extends ServiceEntityRepository
             ->setParameter('campagneCollecte', $campagneCollecte)
             ->leftJoin('f.mention', 'm')
             ->addOrderBy('t.libelle_court', 'ASC')
-            ->addOrderBy(
-                'CASE
-                            WHEN f.mention IS NOT NULL THEN m.libelle
-                            WHEN f.mentionTexte IS NOT NULL THEN f.mentionTexte
-                            ELSE f.mentionTexte
-                            END',
-                'ASC'
-            )->getQuery()
+            ->addOrderBy('m.libelle', 'ASC')
+            ->getQuery()
             ->getResult();
     }
 
@@ -671,14 +585,8 @@ class FormationRepository extends ServiceEntityRepository
             ->setParameter('composantes', $composantes)
             ->leftJoin('f.mention', 'm')
             ->addOrderBy('t.libelle_court', 'ASC')
-            ->addOrderBy(
-                'CASE
-                            WHEN f.mention IS NOT NULL THEN m.libelle
-                            WHEN f.mentionTexte IS NOT NULL THEN f.mentionTexte
-                            ELSE f.mentionTexte
-                            END',
-                'ASC'
-            )->getQuery()
+            ->addOrderBy('m.libelle', 'ASC')
+            ->getQuery()
             ->getResult();
     }
 

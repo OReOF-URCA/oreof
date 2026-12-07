@@ -2,6 +2,7 @@
     <div class="flex flex-wrap items-center gap-1.5">
         {{ component('Badge', { dto: (item.etatDemande != null ? item.etatDemande.niveauModification : null)|badgeTypeModificationDto }) }}
         {{ include('communs/_badge_collection.html.twig', { badges: item.etatValidation|badgeDpeDto }) }}
+        {{ include('communs/_badge_collection.html.twig', { badges: item.etatPublication|badgePublicationDto }) }}
     </div>
 
     {% if etape is defined and etape in ['cfvu', 'publication', 'valide_cfvu', 'soumis_cfvu'] %}

@@ -65,7 +65,7 @@
                     </td>
                     {# Mention #}
                     <td class="px-4 py-3 font-medium text-secondary-800 dark:text-secondary-200">
-                        {{ formation.mention ? formation.mention.libelle : (formation.mentionTexte|default('—')) }}
+                        {{ formation.mention ? formation.mention.libelle : '—' }}
                     </td>
                     {# État DPE #}
                     <td class="px-4 py-3 text-center">

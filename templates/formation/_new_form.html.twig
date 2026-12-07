@@ -86,12 +86,9 @@
                     Intitulé & Mention
                 </h3>
             </div>
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4">
                 <div>{{ form_row(form.mention, {
-                    attr: stimulus_controller('symfony/ux-autocomplete/autocomplete')|stimulus_action('formation', 'changeMention', 'change').toArray()
-                }) }}</div>
-                <div>{{ form_row(form.mentionTexte, {
-                    attr: stimulus_action('formation', 'changeMentionTexte', 'input').toArray()
+                        attr: stimulus_controller('symfony/ux-autocomplete/autocomplete').toArray()
                 }) }}</div>
             </div>
         </div>

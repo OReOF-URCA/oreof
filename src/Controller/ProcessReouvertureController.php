@@ -39,100 +39,6 @@ class ProcessReouvertureController extends BaseController
     ) {
     }
 
-    #[Route('/demande/reouverture/{parcours}', name: 'app_validation_demande_reouverture')]
-    public function demandeReouverture(
-        Parcours           $parcours,
-        VersioningParcours $versioningParcours,
-        Request            $request
-    ): Response {
-        $formation = $parcours->getFormation();
-        $typeDpe = 'P';
-
-        if ($request->isMethod('POST')) {
-            $data = $request->request->all();
-
-            $argumentaire = $request->request->getString('argumentaire_demande_reouverture');
-            if (mb_strlen(preg_replace('/\s+/', '', $argumentaire)) < 5) {
-                return JsonReponse::error('Le commentaire doit comporter au moins 5 caractères (hors espaces).');
-            }
-
-            $dpe = GetDpeParcours::getFromParcours($parcours);
-            if ($dpe === null) {
-                return JsonReponse::error('DPE non trouvé');
-            }
-
-            $currentUser = $this->getCurrentUserOrFail();
-            $currentPlace = array_key_first($dpe->getEtatValidation()) ?? 'publie';
-            $initialPlace = $currentPlace === 'tacite_reconduction' ? 'tacite_reconduction' : 'publie';
-
-            // réouverture directe sans sauvegarde ou avec sauvegarde selon le choix
-            if ($data['demandeReouverture'] === 'MODIFICATION_TEXTE') {
-                $etatTypeModification = TypeModificationDpeEnum::MODIFICATION_TEXTE;
-                $dpe->setEtatValidation(['en_cours_redaction_ss_cfvu' => 1]);
-                $dpe->setEtatReconduction($etatTypeModification);
-                $now = new DateTimeImmutable('now');
-                $versioningParcours->saveVersionOfParcours($parcours, $now, true);
-                $histoEvent = new HistoriqueParcoursEvent($parcours, $currentUser, 'en_cours_redaction_ss_cfvu', 'valide', $request, input: ['etat_depart' => $initialPlace]);
-                $this->eventDispatcher->dispatch($histoEvent, HistoriqueParcoursEvent::ADD_HISTORIQUE_PARCOURS);
-                $this->entityManager->flush();
-            } elseif ($data['demandeReouverture'] === 'MODIFICATION_MCCC_TEXTE') {
-                $etatTypeModification = TypeModificationDpeEnum::MODIFICATION_MCCC_TEXTE;
-                $dpe->setEtatValidation(['en_cours_redaction' => 1]);
-                $dpe->setEtatReconduction($etatTypeModification);
-                $now = new DateTimeImmutable('now');
-                $versioningParcours->saveVersionOfParcours($parcours, $now, true);
-                $histoEvent = new HistoriqueParcoursEvent($parcours, $currentUser, 'en_cours_redaction', 'valide', $request, input: ['etat_depart' => $initialPlace]);
-                $this->eventDispatcher->dispatch($histoEvent, HistoriqueParcoursEvent::ADD_HISTORIQUE_PARCOURS);
-                $this->entityManager->flush();
-            } else {
-                return JsonReponse::error('Type de réouverture inconnu');
-            }
-
-            $demande = new DpeDemande();
-            $demande->setFormation($formation);
-            $demande->setParcours($parcours);
-            $demande->setCampagneCollecte($this->getCampagneCollecte());
-            $demande->setAuteur($currentUser);
-            $demande->setNiveauDemande($typeDpe);
-            $demande->setArgumentaireDemande($request->request->getString('argumentaire_demande_reouverture'));
-            $demande->setEtatDemande(EtatDpeEnum::en_cours_redaction);
-            $demande->setNiveauModification($etatTypeModification);
-            $this->entityManager->persist($demande);
-            $this->entityManager->flush();
-
-            // mail au SES
-            $dpeDemandeEvent = new DpeDemandeEvent($demande, $currentUser);
-            $this->eventDispatcher->dispatch($dpeDemandeEvent, DpeDemandeEvent::DPE_DEMANDE_OPENED);
-
-            $redirectUrl = $this->generateUrl('parcours_v2_modifier', ['parcours' => $parcours->getId()]);
-
-            if ($this->isTurbo($request) && str_contains((string)$request->headers->get('Accept', ''), 'text/vnd.turbo-stream.html')) {
-                return $this->turboStream->stream('process_validation/turbo/reouverture_success.stream.html.twig', [
-                    'parcours' => $parcours,
-                    'dpeParcours' => $dpe,
-                    'message' => 'DPE ouvert',
-                    'redirectUrl' => $redirectUrl,
-                ]);
-            }
-
-            return JsonReponse::success('DPE ouvert', ['redirect' => $redirectUrl]);
-        }
-
-        if ($this->isTurbo($request)) {
-            return $this->turboStream->streamOpenModalFromTemplates(
-                'Demande de réouverture du parcours',
-                $parcours->getDisplay(),
-                'process_validation/_demande_reouverture.html.twig',
-                ['parcours' => $parcours],
-                '_ui/_footer_cancel.html.twig',
-            );
-        }
-
-        return $this->render('process_validation/_demande_reouverture.html.twig', [
-            'parcours' => $parcours
-        ]);
-    }
-
     #[Route('/demande/switch/{parcours}', name: 'app_validation_demande_switch')]
     public function demandeSwitch(
         DpeDemandeRepository $dpeDemandeRepository,
@@ -163,6 +69,10 @@ class ProcessReouvertureController extends BaseController
 
             $dpe->setEtatValidation(['en_cours_redaction' => 1]);
             $dpe->setEtatReconduction(TypeModificationDpeEnum::MODIFICATION_MCCC_TEXTE);
+            if (in_array($dpe->getEtatPublicationPlace(), ['publie_maquettes', 'a_publier_maquettes'], true)) {
+                $dpe->setEtatPublication(null !== $dpe->getDatePublicationOffre() ? ['publie_offre' => 1] : ['non_publie' => 1]);
+                $dpe->setDatePublicationMaquettes(null);
+            }
             $demande->setArgumentaireDemande($request->request->getString('argumentaire_demande_reouverture'));
             $demande->setEtatDemande(EtatDpeEnum::en_cours_redaction);
             $this->entityManager->flush();
@@ -213,9 +123,10 @@ class ProcessReouvertureController extends BaseController
 
             $currentUser = $this->getCurrentUserOrFail();
             $dpe = GetDpeParcours::getFromFormation($formation);
-            $initialPlace = ($dpe !== null && array_key_first($dpe->getEtatValidation()) === 'tacite_reconduction')
-                ? 'tacite_reconduction'
-                : 'publie';
+            $currentFormationPlace = $dpe !== null ? array_key_first($dpe->getEtatValidation()) : null;
+            $initialPlace = in_array($currentFormationPlace, ['tacite_reconduction', 'valide_sans_cfvu', 'valide_ses'], true)
+                ? $currentFormationPlace
+                : 'valide_cfvu';
 
             // Sauvegarde de version et traçabilité historique
             $versioningFormation->saveVersionOfFormation($formation, new DateTimeImmutable('now'), true);
@@ -374,7 +285,7 @@ class ProcessReouvertureController extends BaseController
             $dpe->setEtatReconduction(TypeModificationDpeEnum::OUVERT);
 
             $demande->setDateCloture(new DateTime('now'));
-            $demande->setEtatDemande(EtatDpeEnum::tryFrom($targetState) ?? EtatDpeEnum::publie);
+            $demande->setEtatDemande(EtatDpeEnum::tryFrom($targetState) ?? EtatDpeEnum::valide_cfvu);
             $demande->setNiveauModification(TypeModificationDpeEnum::ANNULATION_REOUVERTURE);
 
             $histoEvent = new HistoriqueParcoursEvent($parcours, $currentUser, 'annulation_reouverture', 'valide', $request);
@@ -385,9 +296,12 @@ class ProcessReouvertureController extends BaseController
 
             $this->entityManager->flush();
 
-            $messageSuccess = ($targetState === 'tacite_reconduction')
-                ? 'La réouverture est annulée, le parcours est restauré en tacite reconduction.'
-                : 'La réouverture est annulée, le parcours est restauré en état publié.';
+            $messageSuccess = match ($targetState) {
+                'tacite_reconduction' => 'La réouverture est annulée, le parcours est restauré en tacite reconduction.',
+                'valide_sans_cfvu' => 'La réouverture est annulée, le parcours est restauré en état validé sans CFVU.',
+                'valide_ses' => 'La réouverture est annulée, le parcours est restauré en état validé par le SES.',
+                default => 'La réouverture est annulée, le parcours est restauré en état validé CFVU.',
+            };
 
             return $this->handleClotureSuccessParcours($parcours, $messageSuccess, $request);
         }
@@ -488,7 +402,7 @@ class ProcessReouvertureController extends BaseController
             }
 
             $demande->setDateCloture(new DateTime('now'));
-            $demande->setEtatDemande(EtatDpeEnum::tryFrom($targetState) ?? EtatDpeEnum::publie);
+            $demande->setEtatDemande(EtatDpeEnum::tryFrom($targetState) ?? EtatDpeEnum::valide_cfvu);
             $demande->setNiveauModification(TypeModificationDpeEnum::ANNULATION_REOUVERTURE);
 
             $histoEvent = new HistoriqueFormationEvent($formation, $currentUser, 'annulation_reouverture', 'valide', $request);
@@ -497,9 +411,12 @@ class ProcessReouvertureController extends BaseController
             $this->eventDispatcher->dispatch(new DpeDemandeEvent($demande, $currentUser), DpeDemandeEvent::DPE_DEMANDE_CLOSED);
             $this->entityManager->flush();
 
-            $messageSuccess = ($targetState === 'tacite_reconduction')
-                ? 'La réouverture est annulée, la mention est restaurée en tacite reconduction.'
-                : 'La réouverture est annulée, la mention est restaurée en état publié.';
+            $messageSuccess = match ($targetState) {
+                'tacite_reconduction' => 'La réouverture est annulée, la mention est restaurée en tacite reconduction.',
+                'valide_sans_cfvu' => 'La réouverture est annulée, la mention est restaurée en état validé sans CFVU.',
+                'valide_ses' => 'La réouverture est annulée, la mention est restaurée en état validé par le SES.',
+                default => 'La réouverture est annulée, la mention est restaurée en état validé CFVU.',
+            };
 
             return $this->handleClotureSuccessFormation($formation, $messageSuccess, $request);
         }
@@ -538,18 +455,30 @@ class ProcessReouvertureController extends BaseController
 
         foreach ($historiques as $histo) {
             $complements = $histo->getComplements() ?? [];
-            if (!empty($complements['etat_depart']) && in_array($complements['etat_depart'], ['tacite_reconduction', 'publie'], true)) {
-                return (string)$complements['etat_depart'];
+            if (!empty($complements['etat_depart'])) {
+                $etatDepart = (string)$complements['etat_depart'];
+                if (in_array($etatDepart, ['tacite_reconduction', 'valide_cfvu', 'valide_sans_cfvu', 'valide_ses'], true)) {
+                    return $etatDepart;
+                }
+                if ($etatDepart === 'publie') {
+                    return 'valide_cfvu';
+                }
             }
             if ($histo->getEtape() === 'tacite_reconduction' || in_array($histo->getEtape(), ['reouvrir_tacite_mccc', 'reouvrir_tacite_sans_cfvu'], true)) {
                 return 'tacite_reconduction';
             }
-            if (in_array($histo->getEtape(), ['publie', 'valide_a_publier', 'reouvrir_mccc', 'reouvrir_sans_cfvu'], true)) {
-                return 'publie';
+            if ($histo->getEtape() === 'valide_sans_cfvu') {
+                return 'valide_sans_cfvu';
+            }
+            if ($histo->getEtape() === 'valide_ses') {
+                return 'valide_ses';
+            }
+            if (in_array($histo->getEtape(), ['valide_cfvu', 'publie', 'valide_a_publier', 'reouvrir_mccc', 'reouvrir_sans_cfvu'], true)) {
+                return 'valide_cfvu';
             }
         }
 
-        return 'publie';
+        return 'valide_cfvu';
     }
 
     private function resolveInitialStateForFormation(Formation $formation): string
@@ -563,18 +492,30 @@ class ProcessReouvertureController extends BaseController
 
         foreach ($historiques as $histo) {
             $complements = $histo->getComplements() ?? [];
-            if (!empty($complements['etat_depart']) && in_array($complements['etat_depart'], ['tacite_reconduction', 'publie'], true)) {
-                return (string)$complements['etat_depart'];
+            if (!empty($complements['etat_depart'])) {
+                $etatDepart = (string)$complements['etat_depart'];
+                if (in_array($etatDepart, ['tacite_reconduction', 'valide_cfvu', 'valide_sans_cfvu', 'valide_ses'], true)) {
+                    return $etatDepart;
+                }
+                if ($etatDepart === 'publie') {
+                    return 'valide_cfvu';
+                }
             }
             if ($histo->getEtape() === 'tacite_reconduction') {
                 return 'tacite_reconduction';
             }
-            if (in_array($histo->getEtape(), ['publie', 'valide_a_publier'], true)) {
-                return 'publie';
+            if ($histo->getEtape() === 'valide_sans_cfvu') {
+                return 'valide_sans_cfvu';
+            }
+            if ($histo->getEtape() === 'valide_ses') {
+                return 'valide_ses';
+            }
+            if (in_array($histo->getEtape(), ['valide_cfvu', 'publie', 'valide_a_publier'], true)) {
+                return 'valide_cfvu';
             }
         }
 
-        return 'publie';
+        return 'valide_cfvu';
     }
 
     private function handleClotureSuccessParcours(Parcours $parcours, string $message, Request $request): Response
