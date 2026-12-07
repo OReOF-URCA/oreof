@@ -123,7 +123,11 @@ class PilotageParcoursDescriptifDataTableTest extends TestCase
         $method->invoke($table, $qb, $request);
 
         $dql = $qb->getDQL();
-        $this->assertStringContainsString('filter_dp.campagneCollecte = :filterCampagne OR filter_form.dpe = :filterCampagne', $dql);
+        $this->assertStringContainsString('filter_dp.campagneCollecte = :filterCampagne', $dql);
+        $this->assertStringContainsString('filter_dp.id IS NOT NULL OR filter_form.dpe = :filterCampagne', $dql);
+        $this->assertStringContainsString('filter_dp.etatReconduction NOT IN (:etatsFermes)', $dql);
+        $this->assertStringContainsString('filter_form.etatReconduction NOT IN (:etatsFermes)', $dql);
+        $this->assertSame(\App\Enums\TypeModificationDpeEnum::etatsFermes(), $qb->getParameter('etatsFermes')?->getValue());
         $this->assertStringNotContainsString('descriptifHautPage', $dql);
         $this->assertStringNotContainsString('descriptifHautPageAutomatique', $dql);
     }

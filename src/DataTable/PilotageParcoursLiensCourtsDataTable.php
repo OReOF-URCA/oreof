@@ -9,7 +9,10 @@ use App\DataTable\Column\SearchableTemplateColumn;
 use App\Entity\CampagneCollecte;
 use App\Entity\Composante;
 use App\Entity\Parcours;
+use App\Enums\TypeModificationDpeEnum;
+use App\Entity\TypeDiplome;
 use App\Repository\CampagneCollecteRepository;
+use Doctrine\ORM\Query\Expr\Join;
 use Doctrine\ORM\QueryBuilder;
 use Pentiminax\UX\DataTables\Attribute\AsDataTable;
 use Pentiminax\UX\DataTables\Column\TextColumn;
@@ -86,10 +89,19 @@ final class PilotageParcoursLiensCourtsDataTable extends AbstractAppDataTable
                     })
             )
             ->add(
+                ChoiceFilter::new('formation.typeDiplome')
+                    ->label('Type de diplôme')
+                    ->entity(
+                        class: TypeDiplome::class,
+                        label: 'libelle',
+                        orderBy: ['libelle' => 'ASC']
+                    )
+            )
+            ->add(
                 TextFilter::new('formation.libelle')
                     ->label('Formation')
                     ->query(static function (QueryBuilder $qb, mixed $value, string $alias): void {
-                        \App\DataTable\Helper\FormationSearchHelper::applyTextFilter($qb, $alias, 'formation', $value);
+                        \App\DataTable\Helper\FormationSearchHelper::applyTextFilter($qb, $alias, 'formation', $value, avecTypeDiplome: true);
                     })
             );
     }
@@ -97,21 +109,21 @@ final class PilotageParcoursLiensCourtsDataTable extends AbstractAppDataTable
     public function configureColumns(): iterable
     {
         return [
-            TextColumn::new('id', 'ID')->setOrderable(true),
+            TextColumn::new('id', 'ID')->orderable(true),
             SearchableTemplateColumn::new('libelle', 'Parcours')
-                ->setField('libelle')
-                ->setSearchField('libelle')
-                ->setOrderable(true)
-                ->setTemplate('admin/pilotage/liens_courts/column/_parcours.html.twig'),
+                ->field('libelle')
+                ->searchField('libelle')
+                ->orderable(true)
+                ->template('admin/pilotage/liens_courts/column/_parcours.html.twig'),
             SearchableTemplateColumn::new('formation', 'Formation & Composante')
-                ->setField('formation.sigle')
-                ->setSearchField('formation.sigle')
-                ->setSearchPredicate(static fn(QueryBuilder $qb, string $alias, string $value, string $paramName): ?string => \App\DataTable\Helper\FormationSearchHelper::buildSearchPredicate($qb, $alias, 'formation', $value, $paramName))
-                ->setTemplate('admin/pilotage/liens_courts/column/_formation.html.twig'),
+                ->field('formation.sigle')
+                ->searchField('formation.sigle')
+                ->searchPredicate(static fn(QueryBuilder $qb, string $alias, string $value, string $paramName): ?string => \App\DataTable\Helper\FormationSearchHelper::buildSearchPredicate($qb, $alias, 'formation', $value, $paramName, avecTypeDiplome: true))
+                ->template('admin/pilotage/liens_courts/column/_formation.html.twig'),
             SearchableTemplateColumn::new('lienCourt', 'Lien court (permalien)')
-                ->setField('lienCourt')
-                ->setSearchField('lienCourt')
-                ->setTemplate('admin/pilotage/liens_courts/column/_lien_court.html.twig'),
+                ->field('lienCourt')
+                ->searchField('lienCourt')
+                ->template('admin/pilotage/liens_courts/column/_lien_court.html.twig'),
         ];
     }
 
@@ -154,10 +166,18 @@ final class PilotageParcoursLiensCourtsDataTable extends AbstractAppDataTable
             $campagne = $this->dataUserSession->getCampagneCollecte();
         }
 
-        $qb->leftJoin(sprintf('%s.dpeParcours', $rootAlias), 'filter_dp')
+        $qb->leftJoin(
+            sprintf('%s.dpeParcours', $rootAlias),
+            'filter_dp',
+            Join::WITH,
+            'filter_dp.campagneCollecte = :filterCampagne'
+        )
             ->leftJoin(sprintf('%s.formation', $rootAlias), 'filter_form')
-            ->andWhere('filter_dp.campagneCollecte = :filterCampagne OR filter_form.dpe = :filterCampagne')
-            ->setParameter('filterCampagne', $campagne);
+            ->andWhere('(filter_dp.id IS NOT NULL OR filter_form.dpe = :filterCampagne)')
+            ->andWhere('(filter_dp.id IS NULL OR filter_dp.etatReconduction IS NULL OR filter_dp.etatReconduction NOT IN (:etatsFermes))')
+            ->andWhere('(filter_form.etatReconduction IS NULL OR filter_form.etatReconduction NOT IN (:etatsFermes))')
+            ->setParameter('filterCampagne', $campagne)
+            ->setParameter('etatsFermes', TypeModificationDpeEnum::etatsFermes());
 
         $qb->distinct();
 

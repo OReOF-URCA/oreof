@@ -66,19 +66,41 @@ Clés : explicites en snake_case (`url_inscription`, pas `url1`) ; toujours un `
 
 Sélecteur d'entité avec bouton permettant de basculer en mode création à la volée (*inline create*).
 
-| Rôle | Fichier |
-|---|---|
-| Type (`inline_create_entity_select`) | `src/Form/Type/InlineCreateEntitySelectType.php` |
-| Thème de rendu (row & label) | `templates/communs/form_theme_v2.html.twig` (`inline_create_entity_select_row`, `form_label_inline_create_entity_select`) |
-| Contrôleur Stimulus | `assets/controllers/inline_create_controller.js` |
+| Rôle                                      | Fichier                                                                                                                   |
+|-------------------------------------------|---------------------------------------------------------------------------------------------------------------------------|
+| Type (`inline_create_entity_select`)      | `src/Form/Type/InlineCreateEntitySelectType.php`                                                                          |
+| Création / domaine / déduction nom-prénom | `src/Service/User/InlineUserCreator.php`                                                                                  |
+| Endpoint AJAX (formulaires en autosave)   | `src/Controller/UserInlineCreateController.php` (`app_user_inline_create`)                                                |
+| Template email identifiants externes      | `templates/mails/user/acces_ajoute_externe.html.twig`                                                                     |
+| Thème de rendu (row & label)              | `templates/communs/form_theme_v2.html.twig` (`inline_create_entity_select_row`, `form_label_inline_create_entity_select`) |
+| Contrôleur Stimulus                       | `assets/controllers/inline_create_controller.js`                                                                          |
 
 Options principales :
 - `class` (requis) : FQCN de l'entité (ex. `User::class`).
-- `autocomplete` (défaut `false`) : active Symfony UX Autocomplete (`true` ou nom de classe `AutocompleteField`).
-- `create` : callable pour instancier et configurer l'entité si création demandée.
-- `find_existing` : callable pour éviter les doublons lors de la saisie.
-- `ldap_check` : valide l'existence dans le LDAP si `User`.
+- `autocomplete` (défaut `true`) : active Symfony UX Autocomplete (`true` ou nom de classe `AutocompleteField`).
+- `create` : callable pour instancier et configurer l'entité si création demandée (peut retourner `null` — ex. `User`
+  absent du LDAP ou champs externes manquants — auquel cas aucune entité incomplète n'est persistée et la validation
+  remonte les erreurs sur les sous-champs).
+- `find_existing` : callable pour éviter les doublons lors de la saisie (vérifie `email` et `username` pour `User`).
+- `ldap_check` : valide l'existence dans le LDAP si `User` et que le domaine email correspond à celui de
+  l'établissement.
 - `new_placeholder` : texte placeholder pour le champ de création.
 
-Le contrôleur Stimulus (`inline-create`) prend automatiquement en charge la bascule d'affichage et l'état actif/inactif (y compris avec le conteneur `.ts-wrapper` de Tom Select).
+### Gestion du domaine établissement et des comptes externes (`User`)
+
+- Le domaine email de l'établissement est configuré sur `Etablissement` (`EtablissementType::domaine`, stocké dans
+  `options['domaine']`, défaut `Etablissement::DEFAULT_DOMAINE = '@univ-reims.fr'`).
+- Si l'adresse saisie correspond au domaine de l'établissement, le compte est vérifié via LDAP (`LdapEmailExists` avec
+  `skipExternalDomain: true` + `AddUser::addUser()`).
+- Si l'adresse appartient à un domaine externe :
+    - un bandeau d'avertissement signale l'absence de vérification LDAP et propose la création d'un compte local
+      (`username` = adresse email) ;
+    - les sous-champs `prenom` et `nom` s'affichent et sont pré-remplis automatiquement à partir de l'adresse email
+      (sauf saisie manuelle) ;
+    - une case à cocher optionnelle `sendAccessEmail` permet de générer un mot de passe temporaire et d'envoyer les
+      identifiants via `mails/user/acces_ajoute_externe.html.twig`.
+- Dans un formulaire en `autosave` (`ParcoursStep1Type`), le contrôleur Stimulus `inline-create` bloque la propagation
+  `change` des sous-champs de création et affiche un bouton « Créer et sélectionner ce compte » appelant
+  `app_user_inline_create`, puis sélectionne l'utilisateur créé dans le champ `entity` pour déclencher la sauvegarde
+  automatique.
 

@@ -230,23 +230,73 @@ final class ExportV2PresetRegistryTest extends TestCase
         ], $values);
     }
 
-    public function testCreatePresetFromSavedModele(): void
+    public function testCreatePresetFromSavedModeleAndVisibilityRules(): void
     {
         $catalog = $this->createColumnCatalog();
         $registry = new ExportV2PresetRegistry([], [], $catalog);
 
         $auteur = (new User())->setUsername('creator');
-        $modele = (new ExportV2Modele())
-            ->setLibelle('Mon modèle RNCP')
-            ->setDescription('Suivi RNCP')
-            ->setColumnKeys(['formation_rncp', 'parcours_alternance'])
-            ->setPartage(true)
-            ->setAuteur($auteur);
+        $refAuteur = new \ReflectionProperty(User::class, 'id');
+        $refAuteur->setValue($auteur, 10);
 
-        $preset = $registry->createPresetFromModele($modele, $auteur, false);
-        self::assertSame('Mon modèle RNCP', $preset->label);
-        self::assertSame(['formation_rncp', 'parcours_alternance'], $preset->defaultColumns);
-        self::assertTrue($preset->isSharedModele);
-        self::assertTrue($preset->canManageModele);
+        $autreUser = (new User())->setUsername('other');
+        $refAutre = new \ReflectionProperty(User::class, 'id');
+        $refAutre->setValue($autreUser, 20);
+
+        $compA = (new Composante())->setLibelle('UFR Sciences')->setSigle('SCI');
+        $refCompA = new \ReflectionProperty(Composante::class, 'id');
+        $refCompA->setValue($compA, 1);
+
+        $compB = (new Composante())->setLibelle('UFR Lettres')->setSigle('LSH');
+        $refCompB = new \ReflectionProperty(Composante::class, 'id');
+        $refCompB->setValue($compB, 2);
+
+        $modeleEtab = (new ExportV2Modele())
+            ->setCode('synthese')
+            ->setLibelle('Synthèse établissement')
+            ->setColumnKeys(['formation_rncp', 'parcours_alternance'])
+            ->setVisibilite(ExportV2Modele::VISIBILITE_ETABLISSEMENT);
+
+        $presetEtab = $registry->createPresetFromModele($modeleEtab, $auteur, false);
+        self::assertSame('Synthèse établissement', $presetEtab->label);
+        self::assertSame(['formation_rncp', 'parcours_alternance'], $presetEtab->defaultColumns);
+        self::assertSame(ExportV2Modele::VISIBILITE_ETABLISSEMENT, $presetEtab->visibilite);
+        self::assertFalse($presetEtab->canManageModele);
+        self::assertTrue($registry->isModeleVisibleForContext($modeleEtab, $auteur, false, $compA));
+        self::assertTrue($registry->canManageModele($modeleEtab, $auteur, true));
+
+        $modeleAdminSes = (new ExportV2Modele())
+            ->setCode('cfvu')
+            ->setLibelle('Tableau CFVU')
+            ->setColumnKeys(['dpe_validation'])
+            ->setVisibilite(ExportV2Modele::VISIBILITE_ADMIN_SES);
+        self::assertFalse($registry->isModeleVisibleForContext($modeleAdminSes, $auteur, false, $compA));
+        self::assertTrue($registry->isModeleVisibleForContext($modeleAdminSes, $auteur, true, $compA));
+        self::assertTrue($registry->isModeleVisibleForContext($modeleAdminSes, $auteur, true, null));
+
+        $modeleCompA = (new ExportV2Modele())
+            ->setLibelle('Modèle Sciences')
+            ->setColumnKeys(['parcours_stage'])
+            ->setVisibilite(ExportV2Modele::VISIBILITE_COMPOSANTE)
+            ->setComposante($compA)
+            ->setAuteur($auteur);
+        self::assertTrue($registry->isModeleVisibleForContext($modeleCompA, $autreUser, false, $compA));
+        self::assertFalse($registry->isModeleVisibleForContext($modeleCompA, $autreUser, false, $compB));
+        self::assertTrue($registry->isModeleVisibleForContext($modeleCompA, $autreUser, true, null));
+        self::assertTrue($registry->canManageModele($modeleCompA, $auteur, false));
+        self::assertFalse($registry->canManageModele($modeleCompA, $autreUser, false));
+        self::assertTrue($registry->canManageModele($modeleCompA, $autreUser, true));
+
+        $modelePerso = (new ExportV2Modele())
+            ->setLibelle('Mon modèle perso')
+            ->setColumnKeys(['id_parcours'])
+            ->setVisibilite(ExportV2Modele::VISIBILITE_PERSONNEL)
+            ->setComposante($compA)
+            ->setAuteur($auteur);
+        self::assertTrue($registry->isModeleVisibleForContext($modelePerso, $auteur, false, $compA));
+        self::assertFalse($registry->isModeleVisibleForContext($modelePerso, $auteur, false, $compB));
+        self::assertFalse($registry->isModeleVisibleForContext($modelePerso, $autreUser, true, $compA));
+        self::assertTrue($registry->canManageModele($modelePerso, $auteur, false));
+        self::assertFalse($registry->canManageModele($modelePerso, $autreUser, true));
     }
 }

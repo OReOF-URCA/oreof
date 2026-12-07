@@ -9,7 +9,10 @@ use App\DataTable\Column\SearchableTemplateColumn;
 use App\Entity\CampagneCollecte;
 use App\Entity\Composante;
 use App\Entity\Parcours;
+use App\Entity\TypeDiplome;
+use App\Enums\TypeModificationDpeEnum;
 use App\Repository\CampagneCollecteRepository;
+use Doctrine\ORM\Query\Expr\Join;
 use Doctrine\ORM\QueryBuilder;
 use Pentiminax\UX\DataTables\Attribute\AsDataTable;
 use Pentiminax\UX\DataTables\Column\TextColumn;
@@ -116,10 +119,19 @@ final class PilotageParcoursDescriptifDataTable extends AbstractAppDataTable
                     })
             )
             ->add(
+                ChoiceFilter::new('formation.typeDiplome')
+                    ->label('Type de diplôme')
+                    ->entity(
+                        class: TypeDiplome::class,
+                        label: 'libelle',
+                        orderBy: ['libelle' => 'ASC']
+                    )
+            )
+            ->add(
                 TextFilter::new('formation.libelle')
                     ->label('Formation')
                     ->query(static function (QueryBuilder $qb, mixed $value, string $alias): void {
-                        \App\DataTable\Helper\FormationSearchHelper::applyTextFilter($qb, $alias, 'formation', $value);
+                        \App\DataTable\Helper\FormationSearchHelper::applyTextFilter($qb, $alias, 'formation', $value, avecTypeDiplome: true);
                     })
             );
     }
@@ -127,25 +139,25 @@ final class PilotageParcoursDescriptifDataTable extends AbstractAppDataTable
     public function configureColumns(): iterable
     {
         return [
-            TextColumn::new('id', 'ID')->setOrderable(true),
+            TextColumn::new('id', 'ID')->orderable(true),
             SearchableTemplateColumn::new('libelle', 'Parcours')
-                ->setField('libelle')
-                ->setSearchField('libelle')
-                ->setOrderable(true)
-                ->setTemplate('admin/pilotage/descriptifs/column/_parcours.html.twig'),
+                ->field('libelle')
+                ->searchField('libelle')
+                ->orderable(true)
+                ->template('admin/pilotage/descriptifs/column/_parcours.html.twig'),
             SearchableTemplateColumn::new('formation', 'Formation & Composante')
-                ->setField('formation.sigle')
-                ->setSearchField('formation.sigle')
-                ->setSearchPredicate(static fn(QueryBuilder $qb, string $alias, string $value, string $paramName): ?string => \App\DataTable\Helper\FormationSearchHelper::buildSearchPredicate($qb, $alias, 'formation', $value, $paramName))
-                ->setTemplate('admin/pilotage/descriptifs/column/_formation.html.twig'),
+                ->field('formation.sigle')
+                ->searchField('formation.sigle')
+                ->searchPredicate(static fn(QueryBuilder $qb, string $alias, string $value, string $paramName): ?string => \App\DataTable\Helper\FormationSearchHelper::buildSearchPredicate($qb, $alias, 'formation', $value, $paramName, avecTypeDiplome: true))
+                ->template('admin/pilotage/descriptifs/column/_formation.html.twig'),
             SearchableTemplateColumn::new('descriptifHautPageAutomatique', 'Descriptif automatique')
-                ->setField('descriptifHautPageAutomatique')
-                ->setSearchField('descriptifHautPageAutomatique')
-                ->setTemplate('admin/pilotage/descriptifs/column/_descriptif_auto.html.twig'),
+                ->field('descriptifHautPageAutomatique')
+                ->searchField('descriptifHautPageAutomatique')
+                ->template('admin/pilotage/descriptifs/column/_descriptif_auto.html.twig'),
             SearchableTemplateColumn::new('descriptifHautPage', 'Descriptif manuel')
-                ->setField('descriptifHautPage')
-                ->setSearchField('descriptifHautPage')
-                ->setTemplate('admin/pilotage/descriptifs/column/_descriptif_manuel.html.twig'),
+                ->field('descriptifHautPage')
+                ->searchField('descriptifHautPage')
+                ->template('admin/pilotage/descriptifs/column/_descriptif_manuel.html.twig'),
         ];
     }
 
@@ -188,10 +200,18 @@ final class PilotageParcoursDescriptifDataTable extends AbstractAppDataTable
             $campagne = $this->dataUserSession->getCampagneCollecte();
         }
 
-        $qb->leftJoin(sprintf('%s.dpeParcours', $rootAlias), 'filter_dp')
+        $qb->leftJoin(
+            sprintf('%s.dpeParcours', $rootAlias),
+            'filter_dp',
+            Join::WITH,
+            'filter_dp.campagneCollecte = :filterCampagne'
+        )
             ->leftJoin(sprintf('%s.formation', $rootAlias), 'filter_form')
-            ->andWhere('(filter_dp.campagneCollecte = :filterCampagne OR filter_form.dpe = :filterCampagne)')
-            ->setParameter('filterCampagne', $campagne);
+            ->andWhere('(filter_dp.id IS NOT NULL OR filter_form.dpe = :filterCampagne)')
+            ->andWhere('(filter_dp.id IS NULL OR filter_dp.etatReconduction IS NULL OR filter_dp.etatReconduction NOT IN (:etatsFermes))')
+            ->andWhere('(filter_form.etatReconduction IS NULL OR filter_form.etatReconduction NOT IN (:etatsFermes))')
+            ->setParameter('filterCampagne', $campagne)
+            ->setParameter('etatsFermes', TypeModificationDpeEnum::etatsFermes());
 
         $qb->distinct();
 

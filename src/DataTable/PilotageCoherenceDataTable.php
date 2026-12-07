@@ -115,23 +115,23 @@ final class PilotageCoherenceDataTable extends AbstractAppDataTable
     public function configureColumns(): iterable
     {
         return [
-            TextColumn::new('id', 'ID')->setOrderable(true),
+            TextColumn::new('id', 'ID')->orderable(true),
             SearchableTemplateColumn::new('libelle', 'Parcours')
-                ->setField('libelle')
-                ->setSearchField('libelle')
-                ->setOrderable(true)
-                ->setTemplate('admin/pilotage/coherence/column/_parcours.html.twig'),
+                ->field('libelle')
+                ->searchField('libelle')
+                ->orderable(true)
+                ->template('admin/pilotage/coherence/column/_parcours.html.twig'),
             SearchableTemplateColumn::new('formation', 'Formation & Composante')
-                ->setField('formation.sigle')
-                ->setSearchField('formation.sigle')
-                ->setSearchPredicate(static fn(QueryBuilder $qb, string $alias, string $value, string $paramName): ?string => \App\DataTable\Helper\FormationSearchHelper::buildSearchPredicate($qb, $alias, 'formation', $value, $paramName))
-                ->setTemplate('admin/pilotage/coherence/column/_formation.html.twig'),
+                ->field('formation.sigle')
+                ->searchField('formation.sigle')
+                ->searchPredicate(static fn(QueryBuilder $qb, string $alias, string $value, string $paramName): ?string => \App\DataTable\Helper\FormationSearchHelper::buildSearchPredicate($qb, $alias, 'formation', $value, $paramName))
+                ->template('admin/pilotage/coherence/column/_formation.html.twig'),
             TemplateColumn::new('coherenceAnalyse', 'Cohérence')
-                ->setOrderable(false)
-                ->setTemplate('admin/pilotage/coherence/column/_coherence.html.twig'),
+                ->orderable(false)
+                ->template('admin/pilotage/coherence/column/_coherence.html.twig'),
             TemplateColumn::new('analyzedAt', 'Dernière analyse')
-                ->setOrderable(false)
-                ->setTemplate('admin/pilotage/coherence/column/_analyzed_at.html.twig'),
+                ->orderable(false)
+                ->template('admin/pilotage/coherence/column/_analyzed_at.html.twig'),
         ];
     }
 

@@ -91,12 +91,12 @@ final class UserValidationAttenteDataTable extends AbstractAppDataTable
             TextColumn::new('email', 'Email'),
             TextColumn::new('username', 'Login URCA'),
             TemplateColumn::new('userProfils', 'Centre(s) / Droits')
-                ->setTemplate('config/user_profil/_datatable_attente_centres.html.twig'),
+                ->template('config/user_profil/_datatable_attente_centres.html.twig'),
             DateColumn::new('dateDemande', 'Date demande')
-                ->setFormat('d/m/Y H:i'),
+                ->format('d/m/Y H:i'),
             TextColumn::new('serviceDemande', 'Service/fonction'),
             TemplateColumn::new('composanteDemande', 'Validé DPE ?')
-                ->setTemplate('config/user_profil/_datatable_attente_dpe.html.twig'),
+                ->template('config/user_profil/_datatable_attente_dpe.html.twig'),
         ];
     }
 
@@ -110,7 +110,7 @@ final class UserValidationAttenteDataTable extends AbstractAppDataTable
                 'title' => 'Voir les détails de l\'utilisateur',
             ])
             ->icon(Icon::Eye)
-            ->setClassName('inline-flex items-center gap-1 rounded-md border border-info-300 bg-info-50 px-2.5 py-1 text-xs font-semibold text-info-700 transition hover:bg-info-100 dark:bg-info-900 dark:text-info-300 dark:border-info-500 dark:hover:border-info-300 dark:hover:text-info-100');
+            ->className('inline-flex items-center gap-1 rounded-md border border-info-300 bg-info-50 px-2.5 py-1 text-xs font-semibold text-info-700 transition hover:bg-info-100 dark:bg-info-900 dark:text-info-300 dark:border-info-500 dark:hover:border-info-300 dark:hover:text-info-100');
 
         return $actions
             ->add($showAttenteAction)
@@ -118,7 +118,7 @@ final class UserValidationAttenteDataTable extends AbstractAppDataTable
                 'app_user_profil_delete_demande',
                 static fn(User $u): array => ['id' => $u->getId()],
                 csrfToken: static fn(User $u): string => 'delete-user-' . $u->getId()
-            )->setPermission('ROLE_ADMIN'))
+            )->permission('ROLE_ADMIN'))
             ->alignment(ActionsAlignment::Right);
     }
 }

@@ -79,23 +79,23 @@ final class FicheMatiereHorsDiplomeDataTable extends FicheMatiereDataTable
     {
         return [
             SearchableTemplateColumn::new('libelle', 'Fiche matière')
-                ->setField('libelle')
-                ->setSearchField('libelle')
-                ->setOrderable(true)
-                ->setSearchable(true)
-                ->setTemplate('structure/fiche_matiere/_column_libelle.html.twig'),
+                ->field('libelle')
+                ->searchField('libelle')
+                ->orderable(true)
+                ->searchable(true)
+                ->template('structure/fiche_matiere/_column_libelle.html.twig'),
             SearchableTemplateColumn::new('etatFiche', 'État')
-                ->setTemplate('structure/fiche_matiere/_column_etat.html.twig'),
+                ->template('structure/fiche_matiere/_column_etat.html.twig'),
             SearchableTemplateColumn::new('utilise', 'Utilisé ?')
-                ->setTemplate('structure/fiche_matiere/_column_utilise.html.twig'),
+                ->template('structure/fiche_matiere/_column_utilise.html.twig'),
             SearchableTemplateColumn::new('responsableFicheMatiere', 'Référent')
-                ->setField('responsableFicheMatiere.nom')
-                ->setSearchField('responsableFicheMatiere.nom')
-                ->setOrderable(true)
-                ->setSearchable(true)
-                ->setTemplate('structure/fiche_matiere/_column_referent.html.twig'),
+                ->field('responsableFicheMatiere.nom')
+                ->searchField('responsableFicheMatiere.nom')
+                ->orderable(true)
+                ->searchable(true)
+                ->template('structure/fiche_matiere/_column_referent.html.twig'),
             SearchableTemplateColumn::new('remplissage', 'Remplissage')
-                ->setTemplate('structure/fiche_matiere/_column_remplissage.html.twig'),
+                ->template('structure/fiche_matiere/_column_remplissage.html.twig'),
         ];
     }
 }

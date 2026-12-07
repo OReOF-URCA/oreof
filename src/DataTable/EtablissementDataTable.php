@@ -49,7 +49,7 @@ final class EtablissementDataTable extends AbstractAppDataTable
                 'data-turbo-prefetch' => 'false',
                 'data-turbo-preload' => 'false',
             ])
-            ->setClassName('inline-flex items-center gap-1 rounded-md border border-purple-300 bg-purple-50 px-2.5 py-1 text-xs font-semibold text-purple-700 transition hover:bg-purple-100 dark:border-purple-500 dark:bg-purple-900 dark:text-purple-300 dark:hover:border-purple-300 dark:hover:text-purple-100');
+            ->className('inline-flex items-center gap-1 rounded-md border border-purple-300 bg-purple-50 px-2.5 py-1 text-xs font-semibold text-purple-700 transition hover:bg-purple-100 dark:border-purple-500 dark:bg-purple-900 dark:text-purple-300 dark:hover:border-purple-300 dark:hover:text-purple-100');
 
         $brandingAction = Action::new('branding', 'Identité & Exports')
             ->linkToRoute('app_etablissement_branding', static fn(Etablissement $e): array => ['id' => $e->getId()])
@@ -59,7 +59,7 @@ final class EtablissementDataTable extends AbstractAppDataTable
                 'data-turbo-prefetch' => 'false',
                 'data-turbo-preload' => 'false',
             ])
-            ->setClassName('inline-flex items-center gap-1 rounded-md border border-primary-300 bg-primary-50 px-2.5 py-1 text-xs font-semibold text-primary-700 transition hover:bg-primary-100 dark:border-primary-500 dark:bg-primary-900 dark:text-primary-300 dark:hover:border-primary-300 dark:hover:text-primary-100');
+            ->className('inline-flex items-center gap-1 rounded-md border border-primary-300 bg-primary-50 px-2.5 py-1 text-xs font-semibold text-primary-700 transition hover:bg-primary-100 dark:border-primary-500 dark:bg-primary-900 dark:text-primary-300 dark:hover:border-primary-300 dark:hover:text-primary-100');
 
         return $actions
             ->add($this->createShowAction('app_etablissement_show', static fn(Etablissement $e): array => ['id' => $e->getId()]))

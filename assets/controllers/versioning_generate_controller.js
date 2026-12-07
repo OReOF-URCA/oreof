@@ -62,7 +62,7 @@ export default class extends Controller {
 
     // 1. Try Stimulus ux-datatables controller
     if (window.Stimulus) {
-      const controller = window.Stimulus.getControllerForElementAndIdentifier(tableEl, 'pentiminax--ux-datatables--datatable')
+      const controller = window.Stimulus.getControllerForElementAndIdentifier(tableEl, 'pentiminax--ux-datatables--datatable-core')
       if (controller?.table?.ajax) {
         controller.table.ajax.reload(null, false)
         return

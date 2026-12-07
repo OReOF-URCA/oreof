@@ -2764,35 +2764,38 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     default_styles?: array<string, list<mixed>>,
  * }
  * @psalm-type DataTablesConfig = array{
+ *     package_loading?: "builtin"|"registered"|Param, // Who loads the DataTables packages: "builtin" bundles every package (1.x behavior), "registered" loads only the packages the application registers with packageLoaders. Unset follows "builtin"; the default becomes "registered" in 2.0.
+ *     style_framework?: "dt"|"bs5"|Param, // CSS framework DataTables.net renders against: "dt" for the DataTables.net and Tailwind styles, "bs5" for Bootstrap 5. A table overrides it with styleFramework(). Unset leaves the browser to detect it from the stylesheets, which is removed in 2.0, where the default becomes "dt".
  *     max_page_length?: int|Param, // Upper bound applied to the DataTables "length" parameter on Ajax requests. "length=-1" (show all) is honored only when the table declares -1 in lengthMenu(); otherwise it is capped to this value. // Default: 1000
- *     options?: array{
- *         language?: scalar|Param|null, // Default: "en-GB"
- *         stateSave?: bool|Param,
- *         showHeaderResetButton?: bool|Param,
- *         layout?: mixed, // Default: {"topStart":"pageLength","topEnd":"search","bottomStart":"info","bottomEnd":"paging"}
+ *     hydration_row_threshold?: int|Param, // Row count above which a table that embeds its rows in the page (client-side processing of an entity) is logged as a warning and highlighted in the profiler. 0 disables both. // Default: 5000
+ *     options?: array{ // Defaults stamped onto every table; each key maps to the DataTables.net option of the same name.
+ *         language?: scalar|Param|null, // Locale code or language file URL; unset follows the request locale.
+ *         stateSave?: bool|Param, // Persist paging, search and ordering in the browser.
+ *         showHeaderResetButton?: bool|Param, // Show a reset button in the header when filters are active.
+ *         layout?: mixed, // DataTables.net layout: maps a position (topStart, topEnd, bottomStart, bottomEnd) to a feature. // Default: {"topStart":"pageLength","topEnd":"search","bottomStart":"info","bottomEnd":"paging"}
  *         lengthMenu?: list<scalar|Param|null>,
- *         pageLength?: int|Param,
- *         paging?: array{
- *             boundaryNumbers?: bool|Param, // Default: true
- *             buttons?: int|Param, // Default: 7
- *             firstLast?: bool|Param, // Default: true
- *             numbers?: bool|Param, // Default: true
- *             previousNext?: bool|Param, // Default: true
+ *         pageLength?: int|Param, // Initial page size; should be one of "lengthMenu" when both are set (a mismatch is deprecated and throws in 2.0).
+ *         paging?: array{ // Pagination control options.
+ *             boundaryNumbers?: bool|Param, // Always show the first and last page numbers. // Default: true
+ *             buttons?: int|Param, // Maximum number of pagination buttons. // Default: 7
+ *             firstLast?: bool|Param, // Show the first and last buttons. // Default: true
+ *             numbers?: bool|Param, // Show page number buttons. // Default: true
+ *             previousNext?: bool|Param, // Show the previous and next buttons. // Default: true
  *         },
  *     },
- *     table_attributes?: array{
- *         class?: scalar|Param|null, // Default: "table"
+ *     table_attributes?: array{ // HTML attributes added to every rendered table element.
+ *         class?: scalar|Param|null, // CSS classes of the table element. // Default: "table"
  *     },
- *     extensions?: array{
+ *     extensions?: array{ // DataTables.net extensions enabled on every table.
  *         buttons?: list<scalar|Param|null>,
- *         select?: array{
- *             style?: scalar|Param|null, // Default: "single"
+ *         select?: array{ // Row selection; leaving it out disables the extension.
+ *             style?: scalar|Param|null, // Selection style; values outside the SelectStyle enum are deprecated and throw in 2.0. // Default: "single"
  *         },
  *     },
- *     edit_modal?: array{
- *         template?: scalar|Param|null, // Default: "@PentiminaxDataTables/modal/datatables/edit_modal.html.twig"
- *         body_template?: scalar|Param|null, // Default: "@PentiminaxDataTables/modal/datatables/_form_body.html.twig"
- *         default_title?: scalar|Param|null, // Default: "Edit"
+ *     edit_modal?: array{ // Edit modal rendering.
+ *         template?: scalar|Param|null, // Twig template of the modal. // Default: "@PentiminaxDataTables/modal/datatables/edit_modal.html.twig"
+ *         body_template?: scalar|Param|null, // Twig template of the modal form body. // Default: "@PentiminaxDataTables/modal/datatables/_form_body.html.twig"
+ *         default_title?: scalar|Param|null, // Modal title, translated by the template in the "messages" domain; the default is translated from the "DataTables" domain. // Default: "edit_modal.default_title"
  *     },
  * }
  * @psalm-type ConfigType = array{

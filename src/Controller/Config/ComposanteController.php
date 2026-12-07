@@ -55,8 +55,9 @@ class ComposanteController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            if ($composante->getDirecteur() === null) {
-                $usr = $addUser->addUser($request->request->get('directeur_toAdd'));
+            $directeurToAdd = trim((string)$request->request->get('directeur_toAdd', ''));
+            if ($composante->getDirecteur() === null && $directeurToAdd !== '') {
+                $usr = $addUser->addUser($directeurToAdd);
                 if ($usr !== null) {
                     $addUser->addRole($usr, 'ROLE_LECTEUR');
                     $addUser->setCentreComposante($usr, $composante);
@@ -64,8 +65,9 @@ class ComposanteController extends AbstractController
                 }
             }
 
-            if ($composante->getResponsableDpe() === null) {
-                $usr = $addUser->addUser($request->request->get('responsableDpe_toAdd'));
+            $responsableDpeToAdd = trim((string)$request->request->get('responsableDpe_toAdd', ''));
+            if ($composante->getResponsableDpe() === null && $responsableDpeToAdd !== '') {
+                $usr = $addUser->addUser($responsableDpeToAdd);
                 if ($usr !== null) {
                     $addUser->addRole($usr, 'ROLE_USER');
                     $addUser->setCentreComposante($usr, $composante, 'ROLE_DPE_COMPOSANTE');
@@ -161,8 +163,9 @@ class ComposanteController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            if ($composante->getDirecteur() === null) {
-                $usr = $addUser->addUser($request->request->get('directeur_toAdd'));
+            $directeurToAdd = trim((string)$request->request->get('directeur_toAdd', ''));
+            if ($composante->getDirecteur() === null && $directeurToAdd !== '') {
+                $usr = $addUser->addUser($directeurToAdd);
                 if ($usr !== null) {
                     $addUser->addRole($usr, 'ROLE_LECTEUR');
                     $addUser->setCentreComposante($usr, $composante);
@@ -170,8 +173,9 @@ class ComposanteController extends AbstractController
                 }
             }
 
-            if ($composante->getResponsableDpe() === null) {
-                $usr = $addUser->addUser($request->request->get('responsableDpe_toAdd'));
+            $responsableDpeToAdd = trim((string)$request->request->get('responsableDpe_toAdd', ''));
+            if ($composante->getResponsableDpe() === null && $responsableDpeToAdd !== '') {
+                $usr = $addUser->addUser($responsableDpeToAdd);
                 if ($usr !== null) {
                     $addUser->addRole($usr, 'ROLE_USER');
                     $addUser->setCentreComposante($usr, $composante, 'ROLE_DPE_COMPOSANTE');

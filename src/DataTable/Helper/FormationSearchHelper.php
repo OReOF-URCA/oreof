@@ -20,13 +20,14 @@ final class FormationSearchHelper
         string       $formationPath,
         mixed        $value,
         string       $paramName = 'filter_formation_libelle',
+        bool         $avecTypeDiplome = false,
     ): void
     {
         if (!is_string($value) || trim($value) === '') {
             return;
         }
 
-        $predicate = self::buildSearchPredicate($qb, $alias, $formationPath, $value, $paramName);
+        $predicate = self::buildSearchPredicate($qb, $alias, $formationPath, $value, $paramName, $avecTypeDiplome);
         if ($predicate !== null) {
             $qb->andWhere($predicate);
         }
@@ -38,6 +39,7 @@ final class FormationSearchHelper
         string       $formationPath,
         string       $value,
         string       $paramName,
+        bool         $avecTypeDiplome = false,
     ): ?string
     {
         $term = trim($value);
@@ -47,7 +49,14 @@ final class FormationSearchHelper
 
         $mentionExpr = RelationFieldResolver::resolve($qb, $alias, $formationPath . '.mention.libelle');
         $mentionTexteExpr = RelationFieldResolver::resolve($qb, $alias, $formationPath . '.mentionTexte');
-        $sigleExpr = RelationFieldResolver::resolve($qb, $alias, $formationPath . '.sigle');
+        $expressions = [
+            $mentionExpr,
+            $mentionTexteExpr,
+            RelationFieldResolver::resolve($qb, $alias, $formationPath . '.sigle'),
+        ];
+        if ($avecTypeDiplome) {
+            $expressions[] = RelationFieldResolver::resolve($qb, $alias, $formationPath . '.typeDiplome.libelle');
+        }
 
         $qb->setParameter(
             $paramName,
@@ -56,17 +65,9 @@ final class FormationSearchHelper
 
         $escape = LikeValueEscaper::ESCAPE_CHARACTER;
 
-        return sprintf(
-            "(LOWER(%s) LIKE :%s ESCAPE '%s' OR LOWER(%s) LIKE :%s ESCAPE '%s' OR LOWER(%s) LIKE :%s ESCAPE '%s')",
-            $mentionExpr,
-            $paramName,
-            $escape,
-            $mentionTexteExpr,
-            $paramName,
-            $escape,
-            $sigleExpr,
-            $paramName,
-            $escape,
-        );
+        return '(' . implode(' OR ', array_map(
+            static fn(string $expression): string => sprintf("LOWER(%s) LIKE :%s ESCAPE '%s'", $expression, $paramName, $escape),
+            $expressions,
+        )) . ')';
     }
 }

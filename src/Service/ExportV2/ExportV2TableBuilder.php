@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\ExportV2;
 
 use App\Entity\CampagneCollecte;
+use App\Entity\Composante;
 use App\Entity\DpeParcours;
 use App\Entity\Parcours;
 use App\Entity\User;
@@ -45,10 +46,11 @@ final readonly class ExportV2TableBuilder
         ExportV2Filter   $filter,
         int              $limit = self::DEFAULT_PREVIEW_LIMIT,
         ?User            $user = null,
-        bool             $isAdmin = false,
+        bool        $isGlobalManager = false,
+        ?Composante $lockedComposante = null,
     ): ExportV2Table
     {
-        return $this->buildTable($campagneCollecte, $filter, max(1, $limit), $user, $isAdmin);
+        return $this->buildTable($campagneCollecte, $filter, max(1, $limit), $user, $isGlobalManager, $lockedComposante);
     }
 
     private function buildTable(
@@ -56,10 +58,11 @@ final readonly class ExportV2TableBuilder
         ExportV2Filter   $filter,
         ?int             $limit,
         ?User            $user,
-        bool             $isAdmin,
+        bool        $isGlobalManager,
+        ?Composante $lockedComposante = null,
     ): ExportV2Table
     {
-        $preset = $this->presetRegistry->getPreset($filter->preset, $user, $isAdmin);
+        $preset = $this->presetRegistry->getPreset($filter->preset, $user, $isGlobalManager, $lockedComposante);
         $subtitle = $this->buildSubtitle($filter, $limit === null);
 
         if ($preset->isDetail()) {
@@ -96,7 +99,7 @@ final readonly class ExportV2TableBuilder
             );
         }
 
-        $columnKeys = $this->presetRegistry->resolveColumnKeys($filter, $user, $isAdmin);
+        $columnKeys = $this->presetRegistry->resolveColumnKeys($filter, $user, $isGlobalManager, $lockedComposante);
         $dpeParcoursList = $this->queryService->findDpeParcours(
             $campagneCollecte,
             $filter,
@@ -139,7 +142,7 @@ final readonly class ExportV2TableBuilder
             title: $title,
             subtitle: $subtitle,
             sheetTitle: $sheetTitle,
-            filenamePrefix: 'export-v2-' . $preset->code,
+            filenamePrefix: 'export-v2-' . ($preset->modeleCode ?? $preset->code),
             columns: $columns,
             rows: $rows,
             totalRows: $total,
@@ -299,9 +302,10 @@ final readonly class ExportV2TableBuilder
         CampagneCollecte $campagneCollecte,
         ExportV2Filter   $filter,
         ?User            $user = null,
-        bool             $isAdmin = false,
+        bool        $isGlobalManager = false,
+        ?Composante $lockedComposante = null,
     ): ExportV2Table
     {
-        return $this->buildTable($campagneCollecte, $filter, null, $user, $isAdmin);
+        return $this->buildTable($campagneCollecte, $filter, null, $user, $isGlobalManager, $lockedComposante);
     }
 }

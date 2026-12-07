@@ -27,8 +27,8 @@ final class DomaineDataTable extends AbstractAppDataTable
             TextColumn::new('libelle', 'Libellé de la mention'),
             TextColumn::new('sigle', 'Sigle'),
             NumberColumn::new('nbMentions', 'Nombre de mentions')
-                ->setOrderable(false)
-                ->setSearchable(false),
+                ->orderable(false)
+                ->searchable(false),
             TextColumn::new('codeApogee', 'Code Apogée'),
         ];
     }

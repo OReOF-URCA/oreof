@@ -91,16 +91,16 @@ final class UserProfilDataTable extends AbstractAppDataTable
     {
         return [
             TextColumn::new('userNom', 'Nom')
-                ->setField('user.nom'),
+                ->field('user.nom'),
             TextColumn::new('userPrenom', 'Prénom')
-                ->setField('user.prenom'),
+                ->field('user.prenom'),
             TextColumn::new('userUsername', 'Login URCA')
-                ->setField('user.username'),
+                ->field('user.username'),
             TextColumn::new('profilLibelle', 'Profil')
-                ->setField('profil.libelle'),
+                ->field('profil.libelle'),
             TemplateColumn::new('profilCentre', 'Type centre')
-                ->setField('profil.centre')
-                ->setTemplate('config/user_profil/_datatable_type_centre.html.twig'),
+                ->field('profil.centre')
+                ->template('config/user_profil/_datatable_type_centre.html.twig'),
             TextColumn::new('displayCentre', 'Centre'),
         ];
     }
@@ -115,12 +115,12 @@ final class UserProfilDataTable extends AbstractAppDataTable
                 'title' => 'Gestion des centres',
             ])
             ->icon(Icon::Key)
-            ->setClassName('inline-flex items-center gap-1 rounded-md border border-warning-300 bg-warning-50 px-2.5 py-1 text-xs font-semibold text-warning-700 transition hover:bg-warning-100 dark:bg-warning-900 dark:text-warning-300 dark:border-warning-500 dark:hover:border-warning-300 dark:hover:text-warning-100');
+            ->className('inline-flex items-center gap-1 rounded-md border border-warning-300 bg-warning-50 px-2.5 py-1 text-xs font-semibold text-warning-700 transition hover:bg-warning-100 dark:bg-warning-900 dark:text-warning-300 dark:border-warning-500 dark:hover:border-warning-300 dark:hover:text-warning-100');
 
         return $actions
             ->add($this->createShowAction('app_user_show', static fn(UserProfil $up): array => ['id' => $up->getUser()->getId()]))
             ->add($profilsGestionAction)
-            ->add($this->createEditAction('app_user_edit', static fn(UserProfil $up): array => ['id' => $up->getUser()->getId()])->setPermission('ROLE_ADMIN'))
+            ->add($this->createEditAction('app_user_edit', static fn(UserProfil $up): array => ['id' => $up->getUser()->getId()])->permission('ROLE_ADMIN'))
             ->alignment(ActionsAlignment::Right);
     }
 }

@@ -3,13 +3,17 @@
 namespace App\Validator\Constraints;
 
 use App\Classes\Ldap;
+use App\Service\User\InlineUserCreator;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidator;
 use Symfony\Component\Validator\Exception\UnexpectedTypeException;
 
 final class LdapEmailExistsValidator extends ConstraintValidator
 {
-    public function __construct(private readonly Ldap $lookup)
+    public function __construct(
+        private readonly Ldap               $lookup,
+        private readonly ?InlineUserCreator $inlineUserCreator = null,
+    )
     {
     }
 
@@ -27,6 +31,14 @@ final class LdapEmailExistsValidator extends ConstraintValidator
         if (!filter_var($email, \FILTER_VALIDATE_EMAIL)) {
             return;
         }
+
+        if ($constraint->skipExternalDomain
+            && $this->inlineUserCreator !== null
+            && !$this->inlineUserCreator->isEstablishmentEmail($email)
+        ) {
+            return;
+        }
+
         if ($this->lookup->emailExists($email) === false) {
             $this->context
                 ->buildViolation($constraint->message)

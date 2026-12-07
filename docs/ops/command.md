@@ -50,14 +50,15 @@ conteneur, `--help` pour les options). Exécution : `make cli APP=v2` puis `php 
 
 ## Publication / exports / versioning
 
-| Commande | Rôle | Options |
-|---|---|---|
-| `app:mccc-pdf` | PDF des MCCC | `--generate-parcours=<id>`, `--generate-all-parcours` (état `publie`), `--generate-today-cfvu-valid` (`valide_a_publier` du jour) |
-| `app:genere-synthese` | PDF de synthèse des parcours soumis au central | — |
-| `app:publish-valid-parcours` | publie les parcours validés | — |
-| `app:versioning-parcours`, `app:versioning-fiche-matiere` | sauvegarde (versioning) parcours / fiches de la DPE courante | — |
-| `app:api-json-versioning` | API JSON du versioning | `--generate-index-api`, `--version-two` |
-| `app:export-elp-apogee` | ELP/LSE vers Apogée (Excel, JSON, WS) | ci-dessous |
+| Commande                                                  | Rôle                                                                                 | Options                                                                                                                           |
+|-----------------------------------------------------------|--------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|
+| `app:mccc-pdf`                                            | PDF des MCCC                                                                         | `--generate-parcours=<id>`, `--generate-all-parcours` (état `publie`), `--generate-today-cfvu-valid` (`valide_a_publier` du jour) |
+| `app:genere-synthese`                                     | PDF de synthèse des parcours soumis au central                                       | —                                                                                                                                 |
+| `app:publish-valid-parcours`                              | publie les parcours validés                                                          | —                                                                                                                                 |
+| `app:versioning-parcours`, `app:versioning-fiche-matiere` | sauvegarde (versioning) parcours / fiches de la DPE courante                         | —                                                                                                                                 |
+| `app:api-json-versioning`                                 | API JSON du versioning                                                               | `--generate-index-api`, `--version-two`                                                                                           |
+| `app:export-v2:seed-modeles`                              | initialise en base les modèles d'export V2 par défaut manquants (`export_v2_modele`) | —                                                                                                                                 |
+| `app:export-elp-apogee`                                   | ELP/LSE vers Apogée (Excel, JSON, WS)                                                | ci-dessous                                                                                                                        |
 
 ### `app:export-elp-apogee`
 

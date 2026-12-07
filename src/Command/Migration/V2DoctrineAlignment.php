@@ -189,22 +189,170 @@ SQL;
 CREATE TABLE export_v2_modele (
     id INT AUTO_INCREMENT NOT NULL,
     auteur_id INT DEFAULT NULL,
+    composante_id INT DEFAULT NULL,
+    code VARCHAR(64) DEFAULT NULL,
     libelle VARCHAR(120) NOT NULL,
     description VARCHAR(255) DEFAULT NULL,
     column_keys JSON NOT NULL,
     default_alternance_only TINYINT NOT NULL,
-    partage TINYINT NOT NULL,
+    visibilite VARCHAR(24) NOT NULL,
     created_at DATETIME NOT NULL,
     updated_at DATETIME NOT NULL,
     INDEX IDX_EXPORT_V2_MODELE_AUTEUR (auteur_id),
-    INDEX IDX_EXPORT_V2_MODELE_PARTAGE (partage),
+    INDEX IDX_EXPORT_V2_MODELE_VISIBILITE (visibilite),
+    INDEX IDX_EXPORT_V2_MODELE_COMPOSANTE (composante_id),
+    UNIQUE INDEX UNIQ_EXPORT_V2_MODELE_CODE (code),
     PRIMARY KEY(id)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci ENGINE = InnoDB
 SQL;
             $sql['FK export_v2_modele.auteur'] = 'ALTER TABLE export_v2_modele ADD CONSTRAINT FK_EXPORT_V2_MODELE_AUTEUR FOREIGN KEY (auteur_id) REFERENCES `user` (id) ON DELETE SET NULL';
+            $sql['FK export_v2_modele.composante'] = 'ALTER TABLE export_v2_modele ADD CONSTRAINT FK_EXPORT_V2_MODELE_COMPOSANTE FOREIGN KEY (composante_id) REFERENCES composante (id) ON DELETE CASCADE';
+        } else {
+            if (!$this->columnExists('export_v2_modele', 'composante_id')) {
+                $sql['Ajout export_v2_modele.composante_id'] = 'ALTER TABLE export_v2_modele ADD composante_id INT DEFAULT NULL';
+                $sql['Index export_v2_modele.composante_id'] = 'CREATE INDEX IDX_EXPORT_V2_MODELE_COMPOSANTE ON export_v2_modele (composante_id)';
+                $sql['FK export_v2_modele.composante'] = 'ALTER TABLE export_v2_modele ADD CONSTRAINT FK_EXPORT_V2_MODELE_COMPOSANTE FOREIGN KEY (composante_id) REFERENCES composante (id) ON DELETE CASCADE';
+            }
+            if (!$this->columnExists('export_v2_modele', 'code')) {
+                $sql['Ajout export_v2_modele.code'] = 'ALTER TABLE export_v2_modele ADD code VARCHAR(64) DEFAULT NULL';
+                $sql['Index export_v2_modele.code'] = 'CREATE UNIQUE INDEX UNIQ_EXPORT_V2_MODELE_CODE ON export_v2_modele (code)';
+            }
+            if (!$this->columnExists('export_v2_modele', 'visibilite')) {
+                $sql['Ajout export_v2_modele.visibilite'] = "ALTER TABLE export_v2_modele ADD visibilite VARCHAR(24) DEFAULT 'personnel' NOT NULL";
+                if ($this->columnExists('export_v2_modele', 'partage')) {
+                    $sql['Migration export_v2_modele.partage vers visibilite'] = "UPDATE export_v2_modele SET visibilite = CASE WHEN partage = 1 THEN 'etablissement' ELSE 'personnel' END";
+                    $sql['Suppression export_v2_modele.partage'] = 'ALTER TABLE export_v2_modele DROP INDEX IDX_EXPORT_V2_MODELE_PARTAGE, DROP COLUMN partage';
+                }
+                $sql['Index export_v2_modele.visibilite'] = 'CREATE INDEX IDX_EXPORT_V2_MODELE_VISIBILITE ON export_v2_modele (visibilite)';
+            }
+        }
+
+        foreach ($this->defaultExportV2Modeles() as $row) {
+            $jsonCols = json_encode($row['columnKeys'], JSON_THROW_ON_ERROR);
+            $sql['Seed export_v2_modele ' . $row['code']] = sprintf(
+                "INSERT INTO export_v2_modele (code, libelle, description, column_keys, default_alternance_only, visibilite, composante_id, auteur_id, created_at, updated_at) "
+                . "SELECT %s, %s, %s, %s, %d, %s, NULL, NULL, NOW(), NOW() "
+                . "WHERE NOT EXISTS (SELECT 1 FROM export_v2_modele WHERE code = %s)",
+                $this->connection->quote($row['code']),
+                $this->connection->quote($row['libelle']),
+                $this->connection->quote($row['description']),
+                $this->connection->quote($jsonCols),
+                $row['defaultAlternanceOnly'] ? 1 : 0,
+                $this->connection->quote($row['visibilite']),
+                $this->connection->quote($row['code']),
+            );
         }
 
         return $sql;
+    }
+
+    /**
+     * @return list<array{code: string, libelle: string, description: string, visibilite: string, defaultAlternanceOnly: bool, columnKeys: list<string>}>
+     */
+    private function defaultExportV2Modeles(): array
+    {
+        $statutDpe = ['dpe_ouverture', 'dpe_validation', 'dpe_remplissage', 'dpe_date_conseil', 'dpe_date_cfvu', 'formation_pv_conseil'];
+        $responsables = [
+            'resp_mention_nom', 'resp_mention_email', 'resp_mention_login',
+            'co_resp_mention_nom', 'co_resp_mention_email', 'co_resp_mention_login',
+            'resp_parcours_nom', 'resp_parcours_email', 'resp_parcours_login',
+            'co_resp_parcours_nom', 'co_resp_parcours_email', 'co_resp_parcours_login',
+        ];
+        $identifiants = ['id_formation', 'formation_sigle', 'id_parcours', 'parcours_sigle', 'parcours_code_apogee', 'dpe_version'];
+        $regimes = ['formation_rncp', 'parcours_alternance', 'regime_FI', 'regime_FI_APPRENTISSAGE', 'regime_FC', 'regime_FC_CONTRAT_PRO'];
+        $seip = [
+            'parcours_modalites_enseignement',
+            'parcours_stage', 'parcours_stage_heures', 'parcours_stage_texte',
+            'parcours_projet', 'parcours_projet_heures', 'parcours_projet_texte',
+            'parcours_memoire', 'parcours_memoire_texte',
+            'parcours_situation_pro', 'parcours_situation_pro_heures', 'parcours_situation_pro_texte',
+        ];
+        $semestres = ['semestre_1', 'semestre_2', 'semestre_3', 'semestre_4', 'semestre_5', 'semestre_6'];
+        $volumes = ['vh_parcours_n1', 'vh_etu_n1', 'vh_etu_n', 'vh_ecart_etu', 'vh_eqtd_n1', 'vh_eqtd_n', 'vh_ecart_eqtd', 'vh_commentaire'];
+        $carif = [
+            'formation_niveau_entree', 'formation_niveau_sortie',
+            'parcours_objectifs', 'parcours_contenu', 'parcours_prerequis',
+            'parcours_poursuites', 'parcours_debouches', 'parcours_modalites_alternance', 'parcours_rythme',
+        ];
+        $allExtra = [
+            'formation_in_rncp', 'formation_localisations', 'formation_composantes_inscription',
+            'formation_etat_reconduction', 'parcours_codes_rome',
+        ];
+
+        return [
+            [
+                'code' => 'synthese',
+                'libelle' => 'Synthèse offre de formation',
+                'description' => 'Vue d\'ensemble des parcours avec statut DPE, validations, responsables et identifiants.',
+                'visibilite' => 'etablissement',
+                'defaultAlternanceOnly' => false,
+                'columnKeys' => array_values(array_unique(array_merge($statutDpe, $responsables, $identifiants))),
+            ],
+            [
+                'code' => 'regime',
+                'libelle' => 'Régimes & RNCP',
+                'description' => 'Codes RNCP, alternance et matrice dynamique des régimes d\'inscription.',
+                'visibilite' => 'etablissement',
+                'defaultAlternanceOnly' => false,
+                'columnKeys' => array_values(array_unique(array_merge($statutDpe, $responsables, $regimes, $identifiants))),
+            ],
+            [
+                'code' => 'responsables',
+                'libelle' => 'Responsables & contacts',
+                'description' => 'Annuaire des responsables et co-responsables de mentions et de parcours.',
+                'visibilite' => 'etablissement',
+                'defaultAlternanceOnly' => false,
+                'columnKeys' => array_values(array_unique(array_merge($responsables, $identifiants))),
+            ],
+            [
+                'code' => 'semestres_ouverts',
+                'libelle' => 'Semestres ouverts / fermés',
+                'description' => 'État d\'ouverture des semestres S1 à S6 par parcours et validation DPE.',
+                'visibilite' => 'etablissement',
+                'defaultAlternanceOnly' => false,
+                'columnKeys' => array_values(array_unique(array_merge($statutDpe, $responsables, $semestres, $identifiants))),
+            ],
+            [
+                'code' => 'volume_horaire',
+                'libelle' => 'Volumes horaires (N / N-1)',
+                'description' => 'Comparaison des heures étudiant et EqTD majorées entre la campagne courante et N-1.',
+                'visibilite' => 'etablissement',
+                'defaultAlternanceOnly' => false,
+                'columnKeys' => array_values(array_unique(array_merge($volumes, $identifiants))),
+            ],
+            [
+                'code' => 'cfvu',
+                'libelle' => 'Tableau CFVU',
+                'description' => 'Suivi de validation conseil / CFVU, présence du PV, remplissage et responsables.',
+                'visibilite' => 'admin_ses',
+                'defaultAlternanceOnly' => false,
+                'columnKeys' => array_values(array_unique(array_merge($statutDpe, $responsables, $identifiants))),
+            ],
+            [
+                'code' => 'seip',
+                'libelle' => 'Tableau SEIP',
+                'description' => 'Modalités d\'enseignement, stages, projets tutorés, TER/mémoires et situations professionnelles.',
+                'visibilite' => 'admin_ses',
+                'defaultAlternanceOnly' => false,
+                'columnKeys' => array_values(array_unique(array_merge($seip, $identifiants))),
+            ],
+            [
+                'code' => 'carif',
+                'libelle' => 'CARIF / Alternance',
+                'description' => 'Extraction dédiée aux parcours en alternance : textes descriptifs, RNCP, rythme et contacts.',
+                'visibilite' => 'admin_ses',
+                'defaultAlternanceOnly' => true,
+                'columnKeys' => array_values(array_unique(array_merge($regimes, $carif, $responsables, $identifiants))),
+            ],
+            [
+                'code' => 'complet',
+                'libelle' => 'Extraction complète (parcours)',
+                'description' => 'Toutes les colonnes disponibles sur l\'offre de formation au niveau parcours.',
+                'visibilite' => 'admin_ses',
+                'defaultAlternanceOnly' => false,
+                'columnKeys' => array_values(array_unique(array_merge($statutDpe, $responsables, $regimes, $seip, $semestres, $volumes, $carif, $allExtra, $identifiants))),
+            ],
+        ];
     }
 
     private function changes(): array

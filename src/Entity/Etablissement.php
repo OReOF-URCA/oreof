@@ -87,10 +87,12 @@ class Etablissement
         $this->userProfils = new ArrayCollection();
     }
 
+    public const DEFAULT_DOMAINE = '@univ-reims.fr';
+
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
-            'domaine' => '@univ-reims.fr',
+            'domaine' => self::DEFAULT_DOMAINE,
             'sigle' => null,
             'logo' => null,
             'couleurPrimaire' => null,
@@ -264,6 +266,38 @@ class Etablissement
         $options['couleurAccent'] = $trimmed !== '' ? $trimmed : null;
 
         return $this->setOptions($options);
+    }
+
+    public function getDomaine(): ?string
+    {
+        $options = $this->getOptions();
+        $domaine = array_key_exists('domaine', $options) ? $options['domaine'] : self::DEFAULT_DOMAINE;
+
+        return self::normalizeDomaine(is_string($domaine) ? $domaine : null);
+    }
+
+    public function setDomaine(?string $domaine): static
+    {
+        $options = $this->getOptions();
+        $options['domaine'] = self::normalizeDomaine($domaine);
+
+        return $this->setOptions($options);
+    }
+
+    public static function normalizeDomaine(?string $domaine): ?string
+    {
+        if ($domaine === null) {
+            return null;
+        }
+
+        $trimmed = mb_strtolower(trim($domaine), 'UTF-8');
+        $trimmed = ltrim($trimmed, '@');
+
+        if ($trimmed === '') {
+            return null;
+        }
+
+        return '@' . $trimmed;
     }
 
     public function getEtablissementInformation(): ?EtablissementInformation

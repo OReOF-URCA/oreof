@@ -63,6 +63,7 @@ final class ExportV2Controller extends BaseController
     private function isGlobalAuthorized(): bool
     {
         return $this->isGranted('ROLE_ADMIN')
+            || $this->isGranted('ROLE_SES')
             || $this->isGranted('SHOW', [
                 'route' => 'app_etablissement',
                 'subject' => 'etablissement',
@@ -80,17 +81,30 @@ final class ExportV2Controller extends BaseController
     ): Response
     {
         $user = $this->getCurrentUser();
-        $isAdmin = $this->isGranted('ROLE_ADMIN');
+        $isGlobalManager = $this->isGlobalAuthorized();
 
-        $parcoursPresets = $presetRegistry->getParcoursPresets();
+        $savedModelePresets = $presetRegistry->getSavedModelePresets($user, $isGlobalManager, $lockedComposante);
         $detailPresets = $presetRegistry->getDetailPresets();
-        $savedModelePresets = $presetRegistry->getSavedModelePresets($user, $isAdmin);
-        $allPresets = array_merge($parcoursPresets, $detailPresets, $savedModelePresets);
+        $customPreset = $presetRegistry->getPreset('custom', $user, $isGlobalManager, $lockedComposante);
 
-        $activePreset = $presetRegistry->getPreset($filter->preset, $user, $isAdmin);
-        $resolvedColumnKeys = $presetRegistry->resolveColumnKeys($filter, $user, $isAdmin);
+        $etablissementPresets = [];
+        $adminSesPresets = [];
+        $composantePresets = [];
+        $personnelPresets = [];
+        foreach ($savedModelePresets as $preset) {
+            match ($preset->visibilite) {
+                ExportV2Modele::VISIBILITE_ETABLISSEMENT => $etablissementPresets[] = $preset,
+                ExportV2Modele::VISIBILITE_ADMIN_SES => $adminSesPresets[] = $preset,
+                ExportV2Modele::VISIBILITE_COMPOSANTE => $composantePresets[] = $preset,
+                default => $personnelPresets[] = $preset,
+            };
+        }
+
+        $activePreset = $presetRegistry->getPreset($filter->preset, $user, $isGlobalManager, $lockedComposante);
+        $resolvedColumnKeys = $presetRegistry->resolveColumnKeys($filter, $user, $isGlobalManager, $lockedComposante);
         $queryParams = $this->buildQueryParams($filter, $lockedComposante);
 
+        $allPresets = array_merge($savedModelePresets, $detailPresets, [$customPreset]);
         $presetsPayload = [];
         foreach ($allPresets as $preset) {
             $presetsPayload[$preset->code] = [
@@ -100,20 +114,26 @@ final class ExportV2Controller extends BaseController
                 'granularity' => $preset->granularity,
                 'defaultColumns' => $preset->isDetail()
                     ? []
-                    : $presetRegistry->resolveColumnKeys(new ExportV2Filter(preset: $preset->code), $user, $isAdmin),
+                    : $presetRegistry->resolveColumnKeys(new ExportV2Filter(preset: $preset->code), $user, $isGlobalManager, $lockedComposante),
                 'defaultAlternanceOnly' => $preset->defaultAlternanceOnly,
                 'modeleId' => $preset->modeleId,
+                'visibilite' => $preset->visibilite,
+                'composanteLabel' => $preset->composanteLabel,
             ];
         }
 
+        $defaultPresetCode = $savedModelePresets !== [] ? $savedModelePresets[0]->code : 'custom';
         $scopeChoices = $queryService->findScopeChoices($this->getCampagneCollecte(), $filter);
 
-        $builderParams = ['preset' => $activePreset->isDetail() ? 'synthese' : $activePreset->code];
+        $builderParams = [];
         if ($activePreset->modeleId !== null) {
             $builderParams = ['modeleId' => $activePreset->modeleId];
         } elseif ($filter->preset === 'custom' && $resolvedColumnKeys !== []) {
             $builderParams = ['columns' => $resolvedColumnKeys];
+        } elseif (!$activePreset->isDetail() && $defaultPresetCode !== 'custom') {
+            $builderParams = ['preset' => $activePreset->code];
         }
+
         $builderUrl = $lockedComposante instanceof Composante
             ? $this->generateUrl('app_export_v2_composante_builder', array_merge(['composante' => $lockedComposante->getId()], $builderParams))
             : $this->generateUrl('app_export_v2_builder', $builderParams);
@@ -121,10 +141,14 @@ final class ExportV2Controller extends BaseController
         return $this->render('export_v2/index.html.twig', [
             'filter' => $filter,
             'lockedComposante' => $lockedComposante,
-            'parcoursPresets' => $parcoursPresets,
+            'etablissementPresets' => $etablissementPresets,
+            'adminSesPresets' => $adminSesPresets,
+            'composantePresets' => $composantePresets,
+            'personnelPresets' => $personnelPresets,
             'detailPresets' => $detailPresets,
             'savedModelePresets' => $savedModelePresets,
             'activePreset' => $activePreset,
+            'defaultPresetCode' => $defaultPresetCode,
             'entityGroups' => $columnCatalog->getEntityGroups(),
             'resolvedColumnKeys' => $resolvedColumnKeys,
             'presetsPayload' => $presetsPayload,
@@ -281,11 +305,12 @@ final class ExportV2Controller extends BaseController
         ExportV2PresetRegistry   $presetRegistry,
         ExportV2ColumnCatalog    $columnCatalog,
         ExportV2ModeleRepository $modeleRepository,
+        ComposanteRepository $composanteRepository,
     ): Response
     {
         $this->denyGlobalAccess();
 
-        return $this->renderBuilder($request, null, $presetRegistry, $columnCatalog, $modeleRepository);
+        return $this->renderBuilder($request, null, $presetRegistry, $columnCatalog, $modeleRepository, $composanteRepository);
     }
 
     private function renderBuilder(
@@ -294,19 +319,26 @@ final class ExportV2Controller extends BaseController
         ExportV2PresetRegistry   $presetRegistry,
         ExportV2ColumnCatalog    $columnCatalog,
         ExportV2ModeleRepository $modeleRepository,
+        ComposanteRepository $composanteRepository,
     ): Response
     {
         $user = $this->getCurrentUser();
-        $isAdmin = $this->isGranted('ROLE_ADMIN');
+        $isGlobalManager = $this->isGlobalAuthorized();
 
         $editingModele = null;
         $rawModeleId = $request->query->get('modeleId');
         if (is_string($rawModeleId) && ctype_digit(trim($rawModeleId))) {
             $candidate = $modeleRepository->find((int)trim($rawModeleId));
             if ($candidate instanceof ExportV2Modele) {
+                if (!$presetRegistry->isModeleVisibleForContext($candidate, $user, $isGlobalManager, $lockedComposante)) {
+                    throw $this->createAccessDeniedException();
+                }
                 $editingModele = $candidate;
             }
         }
+
+        $savedModeles = $modeleRepository->findVisibleForContext($user, $isGlobalManager, $lockedComposante);
+        $starterPresets = $presetRegistry->getSavedModelePresets($user, $isGlobalManager, $lockedComposante);
 
         $rawPreset = trim((string)$request->query->get('preset', ''));
         $rawColumns = $request->query->all('columns');
@@ -318,15 +350,19 @@ final class ExportV2Controller extends BaseController
         } elseif ($explicitColumns !== []) {
             $selectedColumns = $explicitColumns;
             $starterPreset = 'custom';
-        } elseif ($rawPreset !== '' && !$presetRegistry->getPreset($rawPreset, $user, $isAdmin)->isDetail()) {
-            $selectedColumns = $presetRegistry->resolveColumnKeys(new ExportV2Filter(preset: $rawPreset), $user, $isAdmin);
-            $starterPreset = $rawPreset;
+        } elseif ($rawPreset !== '' && !$presetRegistry->getPreset($rawPreset, $user, $isGlobalManager, $lockedComposante)->isDetail()) {
+            $resolvedStarter = $presetRegistry->getPreset($rawPreset, $user, $isGlobalManager, $lockedComposante);
+            $selectedColumns = $presetRegistry->resolveColumnKeys(new ExportV2Filter(preset: $resolvedStarter->code), $user, $isGlobalManager, $lockedComposante);
+            $starterPreset = $resolvedStarter->code;
         } elseif ($request->query->getBoolean('scratch')) {
             $selectedColumns = [];
             $starterPreset = 'custom';
+        } elseif ($starterPresets !== []) {
+            $selectedColumns = $columnCatalog->normalizeColumnKeys($starterPresets[0]->defaultColumns);
+            $starterPreset = $starterPresets[0]->code;
         } else {
-            $selectedColumns = $presetRegistry->resolveColumnKeys(new ExportV2Filter(preset: 'synthese'), $user, $isAdmin);
-            $starterPreset = 'synthese';
+            $selectedColumns = [];
+            $starterPreset = 'custom';
         }
 
         $definitionsByKey = $columnCatalog->getDefinitionsByKey();
@@ -336,12 +372,6 @@ final class ExportV2Controller extends BaseController
                 $selectedDefinitions[] = $definitionsByKey[$key];
             }
         }
-
-        $savedModeles = $modeleRepository->findVisibleForUser($user, $isAdmin);
-        $parcoursPresets = array_values(array_filter(
-            $presetRegistry->getParcoursPresets(),
-            static fn($preset): bool => $preset->code !== 'custom',
-        ));
 
         $previewParams = [
             'preset' => 'custom',
@@ -354,7 +384,27 @@ final class ExportV2Controller extends BaseController
         }
 
         $canEditCurrentModele = $editingModele instanceof ExportV2Modele
-            && $this->canManageModele($editingModele, $user, $isAdmin);
+            && $presetRegistry->canManageModele($editingModele, $user, $isGlobalManager);
+
+        $manageableMap = [];
+        foreach ($savedModeles as $modele) {
+            if ($modele->getId() !== null) {
+                $manageableMap[$modele->getId()] = $presetRegistry->canManageModele($modele, $user, $isGlobalManager);
+            }
+        }
+
+        $defaultVisibilite = match (true) {
+            $editingModele instanceof ExportV2Modele && $canEditCurrentModele => $editingModele->getVisibilite(),
+            $lockedComposante instanceof Composante => ExportV2Modele::VISIBILITE_COMPOSANTE,
+            $isGlobalManager => ExportV2Modele::VISIBILITE_ETABLISSEMENT,
+            default => ExportV2Modele::VISIBILITE_PERSONNEL,
+        };
+
+        $defaultComposanteId = match (true) {
+            $editingModele instanceof ExportV2Modele && $editingModele->getComposante() !== null => $editingModele->getComposante()->getId(),
+            $lockedComposante instanceof Composante => $lockedComposante->getId(),
+            default => null,
+        };
 
         $backUrl = $lockedComposante instanceof Composante
             ? $this->generateUrl('app_export_v2_composante_index', ['composante' => $lockedComposante->getId()])
@@ -362,29 +412,24 @@ final class ExportV2Controller extends BaseController
 
         return $this->render('export_v2/builder.html.twig', [
             'lockedComposante' => $lockedComposante,
+            'composantes' => $isGlobalManager ? $composanteRepository->findAll() : [],
             'entityGroups' => $columnCatalog->getEntityGroups(),
             'definitionsByKey' => $definitionsByKey,
             'selectedColumns' => $selectedColumns,
             'selectedDefinitions' => $selectedDefinitions,
             'starterPreset' => $starterPreset,
-            'parcoursPresets' => $parcoursPresets,
+            'starterPresets' => $starterPresets,
             'savedModeles' => $savedModeles,
+            'manageableMap' => $manageableMap,
             'editingModele' => $editingModele,
             'canEditCurrentModele' => $canEditCurrentModele,
+            'defaultVisibilite' => $defaultVisibilite,
+            'defaultComposanteId' => $defaultComposanteId,
             'currentUser' => $user,
-            'isAdmin' => $isAdmin,
+            'isGlobalManager' => $isGlobalManager,
             'previewUrl' => $this->generateUrl('app_export_v2_preview', $previewParams),
             'backUrl' => $backUrl,
         ]);
-    }
-
-    private function canManageModele(ExportV2Modele $modele, ?User $user, bool $isAdmin): bool
-    {
-        if ($isAdmin) {
-            return true;
-        }
-
-        return $user instanceof User && $modele->getAuteur()?->getId() === $user->getId();
     }
 
     #[Route('/export/v2/composante/{composante}/constructeur', name: 'app_export_v2_composante_builder', methods: ['GET'])]
@@ -397,11 +442,12 @@ final class ExportV2Controller extends BaseController
         ExportV2PresetRegistry   $presetRegistry,
         ExportV2ColumnCatalog    $columnCatalog,
         ExportV2ModeleRepository $modeleRepository,
+        ComposanteRepository $composanteRepository,
     ): Response
     {
         $this->denyComposanteAccess($composante);
 
-        return $this->renderBuilder($request, $composante, $presetRegistry, $columnCatalog, $modeleRepository);
+        return $this->renderBuilder($request, $composante, $presetRegistry, $columnCatalog, $modeleRepository, $composanteRepository);
     }
 
     #[Route('/export/v2/constructeur/save', name: 'app_export_v2_builder_save', methods: ['POST'])]
@@ -410,6 +456,7 @@ final class ExportV2Controller extends BaseController
         ComposanteRepository     $composanteRepository,
         ExportV2ModeleRepository $modeleRepository,
         ExportV2ColumnCatalog    $columnCatalog,
+        ExportV2PresetRegistry $presetRegistry,
         EntityManagerInterface   $entityManager,
     ): Response
     {
@@ -425,7 +472,7 @@ final class ExportV2Controller extends BaseController
         }
 
         $user = $this->getCurrentUser();
-        $isAdmin = $this->isGranted('ROLE_ADMIN');
+        $isGlobalManager = $this->isGlobalAuthorized();
 
         $rawModeleId = $request->request->get('modeleId');
         $editingModele = null;
@@ -434,7 +481,7 @@ final class ExportV2Controller extends BaseController
             if (!$editingModele instanceof ExportV2Modele) {
                 throw $this->createNotFoundException('Modèle introuvable.');
             }
-            if (!$this->canManageModele($editingModele, $user, $isAdmin)) {
+            if (!$presetRegistry->canManageModele($editingModele, $user, $isGlobalManager)) {
                 throw $this->createAccessDeniedException();
             }
         }
@@ -450,6 +497,44 @@ final class ExportV2Controller extends BaseController
             return $this->redirectToBuilder($lockedComposante, $editingModele?->getId());
         }
 
+        $rawVisibilite = trim((string)$request->request->get('visibilite', ''));
+        if ($rawVisibilite === '') {
+            $legacyPartage = filter_var($request->request->get('partage', false), FILTER_VALIDATE_BOOLEAN);
+            $rawVisibilite = $legacyPartage
+                ? ($lockedComposante instanceof Composante ? ExportV2Modele::VISIBILITE_COMPOSANTE : ExportV2Modele::VISIBILITE_ETABLISSEMENT)
+                : ExportV2Modele::VISIBILITE_PERSONNEL;
+        }
+
+        if (!$isGlobalManager) {
+            $visibilite = $rawVisibilite === ExportV2Modele::VISIBILITE_COMPOSANTE
+                ? ExportV2Modele::VISIBILITE_COMPOSANTE
+                : ExportV2Modele::VISIBILITE_PERSONNEL;
+            $targetComposante = $lockedComposante;
+        } else {
+            $visibilite = in_array($rawVisibilite, ExportV2Modele::VISIBILITES, true)
+                ? $rawVisibilite
+                : ExportV2Modele::VISIBILITE_PERSONNEL;
+
+            if ($visibilite === ExportV2Modele::VISIBILITE_COMPOSANTE) {
+                $rawTargetComposanteId = trim((string)$request->request->get('composanteId', ''));
+                if ($rawTargetComposanteId !== '' && ctype_digit($rawTargetComposanteId)) {
+                    $targetComposante = $composanteRepository->find((int)$rawTargetComposanteId);
+                } else {
+                    $targetComposante = $lockedComposante;
+                }
+
+                if (!$targetComposante instanceof Composante) {
+                    $this->addFlash('error', 'Veuillez sélectionner la composante associée à ce modèle.');
+
+                    return $this->redirectToBuilder($lockedComposante, $editingModele?->getId());
+                }
+            } elseif ($visibilite === ExportV2Modele::VISIBILITE_PERSONNEL) {
+                $targetComposante = $lockedComposante;
+            } else {
+                $targetComposante = null;
+            }
+        }
+
         $modele = $editingModele ?? new ExportV2Modele();
         if ($editingModele === null) {
             $modele->setAuteur($user);
@@ -459,7 +544,8 @@ final class ExportV2Controller extends BaseController
             ->setLibelle(mb_substr($libelle, 0, 120))
             ->setDescription($description !== '' ? mb_substr($description, 0, 255) : null)
             ->setColumnKeys($columnKeys)
-            ->setPartage(filter_var($request->request->get('partage', false), FILTER_VALIDATE_BOOLEAN))
+            ->setVisibilite($visibilite)
+            ->setComposante($targetComposante)
             ->setDefaultAlternanceOnly(filter_var($request->request->get('defaultAlternanceOnly', false), FILTER_VALIDATE_BOOLEAN));
 
         $entityManager->persist($modele);
@@ -522,6 +608,7 @@ final class ExportV2Controller extends BaseController
         ExportV2Modele         $modele,
         Request                $request,
         ComposanteRepository   $composanteRepository,
+        ExportV2PresetRegistry $presetRegistry,
         EntityManagerInterface $entityManager,
     ): Response
     {
@@ -531,8 +618,11 @@ final class ExportV2Controller extends BaseController
         );
 
         $user = $this->getCurrentUser();
-        $isAdmin = $this->isGranted('ROLE_ADMIN');
-        if (!$this->canManageModele($modele, $user, $isAdmin)) {
+        $isGlobalManager = $this->isGlobalAuthorized();
+        if (
+            !$presetRegistry->canManageModele($modele, $user, $isGlobalManager)
+            || ($lockedComposante instanceof Composante && !$isGlobalManager && $modele->getComposante()?->getId() !== $lockedComposante->getId())
+        ) {
             throw $this->createAccessDeniedException();
         }
 
@@ -585,7 +675,7 @@ final class ExportV2Controller extends BaseController
         $lockedComposante = $this->resolveAndAuthorizeLockedComposante($request, $composanteRepository);
         $filter = ExportV2Filter::fromArray($request->query->all(), $lockedComposante?->getId());
         $user = $this->getCurrentUser();
-        $isAdmin = $this->isGranted('ROLE_ADMIN');
+        $isGlobalManager = $this->isGlobalAuthorized();
 
         $rawLimit = $request->query->get('limit');
         $limit = (is_string($rawLimit) && ctype_digit($rawLimit) && (int)$rawLimit > 0)
@@ -602,7 +692,8 @@ final class ExportV2Controller extends BaseController
             $filter,
             $limit,
             $user,
-            $isAdmin,
+            $isGlobalManager,
+            $lockedComposante,
         );
         $downloadUrl = $this->generateUrl('app_export_v2_download', $this->buildQueryParams($filter, $lockedComposante));
 
@@ -626,10 +717,10 @@ final class ExportV2Controller extends BaseController
         $lockedComposante = $this->resolveAndAuthorizeLockedComposante($request, $composanteRepository);
         $filter = ExportV2Filter::fromArray($request->query->all(), $lockedComposante?->getId());
         $user = $this->getCurrentUser();
-        $isAdmin = $this->isGranted('ROLE_ADMIN');
+        $isGlobalManager = $this->isGlobalAuthorized();
 
         $campagne = $this->getCampagneCollecte();
-        $table = $tableBuilder->buildExportTable($campagne, $filter, $user, $isAdmin);
+        $table = $tableBuilder->buildExportTable($campagne, $filter, $user, $isGlobalManager, $lockedComposante);
 
         return $excelExporter->export($table, $campagne);
     }
