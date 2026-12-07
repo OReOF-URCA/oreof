@@ -110,6 +110,8 @@ Options reconnues dans `$options` :
   `URCA • Campagne ...`).
 - `'kicker' => ?string` : surcharge explicite du kicker.
 - `'final' => ?bool` : pilote le badge de pied de page (`Document validé` vs `Provisoire non validé`).
+- `'attachment' => bool` (défaut `true`) : force le téléchargement (`Content-Disposition: attachment`) ; passer
+  `false` pour un affichage `inline` (ex. aperçu iframe dans `PlaquetteController`).
 
 Dans les templates de contenu héritant de `pdf/base-pdf.html.twig`, utiliser les variables CSS (`--oreof-primary`,
 `--oreof-accent`, etc.) et le partiel `pdf/_partials/_doc_banner.html.twig` (`kicker`, `title`, `subtitle`, `meta`,
