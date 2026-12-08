@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [2.10.0](https://github.com/OReOF-URCA/oreof/compare/v2.9.0...v2.10.0) (2026-12-08)
+
+
+### Features
+
+* **campagne-collecte:** add publication options and enable publication toggle in forms ([887b115](https://github.com/OReOF-URCA/oreof/commit/887b1150cc6e05a1c37201a28181308c3bd98be8))
+* **coherence:** enhance inline modal updates and add support for turbo frames in coherence management ([a3b2f2b](https://github.com/OReOF-URCA/oreof/commit/a3b2f2b8703a0de81668c2b89fdd787db8338934))
+* **export:** update child key in parcours export to use 'elements' for better clarity ([3ecd9fe](https://github.com/OReOF-URCA/oreof/commit/3ecd9feb00f16bbecfd8db0a34eb14a376ba86f5))
+* **historique:** enhance process retrieval and update labels in history management ([795139c](https://github.com/OReOF-URCA/oreof/commit/795139c19af68b97b9a885351dab7bac089c76b2))
+* **pdf-export:** add support for inline display option in PDF export ([dd82578](https://github.com/OReOF-URCA/oreof/commit/dd82578bb2e3c71cfb596460efaaa84df79f4980))
+* **user-access:** restrict DPE access based on user roles and enhance query for user profiles ([2a12d7e](https://github.com/OReOF-URCA/oreof/commit/2a12d7ef912b266b0a2fad1e46a76bda50c4a520))
+* **validation:** enhance user greeting in email templates and update validation logic. Refonte process avec publication et validation administration ([9c1484f](https://github.com/OReOF-URCA/oreof/commit/9c1484f8a76fcb70e29d132e45aad6d50984603f))
+* **validation:** enhance user greeting in email templates and update… ([e02d226](https://github.com/OReOF-URCA/oreof/commit/e02d22606b7fd5ae0f453e0900ea4cefa7e6be91))
+
+
+### Bug Fixes
+
+* **deploy:** ne plus bloquer update.sh sur les fichiers régénérés ([303dfe1](https://github.com/OReOF-URCA/oreof/commit/303dfe1640bf3b7db2fc8ef62f0fa10f8ff0506a))
+* **deploy:** ne plus bloquer update.sh sur les fichiers régénérés ([25585be](https://github.com/OReOF-URCA/oreof/commit/25585be859f45a51fc6fc4ccdc4472884b845586))
+
 ## [2.9.0](https://github.com/OReOF-URCA/oreof/compare/v2.8.0...v2.9.0) (2026-12-03)
 
 
