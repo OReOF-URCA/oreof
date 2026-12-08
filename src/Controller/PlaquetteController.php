@@ -8,6 +8,7 @@ use App\Entity\Formation;
 use App\Entity\User;
 use App\Navigation\Breadcrumb\Attribute\Breadcrumb;
 use App\Repository\ComposanteRepository;
+use App\Security\PlaquetteAccess;
 use App\Service\SecureUploadService;
 use App\TypeDiplome\TypeDiplomeResolver;
 use Doctrine\ORM\EntityManagerInterface;
@@ -18,7 +19,6 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 class PlaquetteController extends BaseController
 {
@@ -46,6 +46,8 @@ class PlaquetteController extends BaseController
             }
         }
 
+        $this->denyAccessUnlessGranted('SHOW', $composante);
+
         $breadcrumb->add('Plaquette de communication : ' . $composante->getLibelle());
 
         $allComposantes = [];
@@ -55,6 +57,7 @@ class PlaquetteController extends BaseController
 
         return $this->render('plaquette/index.html.twig', [
             'composante'          => $composante,
+            'peutModifier'        => $this->isGranted('EDIT', $composante),
             'allComposantes'      => $allComposantes,
             'formations'          => $composante->getFormations(),
             'rubriquesFormation'  => $composante->getPlaquetteRubriquesFormation(),
@@ -65,8 +68,11 @@ class PlaquetteController extends BaseController
     #[Route('/communication/plaquette/rubriques/{composante<\d+>}', name: 'app_plaquette_rubriques', methods: ['GET'])]
     public function rubriques(Composante $composante): Response
     {
+        $this->denyAccessUnlessGranted('SHOW', $composante);
+
         return $this->render('plaquette/_listeRubriques.html.twig', [
             'composante'         => $composante,
+            'peutModifier'       => $this->isGranted('EDIT', $composante),
             'rubriquesFormation' => $composante->getPlaquetteRubriquesFormation(),
             'rubriquesParcours'  => $composante->getPlaquetteRubriquesParcours(),
         ]);
@@ -78,6 +84,8 @@ class PlaquetteController extends BaseController
         Composante $composante,
         EntityManagerInterface $em,
     ): JsonResponse {
+        $this->denyUnlessCanModify($composante, (string) $request->headers->get('X-CSRF-Token'));
+
         $data = json_decode($request->getContent(), true);
 
         if (!is_array($data)) {
@@ -174,6 +182,8 @@ class PlaquetteController extends BaseController
         SecureUploadService $secureUploadService,
         EntityManagerInterface $em,
     ): RedirectResponse {
+        $this->denyUnlessCanModify($composante, (string) $request->request->get('_token'));
+
         $type = $request->request->get('type');
         $file = $request->files->get('file');
 
@@ -213,11 +223,14 @@ class PlaquetteController extends BaseController
 
     #[Route('/communication/plaquette/charte/{composante<\d+>}/reset/{type}', name: 'app_plaquette_charte_reset', methods: ['POST'])]
     public function resetCharte(
+        Request $request,
         Composante $composante,
         string $type,
         EntityManagerInterface $em,
         Filesystem $filesystem,
     ): RedirectResponse {
+        $this->denyUnlessCanModify($composante, (string) $request->request->get('_token'));
+
         if (!in_array($type, ['header', 'footer', 'logo'], true)) {
             throw $this->createNotFoundException('Type de visuel invalide.');
         }
@@ -255,11 +268,15 @@ class PlaquetteController extends BaseController
 
     #[Route('/communication/plaquette/apercu/{formation}', name: 'app_plaquette_apercu', methods: ['GET'])]
     public function apercu(
-
         Formation $formation,
+        PlaquetteAccess $plaquetteAccess,
         TypeDiplomeResolver $typeDiplomeResolver,
         MyGotenbergPdf $myPdf,
     ): Response {
+        if (!$plaquetteAccess->peutVoirFormation($formation)) {
+            throw $this->createAccessDeniedException();
+        }
+
         $composante = $formation->getComposantePorteuse();
         $rubriques = $composante?->getPlaquetteRubriques();
         $typeDiplome = $formation->getTypeDiplome();
@@ -286,6 +303,15 @@ class PlaquetteController extends BaseController
                 'attachment'   => false, // Affichage inline dans l'iframe
             ]
         );
+    }
+
+    private function denyUnlessCanModify(Composante $composante, string $token): void
+    {
+        $this->denyAccessUnlessGranted('EDIT', $composante);
+
+        if (!$this->isCsrfTokenValid('plaquette_' . $composante->getId(), $token)) {
+            throw $this->createAccessDeniedException('Jeton CSRF invalide.');
+        }
     }
 
     /**

@@ -30,21 +30,25 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-3">
-                    {# Bouton upload logo composante #}
-                    <form action="{{ path('app_composante_logo', {composante: composante.id}) }}" method="post" enctype="multipart/form-data" class="flex items-center">
-                        <label class="app-btn app-btn-neutral text-xs cursor-pointer" title="Modifier le logo de la composante">
-                            <twig:UX:Icon name="icon:upload" class="h-3.5 w-3.5"/>
-                            <span>{{ composante.logo ? 'Changer le logo' : 'Ajouter un logo' }}</span>
-                            <input type="file" name="logo" accept="image/*" class="sr-only" onchange="this.form.submit()">
-                        </label>
-                    </form>
-
-                    {% if composante.logo %}
-                        <form action="{{ path('app_composante_logo_delete', {composante: composante.id}) }}" method="post" onsubmit="return confirm('Supprimer le logo de la composante ?');">
-                            <button type="submit" class="app-btn app-btn-danger text-xs" title="Supprimer le logo">
-                                <twig:UX:Icon name="icon:trash" class="h-3.5 w-3.5"/>
-                            </button>
+                    {% if is_granted('EDIT', composante) %}
+                        {# Bouton upload logo composante #}
+                        <form action="{{ path('app_composante_logo', {composante: composante.id}) }}" method="post" enctype="multipart/form-data" class="flex items-center">
+                            <input type="hidden" name="_token" value="{{ csrf_token('composante_logo_' ~ composante.id) }}">
+                            <label class="app-btn app-btn-neutral text-xs cursor-pointer" title="Modifier le logo de la composante">
+                                <twig:UX:Icon name="icon:upload" class="h-3.5 w-3.5"/>
+                                <span>{{ composante.logo ? 'Changer le logo' : 'Ajouter un logo' }}</span>
+                                <input type="file" name="logo" accept="image/*" class="sr-only" onchange="this.form.submit()">
+                            </label>
                         </form>
+
+                        {% if composante.logo %}
+                            <form action="{{ path('app_composante_logo_delete', {composante: composante.id}) }}" method="post" onsubmit="return confirm('Supprimer le logo de la composante ?');">
+                                <input type="hidden" name="_token" value="{{ csrf_token('composante_logo_' ~ composante.id) }}">
+                                <button type="submit" class="app-btn app-btn-danger text-xs" title="Supprimer le logo">
+                                    <twig:UX:Icon name="icon:trash" class="h-3.5 w-3.5"/>
+                                </button>
+                            </form>
+                        {% endif %}
                     {% endif %}
 
                     <a href="{{ path('app_plaquette', {composante: composante.id}) }}" class="app-btn app-btn-primary text-xs">

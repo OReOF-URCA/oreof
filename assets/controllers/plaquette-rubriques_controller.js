@@ -6,6 +6,7 @@ export default class extends Controller {
   static values = {
     urlReorder: String,
     urlRefresh: String,
+    token: String,
   }
 
   static targets = ['listFormation', 'listParcours']
@@ -62,6 +63,7 @@ export default class extends Controller {
         headers: {
           'Content-Type': 'application/json',
           'X-Requested-With': 'XMLHttpRequest',
+          'X-CSRF-Token': this.tokenValue,
         },
         body: JSON.stringify({ section, items, action: 'reorder' }),
       })
@@ -84,6 +86,7 @@ export default class extends Controller {
         headers: {
           'Content-Type': 'application/json',
           'X-Requested-With': 'XMLHttpRequest',
+          'X-CSRF-Token': this.tokenValue,
         },
         body: JSON.stringify({ section, rubrique, action: 'toggle' }),
       })
@@ -112,6 +115,7 @@ export default class extends Controller {
         headers: {
           'Content-Type': 'application/json',
           'X-Requested-With': 'XMLHttpRequest',
+          'X-CSRF-Token': this.tokenValue,
         },
         body: JSON.stringify({ section, action: 'reset' }),
       })

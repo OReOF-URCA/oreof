@@ -1,6 +1,7 @@
 <div class="space-y-8" {{ stimulus_controller('plaquette-rubriques', {
     urlReorder: path('app_plaquette_rubriques_reorder', {composante: composante.id}),
-    urlRefresh: path('app_plaquette_rubriques', {composante: composante.id})
+    urlRefresh: path('app_plaquette_rubriques', {composante: composante.id}),
+    token: csrf_token('plaquette_' ~ composante.id)
 }) }}>
 
     {# ── Section 1 : Rubriques Formation ──────────────────────────────── #}
@@ -17,6 +18,7 @@
                     Ces rubriques s'affichent dans l'en-tête de la plaquette et concernent la mention globale. Glissez-déposez pour réordonner.
                 </p>
             </div>
+            {% if peutModifier %}
             <button type="button"
                     class="app-btn app-btn-neutral text-xs"
                     data-action="click->plaquette-rubriques#reset"
@@ -25,6 +27,7 @@
                 <twig:UX:Icon name="icon:refresh" class="h-3.5 w-3.5"/>
                 <span>Réinitialiser</span>
             </button>
+            {% endif %}
         </div>
 
         <ul class="divide-y divide-secondary-100 pt-3 dark:divide-secondary-800"
@@ -39,12 +42,14 @@
                     data-visible="{{ isVisible ? '1' : '0' }}">
                     <div class="flex items-center gap-3">
                         {# Poignée de glisser-déposer #}
+                        {% if peutModifier %}
                         <button type="button"
                                 class="cursor-grab active:cursor-grabbing text-secondary-400 hover:text-secondary-600 dark:hover:text-secondary-200"
                                 data-sortable-handle
                                 title="Glisser pour réorganiser">
                             <twig:UX:Icon name="icon:arrows-up-down-left-right" class="h-4 w-4"/>
                         </button>
+                        {% endif %}
 
                         {# Badge de position #}
                         {% if isVisible %}
@@ -66,6 +71,7 @@
 
                     <div class="flex items-center gap-2">
                         {# Bouton Masquer / Afficher #}
+                        {% if peutModifier %}
                         <button type="button"
                                 class="app-btn {{ isVisible ? 'app-btn-neutral text-secondary-500' : 'app-btn-primary' }} text-xs py-1 px-2.5"
                                 data-action="click->plaquette-rubriques#toggle"
@@ -80,6 +86,7 @@
                                 <span>Afficher</span>
                             {% endif %}
                         </button>
+                        {% endif %}
                     </div>
                 </li>
             {% endfor %}
@@ -100,6 +107,7 @@
                     Ces rubriques sont répétées pour chaque parcours de formation (compétences, admission, structure...). Glissez-déposez pour définir leur ordre d'apparition.
                 </p>
             </div>
+            {% if peutModifier %}
             <button type="button"
                     class="app-btn app-btn-neutral text-xs"
                     data-action="click->plaquette-rubriques#reset"
@@ -108,6 +116,7 @@
                 <twig:UX:Icon name="icon:refresh" class="h-3.5 w-3.5"/>
                 <span>Réinitialiser</span>
             </button>
+            {% endif %}
         </div>
 
         <ul class="divide-y divide-secondary-100 pt-3 dark:divide-secondary-800"
@@ -122,12 +131,14 @@
                     data-visible="{{ isVisible ? '1' : '0' }}">
                     <div class="flex items-center gap-3">
                         {# Poignée de glisser-déposer #}
+                        {% if peutModifier %}
                         <button type="button"
                                 class="cursor-grab active:cursor-grabbing text-secondary-400 hover:text-secondary-600 dark:hover:text-secondary-200"
                                 data-sortable-handle
                                 title="Glisser pour réorganiser">
                             <twig:UX:Icon name="icon:arrows-up-down-left-right" class="h-4 w-4"/>
                         </button>
+                        {% endif %}
 
                         {# Badge de position #}
                         {% if isVisible %}
@@ -149,6 +160,7 @@
 
                     <div class="flex items-center gap-2">
                         {# Bouton Masquer / Afficher #}
+                        {% if peutModifier %}
                         <button type="button"
                                 class="app-btn {{ isVisible ? 'app-btn-neutral text-secondary-500' : 'app-btn-primary' }} text-xs py-1 px-2.5"
                                 data-action="click->plaquette-rubriques#toggle"
@@ -163,6 +175,7 @@
                                 <span>Afficher</span>
                             {% endif %}
                         </button>
+                        {% endif %}
                     </div>
                 </li>
             {% endfor %}

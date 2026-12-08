@@ -144,7 +144,9 @@
                     </div>
 
                     <div class="mt-5 space-y-2 pt-4 border-t border-secondary-100 dark:border-secondary-800">
+                        {% if peutModifier %}
                         <form action="{{ path('app_plaquette_charte_upload', {composante: composante.id}) }}" method="post" enctype="multipart/form-data">
+                            <input type="hidden" name="_token" value="{{ csrf_token('plaquette_' ~ composante.id) }}">
                             <input type="hidden" name="type" value="header">
                             <label class="app-btn app-btn-primary w-full justify-center text-xs cursor-pointer">
                                 <twig:UX:Icon name="icon:upload" class="h-3.5 w-3.5"/>
@@ -152,14 +154,18 @@
                                 <input type="file" name="file" accept="image/*" class="sr-only" onchange="this.form.submit()">
                             </label>
                         </form>
+                        {% endif %}
 
                         {% if composante.headerPlaquette %}
+                            {% if peutModifier %}
                             <form action="{{ path('app_plaquette_charte_reset', {composante: composante.id, type: 'header'}) }}" method="post" onsubmit="return confirm('Réinitialiser l’en-tête vers le visuel par défaut ?');">
+                                <input type="hidden" name="_token" value="{{ csrf_token('plaquette_' ~ composante.id) }}">
                                 <button type="submit" class="app-btn app-btn-neutral w-full justify-center text-xs text-rose-600 dark:text-rose-400">
                                     <twig:UX:Icon name="icon:refresh" class="h-3.5 w-3.5"/>
                                     <span>Rétablir l’en-tête par défaut</span>
                                 </button>
                             </form>
+                            {% endif %}
                         {% endif %}
                     </div>
                 </div>
@@ -202,7 +208,9 @@
                     </div>
 
                     <div class="mt-5 space-y-2 pt-4 border-t border-secondary-100 dark:border-secondary-800">
+                        {% if peutModifier %}
                         <form action="{{ path('app_plaquette_charte_upload', {composante: composante.id}) }}" method="post" enctype="multipart/form-data">
+                            <input type="hidden" name="_token" value="{{ csrf_token('plaquette_' ~ composante.id) }}">
                             <input type="hidden" name="type" value="footer">
                             <label class="app-btn app-btn-primary w-full justify-center text-xs cursor-pointer">
                                 <twig:UX:Icon name="icon:upload" class="h-3.5 w-3.5"/>
@@ -210,14 +218,18 @@
                                 <input type="file" name="file" accept="image/*" class="sr-only" onchange="this.form.submit()">
                             </label>
                         </form>
+                        {% endif %}
 
                         {% if composante.footerPlaquette %}
+                            {% if peutModifier %}
                             <form action="{{ path('app_plaquette_charte_reset', {composante: composante.id, type: 'footer'}) }}" method="post" onsubmit="return confirm('Réinitialiser le pied de page vers le visuel par défaut ?');">
+                                <input type="hidden" name="_token" value="{{ csrf_token('plaquette_' ~ composante.id) }}">
                                 <button type="submit" class="app-btn app-btn-neutral w-full justify-center text-xs text-rose-600 dark:text-rose-400">
                                     <twig:UX:Icon name="icon:refresh" class="h-3.5 w-3.5"/>
                                     <span>Rétablir le pied de page par défaut</span>
                                 </button>
                             </form>
+                            {% endif %}
                         {% endif %}
                     </div>
                 </div>
@@ -261,7 +273,9 @@
                     </div>
 
                     <div class="mt-5 space-y-2 pt-4 border-t border-secondary-100 dark:border-secondary-800">
+                        {% if peutModifier %}
                         <form action="{{ path('app_plaquette_charte_upload', {composante: composante.id}) }}" method="post" enctype="multipart/form-data">
+                            <input type="hidden" name="_token" value="{{ csrf_token('plaquette_' ~ composante.id) }}">
                             <input type="hidden" name="type" value="logo">
                             <label class="app-btn app-btn-primary w-full justify-center text-xs cursor-pointer">
                                 <twig:UX:Icon name="icon:upload" class="h-3.5 w-3.5"/>
@@ -269,14 +283,18 @@
                                 <input type="file" name="file" accept="image/*" class="sr-only" onchange="this.form.submit()">
                             </label>
                         </form>
+                        {% endif %}
 
                         {% if composante.logo %}
+                            {% if peutModifier %}
                             <form action="{{ path('app_plaquette_charte_reset', {composante: composante.id, type: 'logo'}) }}" method="post" onsubmit="return confirm('Supprimer le logo de la composante ?');">
+                                <input type="hidden" name="_token" value="{{ csrf_token('plaquette_' ~ composante.id) }}">
                                 <button type="submit" class="app-btn app-btn-neutral w-full justify-center text-xs text-rose-600 dark:text-rose-400">
                                     <twig:UX:Icon name="icon:trash" class="h-3.5 w-3.5"/>
                                     <span>Supprimer le logo</span>
                                 </button>
                             </form>
+                            {% endif %}
                         {% endif %}
                     </div>
                 </div>
