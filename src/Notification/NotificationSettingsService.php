@@ -19,10 +19,16 @@ final class NotificationSettingsService
 {
     public const WORKFLOW_CONFIG = [
         'dpeParcours' => [
-            'label' => 'Parcours DPE',
+            'label' => 'Parcours DPE (validation)',
             'entity' => DpeParcours::class,
             'icon' => 'ph:tree-structure',
-            'description' => 'Validation des maquettes et parcours de formation (DPE).',
+            'description' => 'Validation administrative des maquettes et parcours de formation (DPE).',
+        ],
+        'dpeParcoursPublication' => [
+            'label' => 'Parcours DPE (publication)',
+            'entity' => DpeParcours::class,
+            'icon' => 'flowbite:bullhorn-outline',
+            'description' => 'Publication de l’offre et des maquettes de parcours (admin).',
         ],
         'fiche' => [
             'label' => 'Fiches matières',
@@ -62,7 +68,7 @@ final class NotificationSettingsService
         ];
     }
 
-    public function getWorkflowsData(User $user, array $workflowNames = ['dpeParcours', 'fiche', 'changeRf', 'dpeFormation']): array
+    public function getWorkflowsData(User $user, array $workflowNames = ['dpeParcours', 'dpeParcoursPublication', 'fiche', 'changeRf', 'dpeFormation']): array
     {
         $out = [];
         foreach ($workflowNames as $wfName) {
@@ -94,12 +100,13 @@ final class NotificationSettingsService
             $places = [];
             foreach ($def->getPlaces() as $p) {
                 $meta = $wf->getMetadataStore()->getPlaceMetadata($p);
-                if (($meta['process'] ?? false) === true) {
+                $placeTransitions = $transitionsByPlace[$p] ?? [];
+                if (($meta['process'] ?? false) === true || $placeTransitions !== []) {
                     $places[] = [
                         'name' => $p,
                         'label' => $this->resolvePlaceLabel($p, $meta),
                         'resolved' => $this->resolver->resolveFor($user, $wfName, $p),
-                        'transitions' => $transitionsByPlace[$p] ?? [],
+                        'transitions' => $placeTransitions,
                     ];
                 }
             }

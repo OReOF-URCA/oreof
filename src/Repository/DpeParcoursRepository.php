@@ -32,15 +32,13 @@ class DpeParcoursRepository extends ServiceEntityRepository
         $query = $this->createQueryBuilder('d')
             ->innerJoin('d.formation', 'f')
             ->addSelect('f')
-            ->innerJoin(Mention::class, 'm', 'WITH', 'f.mention = m.id')
+            ->leftJoin(Mention::class, 'm', 'WITH', 'f.mention = m.id')
             ->where('d.campagneCollecte = :campagneCollecte')
             ->andWhere('f.composantePorteuse = :composante')
             ->setParameter('campagneCollecte', $campagneCollecte)
             ->setParameter('composante', $composante)
             ->orderBy('f.typeDiplome', 'ASC')
-
             ->addOrderBy('m.libelle', 'ASC')
-            ->addOrderBy('f.mentionTexte', 'ASC')
         ;
 
         return $query->getQuery()
@@ -52,7 +50,7 @@ class DpeParcoursRepository extends ServiceEntityRepository
         $query = $this->createQueryBuilder('d')
             ->innerJoin('d.formation', 'f')
             ->addSelect('f')
-            ->innerJoin(Mention::class, 'm', 'WITH', 'f.mention = m.id')
+            ->leftJoin(Mention::class, 'm', 'WITH', 'f.mention = m.id')
             ->where('d.campagneCollecte = :campagneCollecte')
             ->andWhere('f.composantePorteuse = :composante')
             ->setParameter('campagneCollecte', $campagneCollecte)
@@ -61,7 +59,6 @@ class DpeParcoursRepository extends ServiceEntityRepository
             ->andWhere("JSON_CONTAINS(d.etatValidation, :etatDpe) = 1")
             ->setParameter('etatDpe', json_encode([$typeValidation => 1]))
             ->addOrderBy('m.libelle', 'ASC')
-            ->addOrderBy('f.mentionTexte', 'ASC')
         ;
 
         return $query->getQuery()
@@ -77,14 +74,42 @@ class DpeParcoursRepository extends ServiceEntityRepository
         $query = $this->createQueryBuilder('d')
             ->innerJoin('d.formation', 'f')
             ->addSelect('f')
-            ->innerJoin(Mention::class, 'm', 'WITH', 'f.mention = m.id')
+            ->leftJoin(Mention::class, 'm', 'WITH', 'f.mention = m.id')
             ->where('d.campagneCollecte = :campagneCollecte')
             ->setParameter('campagneCollecte', $campagneCollecte)
             ->orderBy('f.typeDiplome', 'ASC')
             ->andWhere("JSON_CONTAINS(d.etatValidation, :etatDpe) = 1")
             ->setParameter('etatDpe', json_encode([$typeValidation => 1]))
+            ->addOrderBy('m.libelle', 'ASC');
+
+        if ($composante !== null) {
+            $query->andWhere('f.composantePorteuse = :composante')
+                ->setParameter('composante', $composante);
+        }
+
+        return $query->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * @return list<DpeParcours>
+     */
+    public function findByCampagneAndTypePublication(
+        CampagneCollecte $campagneCollecte,
+        string           $typePublication,
+        ?Composante      $composante = null,
+    ): array
+    {
+        $query = $this->createQueryBuilder('d')
+            ->innerJoin('d.formation', 'f')
+            ->addSelect('f')
+            ->leftJoin(Mention::class, 'm', 'WITH', 'f.mention = m.id')
+            ->where('d.campagneCollecte = :campagneCollecte')
+            ->setParameter('campagneCollecte', $campagneCollecte)
+            ->orderBy('f.typeDiplome', 'ASC')
+            ->andWhere('JSON_CONTAINS(d.etatPublication, :etatPub) = 1')
+            ->setParameter('etatPub', json_encode([$typePublication => 1]))
             ->addOrderBy('m.libelle', 'ASC')
-            ->addOrderBy('f.mentionTexte', 'ASC')
         ;
 
         if ($composante !== null) {
@@ -136,12 +161,13 @@ class DpeParcoursRepository extends ServiceEntityRepository
             ->addSelect('p')
             ->innerJoin('p.formation', 'f')
             ->addSelect('f')
+            ->leftJoin(Mention::class, 'm', 'WITH', 'f.mention = m.id')
             ->where('d.campagneCollecte = :campagneCollecte')
             ->andWhere('f.composantePorteuse = :composante')
             ->setParameter('campagneCollecte', $campagneCollecte)
             ->setParameter('composante', $composante)
             ->orderBy('f.typeDiplome', 'ASC')
-            ->addOrderBy('f.mentionTexte', 'ASC')
+            ->addOrderBy('m.libelle', 'ASC')
             ->addOrderBy('p.libelle', 'ASC')
         ;
 
@@ -156,6 +182,7 @@ class DpeParcoursRepository extends ServiceEntityRepository
             ->addSelect('p')
             ->innerJoin('p.formation', 'f')
             ->addSelect('f')
+            ->leftJoin(Mention::class, 'm', 'WITH', 'f.mention = m.id')
             ->where('d.campagneCollecte = :campagneCollecte')
             ->andWhere("JSON_CONTAINS(d.etatValidation, :etatDpe) = 1")
             ->setParameter('etatDpe', json_encode(['soumis_cfvu' => 1]))
@@ -167,7 +194,7 @@ class DpeParcoursRepository extends ServiceEntityRepository
             ->setParameter('campagneCollecte', $campagneCollecte)
             ->setParameter('composante', $composante)
             ->orderBy('f.typeDiplome', 'ASC')
-            ->addOrderBy('f.mentionTexte', 'ASC')
+            ->addOrderBy('m.libelle', 'ASC')
             ->addOrderBy('p.libelle', 'ASC')
         ;
 
@@ -181,6 +208,7 @@ class DpeParcoursRepository extends ServiceEntityRepository
         $query = $this->createQueryBuilder('d')
             ->innerJoin('d.formation', 'f')
             ->addSelect('f')
+            ->leftJoin(Mention::class, 'm', 'WITH', 'f.mention = m.id')
             ->where('d.campagneCollecte = :campagneCollecte')
             ->andWhere('d.etatReconduction = :etatReconduction')
             ->orWhere('d.etatReconduction = :etatReconduction2')
@@ -188,7 +216,7 @@ class DpeParcoursRepository extends ServiceEntityRepository
             ->setParameter('etatReconduction2', TypeModificationDpeEnum::MODIFICATION_MCCC_TEXTE)
             ->setParameter('campagneCollecte', $campagneCollecte)
             ->orderBy('f.typeDiplome', 'ASC')
-            ->addOrderBy('f.mentionTexte', 'ASC')
+            ->addOrderBy('m.libelle', 'ASC')
         ;
 
         return $query->getQuery()
@@ -230,7 +258,7 @@ class DpeParcoursRepository extends ServiceEntityRepository
             ->getResult();
     }
 
-    public function findByCampagneCollecte(CampagneCollecte $campagneCollecte, ?Composante $composante = null, bool $classique = true): array
+    public function findByCampagneCollecte(CampagneCollecte $campagneCollecte, ?Composante $composante = null, ?bool $classique = true): array
     {
         $qb = $this->createQueryBuilder('dp')
             ->join('dp.parcours', 'p')
@@ -243,13 +271,15 @@ class DpeParcoursRepository extends ServiceEntityRepository
             ->leftJoin('p.composanteInscription', 'pci')
             ->addSelect('p', 'f', 'cp', 'm', 'td', 'dom', 'fci', 'pci')
             ->where('dp.campagneCollecte = :campagneCollecte')
-            ->andWhere('COALESCE(f.classique, td.classique) = :classique')
             ->setParameter('campagneCollecte', $campagneCollecte)
-            ->setParameter('classique', $classique ? 1 : 0)
             ->orderBy('td.libelle', 'ASC')
             ->addOrderBy('m.libelle', 'ASC')
-            ->addOrderBy('f.mentionTexte', 'ASC')
             ->addOrderBy('p.libelle', 'ASC');
+
+        if ($classique !== null) {
+            $qb->andWhere('COALESCE(f.classique, td.classique) = :classique')
+                ->setParameter('classique', $classique ? 1 : 0);
+        }
 
         if ($composante !== null) {
             $qb->andWhere('f.composantePorteuse = :composante')
@@ -312,8 +342,8 @@ class DpeParcoursRepository extends ServiceEntityRepository
             'soumis_central',
             'soumis_cfvu',
             'valide_cfvu',
-            'valide_a_publier',
-            'publie',
+            'valide_sans_cfvu',
+            'valide_ses',
         ];
 
         $formationIds = [];

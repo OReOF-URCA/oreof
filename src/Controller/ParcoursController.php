@@ -741,6 +741,168 @@ class ParcoursController extends BaseController
         VersioningParcours $versioningParcours
     ): Response {
         //API V1
+        $dpeParcours = GetDpeParcours::getFromParcours($parcours);
+
+        if ($dpeParcours !== null && ($dpeParcours->isOffrePubliee() || $dpeParcours->isMaquettesPubliees())) {
+            $formation = $parcours->getFormation();
+            if ($formation !== null && !$formation->isClassique()) {
+                throw $this->createNotFoundException('Formation non classique exclue de l\'API V1.');
+            }
+
+            $typeDiplome = $formation?->getTypeDiplome();
+
+            if ($dpeParcours->isMaquettesPubliees()) {
+                $currentCfvuVersion = $versioningParcours->getLastCfvuVersion($parcours);
+                if ($currentCfvuVersion !== null) {
+                    $urlMaquetteJson = $this->generateUrl(
+                        'app_parcours_export_maquette_json_validee_cfvu',
+                        ['parcours' => $parcours->getId()],
+                        UrlGenerator::ABSOLUTE_URL
+                    );
+                    $urlMaquettePdf = $this->generateUrl(
+                        'app_parcours_mccc_export_cfvu_valid',
+                        ['parcours' => $parcours->getId(), 'format' => 'simplifie'],
+                        UrlGenerator::ABSOLUTE_URL
+                    );
+                    if (
+                        $versioningParcours->versionFilesExist($currentCfvuVersion)
+                        && $dpeParcours->getEtatValidationPlace() !== 'valide_sans_cfvu'
+                    ) {
+                        $versionData = $versioningParcours->loadParcoursFromVersion($currentCfvuVersion);
+                        $ects = $versionData['dto']->heuresEctsFormation->sommeFormationEcts ?? 0;
+                        $urlFichePdf = $this->generateUrl(
+                            'app_parcours_export_pdf_versioning',
+                            ['parcours' => $parcours->getId()],
+                            UrlGenerator::ABSOLUTE_URL
+                        );
+                    } else {
+                        $ects = $typeDiplome !== null
+                            ? ($this->typeDiplomeResolver->fromTypeDiplome($typeDiplome)->calcul($parcours)->heuresEctsFormation->sommeFormationEcts ?? 0)
+                            : 0;
+                        $urlFichePdf = $this->generateUrl(
+                            'app_parcours_export',
+                            ['parcours' => $parcours->getId()],
+                            UrlGenerator::ABSOLUTE_URL
+                        );
+                    }
+                } else {
+                    $urlMaquetteJson = $this->generateUrl(
+                        'app_parcours_export_maquette_json',
+                        ['parcours' => $parcours->getId()],
+                        UrlGenerator::ABSOLUTE_URL
+                    );
+                    $urlMaquettePdf = $this->generateUrl(
+                        'app_parcours_mccc_export',
+                        ['parcours' => $parcours->getId(), '_format' => 'pdf'],
+                        UrlGenerator::ABSOLUTE_URL
+                    );
+                    $urlFichePdf = $this->generateUrl(
+                        'app_parcours_export',
+                        ['parcours' => $parcours->getId()],
+                        UrlGenerator::ABSOLUTE_URL
+                    );
+                    $ects = $typeDiplome !== null
+                        ? ($this->typeDiplomeResolver->fromTypeDiplome($typeDiplome)->calcul($parcours)->heuresEctsFormation->sommeFormationEcts ?? 0)
+                        : 0;
+                }
+            } else {
+                $urlFichePdf = $this->generateUrl(
+                    'app_parcours_export',
+                    ['parcours' => $parcours->getId()],
+                    UrlGenerator::ABSOLUTE_URL
+                );
+                $ancestorVersion = $versioningParcours->resolveLastCfvuAncestorVersion($parcours);
+                $ancestorParcours = $ancestorVersion?->getParcours();
+                if ($ancestorVersion !== null && $ancestorParcours !== null) {
+                    $urlMaquetteJson = $this->generateUrl(
+                        'app_parcours_export_maquette_json_validee_cfvu',
+                        ['parcours' => $ancestorParcours->getId()],
+                        UrlGenerator::ABSOLUTE_URL
+                    );
+                    $urlMaquettePdf = $this->generateUrl(
+                        'app_parcours_mccc_export_cfvu_valid',
+                        ['parcours' => $ancestorParcours->getId(), 'format' => 'simplifie'],
+                        UrlGenerator::ABSOLUTE_URL
+                    );
+                    if ($versioningParcours->versionFilesExist($ancestorVersion)) {
+                        $versionData = $versioningParcours->loadParcoursFromVersion($ancestorVersion);
+                        $ects = $versionData['dto']->heuresEctsFormation->sommeFormationEcts ?? 0;
+                    } else {
+                        $ancestorTd = $ancestorParcours->getFormation()?->getTypeDiplome();
+                        $ects = $ancestorTd !== null
+                            ? ($this->typeDiplomeResolver->fromTypeDiplome($ancestorTd)->calcul($ancestorParcours)->heuresEctsFormation->sommeFormationEcts ?? 0)
+                            : 0;
+                    }
+                } else {
+                    $urlMaquetteJson = $this->generateUrl(
+                        'app_parcours_export_maquette_json_minimum',
+                        ['parcours' => $parcours->getId()],
+                        UrlGenerator::ABSOLUTE_URL
+                    );
+                    $urlMaquettePdf = '#';
+                    $ects = $typeDiplome !== null
+                        ? ($this->typeDiplomeResolver->fromTypeDiplome($typeDiplome)->calcul($parcours)->heuresEctsFormation->sommeFormationEcts ?? 0)
+                        : 0;
+                }
+            }
+
+            $localisationMetadata = ['-'];
+            $loc = $parcours->getLocalisation();
+            if ($loc !== null && $loc->getLibelle() !== null) {
+                $localisationMetadata = [$loc->getLibelle()];
+            } else {
+                $villeArray = $formation?->getLocalisationMention()?->toArray();
+                if ($villeArray !== null && count($villeArray) > 0) {
+                    $localisationMetadata = array_map(
+                        static fn($ville) => $ville->getLibelle(),
+                        $villeArray
+                    );
+                }
+            }
+
+            $faculteEcoleInstitut = ['-'];
+            $ci = $parcours->getComposanteInscription();
+            if ($ci !== null && $ci->getLibelle() !== null) {
+                $composanteInscriptionParent = $ci->getComposanteParent();
+                $faculteEcoleInstitut = [$composanteInscriptionParent === null ? $ci->getLibelle() : $composanteInscriptionParent->getLibelle()];
+            } elseif ($formation !== null && count($formation->getComposantesInscription()->toArray()) > 0) {
+                $faculteEcoleInstitut = array_map(
+                    static fn($composanteInscription) => $composanteInscription->getLibelle(),
+                    $formation->getComposantesInscription()->toArray()
+                );
+            }
+
+            $typeF = [$typeDiplome?->getLibelle() ?? '-'];
+            $typeParcours = $parcours->getTypeParcours();
+            $lasTypeP = [
+                TypeParcoursEnum::TYPE_PARCOURS_LAS1,
+                TypeParcoursEnum::TYPE_PARCOURS_LAS23,
+                TypeParcoursEnum::TYPE_PARCOURS_LAS123,
+            ];
+            $isDiplomeInge = in_array($typeDiplome?->getLibelleCourt() ?? '-', ['DI', 'CMI', 'CPI'], true);
+            if ($typeParcours === TypeParcoursEnum::TYPE_PARCOURS_CPI || $isDiplomeInge) {
+                $typeF[] = 'Diplôme d’ingénieur / CMI / CPI';
+            } elseif (in_array($typeParcours, $lasTypeP, true)) {
+                $typeF[] = 'Licence Accès Santé';
+            }
+
+            return new JsonResponse([
+                'description' => '',
+                'ects' => $ects,
+                'metadata' => [
+                    'domaine' => $formation?->getDomaine()?->getLibelle() ?? '-',
+                    'type-formation' => $typeF,
+                    'localisation' => $localisationMetadata,
+                    'faculte-ecole-institut' => $faculteEcoleInstitut,
+                    'public-concerne' => $parcours->getRegimeInscription() ?? [],
+                    'niveau-francais' => $parcours->getNiveauFrancais()?->libelle() ?? '-',
+                ],
+                'xml-lheo' => $this->generateUrl('app_parcours_export_xml_lheo', ['parcours' => $parcours->getId()], UrlGenerator::ABSOLUTE_URL),
+                'fiche-pdf' => $urlFichePdf,
+                'maquette-pdf' => $urlMaquettePdf,
+                'maquette-json' => $urlMaquetteJson,
+            ]);
+        }
 
         $parcoursVersion = $entityManager
             ->getRepository(ParcoursVersioning::class)
@@ -853,10 +1015,6 @@ class ParcoursController extends BaseController
         Parcours            $parcours,
         EntityManagerInterface $entityManager
     ): Response {
-        $optionsArray = GetDpeParcours::getFromParcours($parcours)
-            ->getCampagneCollecte()
-            ->getPublicationOptions() ?? [];
-
         // Pas de PDF pour N+1
         $urlMaquettePdf = "#";
 

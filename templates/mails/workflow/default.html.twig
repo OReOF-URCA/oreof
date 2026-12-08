@@ -1,16 +1,21 @@
 {% extends 'mails/base_mail.html.twig' %}
 
 {% block content %}
-    <p>Bonjour {{ user.display }},</p>
-    <p>{{ eventKey is defined ? eventKey : '' }}</p>
-    <p>{{ wf is defined ? wf : '' }}</p>
-    <p>{{ path is defined ? path : '' }}</p>
+    <p>Bonjour{{ user is defined and user != null ? ' ' ~ user.display : '' }},</p>
     <p>
         Un événement « {{ eventKey|default('') }} » a eu lieu pour
-        {% if hasParcours %}
+        {% if hasParcours is defined and hasParcours and parcours is defined and parcours != null and formation is defined and formation != null %}
         le parcours <strong>{{ parcours.libelle }}</strong> de la formation <strong>{{ formation.displayLong }}</strong>
-    {% else %}
+    {% elseif fiche is defined and fiche != null %}
+        la fiche matière <strong>{{ fiche.libelle }}</strong>
+    {% elseif formation is defined and formation != null %}
         la formation <strong>{{ formation.displayLong }}</strong>
+    {% else %}
+        un dossier ORéOF
         {% endif %}.
     </p>
+    {% if motif is defined and motif %}
+        <p>Motif / précisions :</p>
+        <p>{{ motif|nl2br|raw }}</p>
+    {% endif %}
 {% endblock %}

@@ -39,12 +39,15 @@ final class SyntheseButtonsExtension extends AbstractExtension
     public function getButtons(Parcours $parcours): SyntheseButtonSet
     {
         $lastDpe = $parcours->getDpeParcours()->last();
-        $etat = $lastDpe?->getEtatValidation() ?? [];
+        $isValidatedOrPublished = $lastDpe instanceof \App\Entity\DpeParcours && (
+                in_array($lastDpe->getEtatValidationPlace(), ['valide_cfvu', 'valide_sans_cfvu', 'valide_ses'], true)
+                || $lastDpe->isPublie()
+            );
 
         $context = new SyntheseButtonsContext(
-            $lastDpe->getEtatReconduction() === TypeModificationDpeEnum::MODIFICATION_MCCC_TEXTE, //si modif de maquette alors version,
+            $lastDpe instanceof \App\Entity\DpeParcours && $lastDpe->getEtatReconduction() === TypeModificationDpeEnum::MODIFICATION_MCCC_TEXTE, //si modif de maquette alors version,
             $this->authorizationChecker->isGranted('ROLE_ADMIN'),
-            $etat === ['valide_a_publier' => 1] || $etat === ['publie' => 1],
+            $isValidatedOrPublished,
             $parcours->getParcoursOrigineCopie() === null
         );
 

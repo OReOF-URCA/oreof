@@ -11,20 +11,22 @@ namespace App\DTO;
 
 use App\Entity\ChangeRf;
 use App\Entity\Composante;
+use App\Entity\DpeFormation;
 use App\Entity\DpeParcours;
 use App\Entity\Etablissement;
 use App\Entity\FicheMatiere;
 use App\Entity\Formation;
 use App\Entity\Parcours;
-use App\Entity\User;
 
 class WorkFlowData
 {
-    public ?Composante $composante;
-    public ?DpeParcours $dpeParcours;
-    public ?Parcours $parcours;
-    public ?Formation $formation;
-    public ?FicheMatiere $fiche;
+    public ?Composante $composante = null;
+    public ?DpeParcours $dpeParcours = null;
+    public ?Parcours $parcours = null;
+    public ?Formation $formation = null;
+    public ?FicheMatiere $fiche = null;
+    public ?ChangeRf $changeRf = null;
+    public ?DpeFormation $dpeFormation = null;
     public ?bool $hasParcours = false;
 
     public function __construct(object $data)
@@ -32,10 +34,6 @@ class WorkFlowData
         switch (get_class($data)) {
             case Composante::class:
                 $this->composante = $data;
-                $this->parcours = null;
-                $this->formation = null;
-                $this->dpeParcours = null;
-                $this->fiche = null;
                 break;
             case DpeParcours::class:
                 $this->dpeParcours = $data;
@@ -43,7 +41,6 @@ class WorkFlowData
                 $this->formation = $this->parcours?->getFormation() ?? $data->getFormation();
                 $this->hasParcours = $this->parcours?->isParcoursDefaut() === false;
                 $this->composante = $this->formation?->getComposantePorteuse();
-                $this->fiche = null;
                 break;
             case Parcours::class:
                 $this->parcours = $data;
@@ -51,7 +48,6 @@ class WorkFlowData
                 $this->hasParcours = $this->parcours->isParcoursDefaut() === false;
                 $this->composante = $this->formation?->getComposantePorteuse();
                 $this->dpeParcours = $this->parcours->getDpeParcours()->first() ?: null;
-                $this->fiche = null;
                 break;
             case Formation::class:
                 $this->formation = $data;
@@ -59,7 +55,6 @@ class WorkFlowData
                 $this->dpeParcours = $this->formation->getDpeParcours()->first() ?: null;
                 $this->parcours = $this->dpeParcours?->getParcours();
                 $this->hasParcours = $this->parcours?->isParcoursDefaut() === false;
-                $this->fiche = null;
                 break;
             case FicheMatiere::class:
                 $this->fiche = $data;
@@ -67,7 +62,17 @@ class WorkFlowData
                 $this->formation = $this->parcours?->getFormation();
                 $this->hasParcours = $this->parcours?->isParcoursDefaut() === false;
                 $this->composante = $this->formation?->getComposantePorteuse();
-                $this->dpeParcours = $this->parcours?->getDpeParcours()->first();
+                $this->dpeParcours = $this->parcours?->getDpeParcours()->first() ?: null;
+                break;
+            case ChangeRf::class:
+                $this->changeRf = $data;
+                $this->formation = $data->getFormation();
+                $this->composante = $this->formation?->getComposantePorteuse();
+                break;
+            case DpeFormation::class:
+                $this->dpeFormation = $data;
+                $this->formation = $data->getFormation();
+                $this->composante = $this->formation?->getComposantePorteuse();
                 break;
             default:
                 break;
@@ -82,6 +87,9 @@ class WorkFlowData
             'parcours' => $this->parcours,
             'formation' => $this->formation,
             'fiche' => $this->fiche,
+            'demande' => $this->changeRf,
+            'changeRf' => $this->changeRf,
+            'dpeFormation' => $this->dpeFormation,
             'hasParcours' => $this->hasParcours,
         ];
     }
@@ -109,12 +117,12 @@ class WorkFlowData
         return $this->composante?->getEtablissement();
     }
 
-    public function getEmailCentral(): string
+    public function getEmailCentral(): ?string
     {
         return $this->getEtablissement()?->getEmailCentral();
     }
 
-    public function getEmailOreof(): string
+    public function getEmailOreof(): ?string
     {
         return $this->getEtablissement()?->getEmailOreof();
     }

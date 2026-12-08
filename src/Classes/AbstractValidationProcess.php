@@ -108,6 +108,7 @@ abstract class AbstractValidationProcess
             'validation',
             'form',
             'timeline_modules',
+            'hide_when_timeline_closed',
         ];
     }
 
@@ -147,6 +148,7 @@ abstract class AbstractValidationProcess
             'validation' => [],
             'form' => [],
             'timeline_modules' => [],
+            'hide_when_timeline_closed' => false,
         ]);
 
         $resolver->setAllowedTypes('label', ['null', 'string']);
@@ -166,6 +168,7 @@ abstract class AbstractValidationProcess
         $resolver->setAllowedTypes('validation', 'array');
         $resolver->setAllowedTypes('form', 'array');
         $resolver->setAllowedTypes('timeline_modules', ['array', 'null']);
+        $resolver->setAllowedTypes('hide_when_timeline_closed', 'bool');
 
         return $resolver;
     }

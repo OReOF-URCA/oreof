@@ -23,6 +23,7 @@ menu.admin.menu_publication: 'Publication et export'
 menu.admin.menu_suivi: 'Suivi de campagne'
 menu.admin.menu_validation: Validation
 menu.admin.pilotage: Pilotage
+menu.admin.publication_dpe: 'Publication de l''offre & maquettes'
 menu.admin.statistiques_offre: "Statistiques et synthèse de l'offre"
 menu.admin.tour_de_controle: 'Tour de contrôle & SLA'
 menu.admin.validation_dpe: 'Validation DPE'
@@ -182,6 +183,8 @@ page.app_parcours_lheo_invalid_list.title: "Contrôle LHEO de l'offre"
 page.app_plaquette.description: 'Générer et consulter les plaquettes des formations.'
 page.app_plateforme_adminission_index.description: "Configurer les plateformes d'admission."
 page.app_plateforme_adminission_index.title: "Plateformes d''admission"
+page.app_publication_dpe_index.description: 'Gérer la publication des parcours (offre de formation et maquettes).'
+page.app_publication_dpe_index.title: 'Gestion des publications'
 page.app_rythme_formation_index.description: 'Gérer les rythmes de formation.'
 page.app_rythme_formation_index.title: 'Rythmes de formation'
 page.app_section_administration.description: Administration

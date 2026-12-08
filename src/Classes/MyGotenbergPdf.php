@@ -71,9 +71,10 @@ class MyGotenbergPdf
             );
         }
 
-        if (array_key_exists('attachment', $this->options) && $this->options['attachment'] === false) {
-            $result->setDisposition(HeaderUtils::DISPOSITION_INLINE);
-        }
+        $disposition = (array_key_exists('attachment', $this->options) && $this->options['attachment'] === false)
+            ? HeaderUtils::DISPOSITION_INLINE
+            : HeaderUtils::DISPOSITION_ATTACHMENT;
+        $result->setDisposition($disposition);
 
         return $result->stream();
     }

@@ -28,6 +28,7 @@ final class WorkflowTransitionMetaDto
         public readonly ?ModalFormMetaDto $form,
         public readonly ?string           $viewTemplate,
         public readonly ?string           $validationStep,
+        public readonly bool $hideWhenTimelineClosed = false,
     )
     {
     }

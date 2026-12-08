@@ -16,6 +16,7 @@ use App\DTO\DotView;
 use App\Enums\BadgeEnumInterface;
 use App\Enums\EtatChangeRfEnum;
 use App\Enums\EtatDpeEnum;
+use App\Enums\EtatPublicationEnum;
 use App\Enums\TypeParcoursEnum;
 use App\Enums\TypeModificationDpeEnum;
 use App\Enums\ValidationStatusEnum;
@@ -116,6 +117,32 @@ final class BadgePresenter
                 label: EtatDpeEnum::from(strtolower($etat))->libelle(),
                 variant: EtatDpeEnum::from(strtolower($etat))->getBadgeVariant(),
             ),
+            $stateValues,
+        );
+    }
+
+    /**
+     * @return list<BadgeView>
+     */
+    public function fromEtatPublicationStates(array $etats): array
+    {
+        $stateValues = $this->normalizeStates($etats);
+        if ($stateValues === []) {
+            return [new BadgeView(
+                label: EtatPublicationEnum::non_publie->libelle(),
+                variant: EtatPublicationEnum::non_publie->getBadgeVariant(),
+            )];
+        }
+
+        return array_map(
+            static function (string $etat): BadgeView {
+                $enum = EtatPublicationEnum::tryFrom(strtolower($etat)) ?? EtatPublicationEnum::non_publie;
+
+                return new BadgeView(
+                    label: $enum->libelle(),
+                    variant: $enum->getBadgeVariant(),
+                );
+            },
             $stateValues,
         );
     }

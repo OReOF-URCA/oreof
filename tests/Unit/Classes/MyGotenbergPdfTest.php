@@ -15,6 +15,7 @@ use Sensiolabs\GotenbergBundle\Builder\BuilderInterface;
 use Sensiolabs\GotenbergBundle\Builder\Result\GotenbergFileResult;
 use Sensiolabs\GotenbergBundle\Enumeration\EmulatedMediaType;
 use Sensiolabs\GotenbergBundle\GotenbergPdfInterface;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\HttpKernel\KernelInterface;
 use Twig\Environment;
@@ -339,6 +340,81 @@ final class MyGotenbergPdfTest extends TestCase
 
         $this->expectException(\Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException::class);
         $pdf->render('pdf/commentaires.html.twig', ['titre' => 'Test'], 'test');
+    }
+
+    public function testRenderForcesAttachmentDispositionByDefaultAndInlineWhenRequested(): void
+    {
+        $dispositions = [];
+        $makeBuilder = function () use (&$dispositions): BuilderInterface {
+            $result = $this->createStub(GotenbergFileResult::class);
+            $result->method('setDisposition')->willReturnCallback(function (string $disposition) use (&$dispositions, $result): GotenbergFileResult {
+                $dispositions[] = $disposition;
+
+                return $result;
+            });
+            $result->method('stream')->willReturn(new StreamedResponse(static fn() => null, 200));
+
+            return new class ($result) implements BuilderInterface {
+                public function __construct(private readonly GotenbergFileResult $result)
+                {
+                }
+
+                public function content(string $template, array $context = []): self
+                {
+                    return $this;
+                }
+
+                public function header(string $template, array $context = []): self
+                {
+                    return $this;
+                }
+
+                public function footer(string $template, array $context = []): self
+                {
+                    return $this;
+                }
+
+                public function emulatedMediaType(EmulatedMediaType $mediaType): self
+                {
+                    return $this;
+                }
+
+                public function printBackground(): self
+                {
+                    return $this;
+                }
+
+                public function paperSize(float $width, float $height): self
+                {
+                    return $this;
+                }
+
+                public function margins(float $top, float $bottom, float $left, float $right): self
+                {
+                    return $this;
+                }
+
+                public function landscape(): self
+                {
+                    return $this;
+                }
+
+                public function fileName(string $fileName): self
+                {
+                    return $this;
+                }
+
+                public function generate(): GotenbergFileResult
+                {
+                    return $this->result;
+                }
+            };
+        };
+
+        $this->createPdfService($makeBuilder())->render('pdf/commentaires.html.twig', ['titre' => 'Test'], 'test');
+        $this->createPdfService($makeBuilder())->render('pdf/commentaires.html.twig', ['titre' => 'Test'], 'test', ['attachment' => false]);
+
+        self::assertSame([HeaderUtils::DISPOSITION_ATTACHMENT, HeaderUtils::DISPOSITION_INLINE], $dispositions);
     }
 
     protected function setUp(): void

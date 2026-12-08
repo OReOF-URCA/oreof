@@ -128,6 +128,13 @@ final readonly class PilotageMenuProvider implements MenuProviderInterface
                 )->requiresRole('ROLE_ADMIN')->inColumn('menu.admin.menu_validation'),
 
                 MenuItem::link(
+                    'pilotage.publication_dpe',
+                    'menu.admin.publication_dpe',
+                    'app_publication_dpe_index',
+                    icon: 'ph:globe',
+                )->requiresRole('ROLE_ADMIN')->inColumn('menu.admin.menu_publication'),
+
+                MenuItem::link(
                     'pilotage.controle_lheo',
                     'menu.admin.controle_lheo',
                     'app_parcours_lheo_invalid_list',

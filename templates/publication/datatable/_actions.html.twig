@@ -1,0 +1,69 @@
+{% set parcours = item.parcours %}
+{% set formation = parcours.formation %}
+
+<div class="flex flex-wrap justify-end gap-1.5">
+    {% if formation.hasParcours and formation.parcours|length > 0 %}
+        <twig:Button
+                href="{{ path('parcours_v2_voir', {parcours: parcours.id}) }}"
+                variant="info"
+                size="sm"
+                icon="icon:eye"
+                label="Voir"
+                tooltip="Voir le parcours"
+                target="_blank"
+                rel="noopener noreferrer"
+                :centered="false"
+        />
+        <twig:Button
+                href="{{ path('app_parcours_state', {parcours: parcours.id}) }}"
+                variant="success"
+                size="sm"
+                icon="ph:binoculars-light"
+                label="Vérifier"
+                tooltip="Vérifier la saisie"
+                dataAction="click->modalturbo#open"
+                :centered="false"
+        />
+    {% else %}
+        <twig:Button
+                href="{{ path('formation_v2_voir', {'slug': formation.slug}) }}"
+                variant="info"
+                size="sm"
+                icon="icon:eye"
+                label="Voir"
+                tooltip="Voir la formation"
+                target="_blank"
+                rel="noopener noreferrer"
+                :centered="false"
+        />
+        <twig:Button
+                href="{{ path('app_formation_state', {slug: formation.slug}) }}"
+                variant="success"
+                size="sm"
+                icon="ph:binoculars-light"
+                label="Vérifier"
+                tooltip="Vérifier la saisie"
+                dataAction="click->modalturbo#open"
+                :centered="false"
+        />
+    {% endif %}
+
+    {% set transitionsByPlace = hasTransitions(item, 'publication') %}
+    {% for stateTransitions in transitionsByPlace %}
+        {% for keyTrans, transition in stateTransitions %}
+            {% if transition.meta.display|default(true) %}
+                {% set btnIcon = transition.meta.button_icon|default('ph:globe') %}
+                <twig:Button
+                        href="{{ path('parcours_process_apply', {type: transition.meta.type|default('valider'), dpeParcours: item.id, transition: keyTrans, workflow: 'dpeParcoursPublication'}) }}"
+                        variant="{{ transition.meta.button_class|default('primary') }}"
+                        size="sm"
+                        :icon="':' in btnIcon ? btnIcon : 'ph:globe'"
+                        label="{{ ('btn.validation.parcours.' ~ keyTrans)|trans({}, 'process') }}"
+                        tooltip="{{ ('title.validation.parcours.' ~ keyTrans)|trans({}, 'process') }}"
+                        dataAction="click->modalturbo#open"
+                        :centered="false"
+                />
+            {% endif %}
+        {% endfor %}
+    {% endfor %}
+</div>

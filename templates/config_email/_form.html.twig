@@ -1,56 +1,153 @@
 {% form_theme form 'communs/form_theme_v2.html.twig' %}
+<div {{ stimulus_controller('email-template', {
+    previewUrl: path('admin_email_template_preview'),
+    defaultUrl: path('admin_email_template_default'),
+    sendTestUrl: path('admin_email_template_send_test'),
+}) }}>
 {{ form_start(form) }}
+    {{ form_errors(form) }}
 
 <div class="grid gap-6 lg:grid-cols-2">
     <div class="space-y-6">
         <div class="rounded-2xl border border-secondary-200 bg-white p-5 shadow-sm dark:border-secondary-700 dark:bg-secondary-900">
-            <div class="mb-4">
-                <h3 class="text-base font-semibold text-secondary-900 dark:text-secondary-100">Contenu du template</h3>
-                <p class="mt-1 text-sm text-secondary-600 dark:text-secondary-300">
-                    Renseignez l'objet, les variantes et le corps de l'email.
-                </p>
+            <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <h3 class="text-base font-semibold text-secondary-900 dark:text-secondary-100">Événement et
+                        options</h3>
+                    <p class="mt-1 text-sm text-secondary-600 dark:text-secondary-300">
+                        Sélectionnez la transition cible, le statut d'activation et l'habillage du mail.
+                    </p>
+                </div>
+                <twig:Button
+                        type="button"
+                        variant="secondary"
+                        :outline="true"
+                        :soft="false"
+                        size="sm"
+                        icon="icon:download"
+                        label="Charger le modèle par défaut"
+                        dataAction="email-template#loadDefaultTemplate"
+                        tooltip="Pré-remplir avec le modèle Twig par défaut de cette transition"
+                />
             </div>
 
             <div class="space-y-4">
-                {{ form_row(form.workflow, {attr: {'data-email-template-target':'workflow'}}) }}
-                {{ form_row(form.subject) }}
-                {{ form_row(form.subjects) }}
-                {{ form_row(form.bodyHtml) }}
-                {{ form_row(form.bodyText) }}
+                {{ form_row(form.workflow, {attr: {'data-email-template-target': 'workflow'}}) }}
+                <div class="grid gap-3 rounded-xl border border-secondary-200 bg-secondary-50/70 p-3.5 sm:grid-cols-2 dark:border-secondary-700 dark:bg-secondary-800/40">
+                    <div>{{ form_row(form.isActive) }}</div>
+                    <div>{{ form_row(form.useBaseLayout) }}</div>
+                </div>
             </div>
         </div>
 
         <div class="rounded-2xl border border-secondary-200 bg-white p-5 shadow-sm dark:border-secondary-700 dark:bg-secondary-900">
-            <div class="mb-4 flex items-center justify-between gap-3">
+            <div class="mb-4">
+                <h3 class="text-base font-semibold text-secondary-900 dark:text-secondary-100">Objet et corps du
+                    mail</h3>
+                <p class="mt-1 text-sm text-secondary-600 dark:text-secondary-300">
+                    Cliquez dans le champ souhaité puis sélectionnez une variable ci-dessous pour l'insérer au curseur.
+                </p>
+            </div>
+
+            <div class="space-y-4">
+                {{ form_row(form.subject) }}
+
+                <details
+                        class="rounded-xl border border-secondary-200 bg-secondary-50/60 p-3.5 dark:border-secondary-700 dark:bg-secondary-800/40"
+                        {% if form.subjectParcours.vars.data or form.subjectParcoursDefaut.vars.data or not form.subjectParcours.vars.valid or not form.subjectParcoursDefaut.vars.valid %}open{% endif %}>
+                    <summary class="cursor-pointer text-sm font-medium text-secondary-800 dark:text-secondary-200">
+                        Variantes d'objet selon le type de formation (optionnel)
+                    </summary>
+                    <div class="mt-3 space-y-3">
+                        {{ form_row(form.subjectParcours) }}
+                        {{ form_row(form.subjectParcoursDefaut) }}
+                    </div>
+                </details>
+
+                <div>
+                    <div class="mb-1.5 flex flex-wrap items-center gap-1 rounded-lg border border-secondary-200 bg-secondary-50 p-1.5 dark:border-secondary-700 dark:bg-secondary-800/60">
+                        <span class="px-2 text-[11px] font-medium uppercase tracking-wide text-secondary-500 dark:text-secondary-400">
+                            Mise en forme HTML :
+                        </span>
+                        <button type="button" data-action="click->email-template#formatHtml" data-tag="p"
+                                class="rounded px-2 py-0.5 text-xs font-medium text-secondary-700 hover:bg-white hover:shadow-xs dark:text-secondary-200 dark:hover:bg-secondary-700">
+                            Paragraphe
+                        </button>
+                        <button type="button" data-action="click->email-template#formatHtml" data-tag="strong"
+                                class="rounded px-2 py-0.5 text-xs font-bold text-secondary-700 hover:bg-white hover:shadow-xs dark:text-secondary-200 dark:hover:bg-secondary-700">
+                            Gras
+                        </button>
+                        <button type="button" data-action="click->email-template#formatHtml" data-tag="em"
+                                class="rounded px-2 py-0.5 text-xs italic text-secondary-700 hover:bg-white hover:shadow-xs dark:text-secondary-200 dark:hover:bg-secondary-700">
+                            Italique
+                        </button>
+                        <button type="button" data-action="click->email-template#formatHtml" data-tag="ul"
+                                class="rounded px-2 py-0.5 text-xs font-medium text-secondary-700 hover:bg-white hover:shadow-xs dark:text-secondary-200 dark:hover:bg-secondary-700">
+                            Liste
+                        </button>
+                        <button type="button" data-action="click->email-template#formatHtml" data-tag="a"
+                                class="rounded px-2 py-0.5 text-xs font-medium text-secondary-700 underline hover:bg-white hover:shadow-xs dark:text-secondary-200 dark:hover:bg-secondary-700">
+                            Lien
+                        </button>
+                        <button type="button" data-action="click->email-template#formatHtml" data-tag="br"
+                                class="rounded px-2 py-0.5 text-xs font-medium text-secondary-700 hover:bg-white hover:shadow-xs dark:text-secondary-200 dark:hover:bg-secondary-700">
+                            Saut de ligne
+                        </button>
+                    </div>
+                    {{ form_row(form.bodyHtml) }}
+                </div>
+
+                {{ form_row(form.bodyText) }}
+
+                <details
+                        class="rounded-xl border border-secondary-200 bg-secondary-50/60 p-3.5 dark:border-secondary-700 dark:bg-secondary-800/40"
+                        {% if form.inAppTitle.vars.data or form.inAppBody.vars.data or not form.inAppTitle.vars.valid or not form.inAppBody.vars.valid %}open{% endif %}>
+                    <summary class="cursor-pointer text-sm font-medium text-secondary-800 dark:text-secondary-200">
+                        Notification applicative in-app (optionnel)
+                    </summary>
+                    <div class="mt-3 space-y-3">
+                        {{ form_row(form.inAppTitle) }}
+                        {{ form_row(form.inAppBody) }}
+                    </div>
+                </details>
+            </div>
+        </div>
+
+        <div class="rounded-2xl border border-secondary-200 bg-white p-5 shadow-sm dark:border-secondary-700 dark:bg-secondary-900">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h3 class="text-base font-semibold text-secondary-900 dark:text-secondary-100">Variables
                         disponibles</h3>
-                    <p class="mt-1 text-sm text-secondary-600 dark:text-secondary-300">Cliquez sur une variable pour
-                        l’insérer.</p>
+                    <p class="mt-1 text-sm text-secondary-600 dark:text-secondary-300">
+                        Cliquez sur une variable pour l’insérer dans le champ actif.
+                    </p>
                 </div>
-                <span class="rounded-full bg-secondary-100 px-3 py-1 text-xs font-medium text-secondary-600 dark:bg-secondary-800 dark:text-secondary-300">
-                    Aperçu dynamique
-                </span>
+                <input type="search"
+                       placeholder="Filtrer les variables..."
+                       data-action="input->email-template#filterVariables"
+                       class="w-full rounded-lg border border-secondary-300 bg-white px-2.5 py-1 text-xs text-secondary-900 placeholder-secondary-400 focus:border-primary-500 focus:outline-none sm:w-48 dark:border-secondary-600 dark:bg-secondary-900 dark:text-secondary-100">
             </div>
 
             <div class="flex max-h-64 flex-wrap gap-2 overflow-auto rounded-xl border border-dashed border-secondary-200 bg-secondary-50 p-3 dark:border-secondary-700 dark:bg-secondary-800/50">
                 {% for k, desc in variables %}
-                    <twig:Button
-                            type="button"
-                            variant="secondary"
-                            :outline="true"
-                            :soft="false"
-                            size="sm"
-                            icon="icon:add"
-                            label="{{ k }}"
-                            dataAction="email-template#insertToken"
-                            :attr="{
-                                'data-token-value': '{{ ' ~ k ~ ' }}',
-                                title: desc,
-                                'data-bs-toggle': 'tooltip',
-                                'data-bs-placement': 'bottom'
-                            }"
-                    />
+                    <span data-email-template-target="variableChip" data-variable-search="{{ (k ~ ' ' ~ desc)|lower }}">
+                        <twig:Button
+                                type="button"
+                                variant="secondary"
+                                :outline="true"
+                                :soft="false"
+                                size="sm"
+                                icon="icon:add"
+                                label="{{ k }}"
+                                dataAction="email-template#insertToken"
+                                :attr="{
+                                    'data-token-value': '{{ ' ~ k ~ ' }}',
+                                    title: desc,
+                                    'data-bs-toggle': 'tooltip',
+                                    'data-bs-placement': 'bottom'
+                                }"
+                        />
+                    </span>
                 {% endfor %}
             </div>
         </div>
@@ -67,32 +164,52 @@
         </div>
     </div>
 
-    <div class="space-y-6">
+    <div class="space-y-6 lg:sticky lg:top-4 lg:self-start">
         <div class="rounded-2xl border border-secondary-200 bg-white p-5 shadow-sm dark:border-secondary-700 dark:bg-secondary-900">
-            <div class="mb-4 flex items-center justify-between gap-3">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h3 class="text-base font-semibold text-secondary-900 dark:text-secondary-100">Aperçu</h3>
                     <p class="mt-1 text-sm text-secondary-600 dark:text-secondary-300">
                         Les données affichées ici sont fictives.
                     </p>
                 </div>
+                <twig:Button
+                        type="button"
+                        variant="primary"
+                        :outline="true"
+                        :soft="false"
+                        size="sm"
+                        icon="icon:mail"
+                        label="M'envoyer un test"
+                        dataAction="email-template#sendTestEmail"
+                        tooltip="Envoyer cet aperçu vers votre adresse email"
+                />
             </div>
 
             <div class="space-y-4">
+                <div data-email-template-target="testFeedback" class="hidden rounded-xl border p-3 text-xs"></div>
+
                 <div>
-                    <label class="mb-2 block text-sm font-medium text-secondary-700 dark:text-secondary-200"
-                           for="variantes">
-                        Variante de sujet
+                    <label class="mb-1.5 block text-sm font-medium text-secondary-700 dark:text-secondary-200"
+                           for="preview-context-parcours">
+                        Simulation du contexte
                     </label>
                     <select
-                            id="variantes"
+                            id="preview-context-parcours"
                             class="w-full rounded-lg border border-secondary-300 bg-white px-3 py-2 text-sm text-secondary-900 shadow-sm outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-200 dark:border-secondary-600 dark:bg-secondary-900 dark:text-secondary-100"
-                            data-email-template-target="subjectVariant"
+                            data-email-template-target="hasParcours"
                             data-action="change->email-template#updatePreview">
-                        <option value="">(par défaut)</option>
-                        {# Les options seront régénérées côté JS à partir de subjectsJson #}
+                        <option value="">Sujet par défaut</option>
+                        <option value="1">Formation avec parcours (variante parcours)</option>
+                        <option value="0">Parcours par défaut / sans parcours (variante parcours_par_defaut)</option>
                     </select>
                 </div>
+
+                <div data-email-template-target="previewError"
+                     class="hidden rounded-xl border border-danger-300 bg-danger-50 p-3 text-xs text-danger-800 dark:border-danger-800 dark:bg-danger-950/40 dark:text-danger-200"></div>
+
+                <div data-email-template-target="previewWarnings"
+                     class="hidden rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"></div>
 
                 <div class="rounded-xl border border-secondary-200 bg-secondary-50 p-4 dark:border-secondary-700 dark:bg-secondary-800/50">
                     <div class="text-xs font-medium uppercase tracking-wide text-secondary-500 dark:text-secondary-400">
@@ -104,12 +221,13 @@
 
                 <div class="rounded-xl border border-secondary-200 bg-white p-4 dark:border-secondary-700 dark:bg-secondary-900">
                     <div class="mb-3 text-xs font-medium uppercase tracking-wide text-secondary-500 dark:text-secondary-400">
-                        Version HTML
+                        Version HTML (rendu isolé)
                     </div>
-                    <div
+                    <iframe
+                            title="Aperçu HTML de l'email"
+                            sandbox=""
                             data-email-template-target="previewIframe"
-                            class="min-h-[20rem] overflow-auto rounded-lg border border-secondary-200 bg-white p-3 dark:border-secondary-700 dark:bg-secondary-950">
-                    </div>
+                            class="h-80 w-full rounded-lg border border-secondary-200 bg-white dark:border-secondary-700"></iframe>
                 </div>
 
                 <div class="rounded-xl border border-secondary-200 bg-white p-4 dark:border-secondary-700 dark:bg-secondary-900">
@@ -119,7 +237,7 @@
                     <pre
                             id="preview-text"
                             data-email-template-target="previewText"
-                            class="mb-0 min-h-28 whitespace-pre-wrap rounded-lg bg-secondary-50 p-3 text-sm text-secondary-800 dark:bg-secondary-950 dark:text-secondary-100"></pre>
+                            class="mb-0 min-h-24 whitespace-pre-wrap rounded-lg bg-secondary-50 p-3 text-sm text-secondary-800 dark:bg-secondary-950 dark:text-secondary-100"></pre>
                 </div>
             </div>
         </div>
@@ -127,3 +245,4 @@
 </div>
 
 {{ form_end(form) }}
+</div>

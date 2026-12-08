@@ -16,28 +16,40 @@ class EmailTemplateRepository extends ServiceEntityRepository
         parent::__construct($registry, EmailTemplate::class);
     }
 
-    //    /**
-    //     * @return EmailTemplate[] Returns an array of EmailTemplate objects
-    //     */
-    //    public function findByExampleField($value): array
-    //    {
-    //        return $this->createQueryBuilder('e')
-    //            ->andWhere('e.exampleField = :val')
-    //            ->setParameter('val', $value)
-    //            ->orderBy('e.id', 'ASC')
-    //            ->setMaxResults(10)
-    //            ->getQuery()
-    //            ->getResult()
-    //        ;
-    //    }
+    public function findOneForWorkflowAndTransition(string $workflow, string $transition, bool $onlyActive = true): ?EmailTemplate
+    {
+        $keys = [sprintf('%s_%s', $workflow, $transition)];
+        if ($workflow === 'changeRf') {
+            $keys[] = sprintf('rf_%s', $transition);
+        }
 
-    //    public function findOneBySomeField($value): ?EmailTemplate
-    //    {
-    //        return $this->createQueryBuilder('e')
-    //            ->andWhere('e.exampleField = :val')
-    //            ->setParameter('val', $value)
-    //            ->getQuery()
-    //            ->getOneOrNullResult()
-    //        ;
-    //    }
+        foreach ($keys as $key) {
+            $criteria = ['workflow' => $key];
+            if ($onlyActive) {
+                $criteria['isActive'] = true;
+            }
+            $tpl = $this->findOneBy($criteria);
+            if ($tpl instanceof EmailTemplate) {
+                return $tpl;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @return array<string, EmailTemplate>
+     */
+    public function findAllIndexedByWorkflow(): array
+    {
+        $indexed = [];
+        foreach ($this->findAll() as $tpl) {
+            $wf = $tpl->getWorkflow();
+            if (is_string($wf) && $wf !== '') {
+                $indexed[$wf] = $tpl;
+            }
+        }
+
+        return $indexed;
+    }
 }

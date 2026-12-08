@@ -7,7 +7,6 @@ use App\Entity\CampagneCollecte;
 use App\Entity\DpeParcours;
 use App\Entity\Formation;
 use App\Entity\Parcours;
-use App\Entity\ParcoursVersioning;
 use App\Enums\CampagnePublicationTagEnum;
 use App\Enums\TypeModificationDpeEnum;
 use DateTime;
@@ -22,20 +21,16 @@ class ApiJsonExport
 
     private GetHistorique $getHistorique;
 
-    private VersioningParcours $versioningParcours;
-
     private UrlGeneratorInterface $router;
 
     public function __construct(
         EntityManagerInterface $entityManager,
         GetHistorique $getHistorique,
-        VersioningParcours $versioningParcours,
         UrlGeneratorInterface $router,
     )
     {
         $this->entityManager = $entityManager;
         $this->getHistorique = $getHistorique;
-        $this->versioningParcours = $versioningParcours;
         $this->router = $router;
     }
 
@@ -94,51 +89,44 @@ class ApiJsonExport
                 $tParcours = [];
                 /** @var Parcours $parcours */
                 foreach ($formation->getParcours() as $parcours) {
-                    $lastVersion = $this->entityManager->getRepository(ParcoursVersioning::class)
-                        ->findLastCfvuVersion($parcours);
-                    if ($isV2 === false) {
-                        $checkIsValidCurrentYearParcours = count($lastVersion) > 0 && $lheoXmlService->isValidLHEO($parcours);
-                        if(($parcours->getFormation()->getTypeDiplome()->isClassique() ?? false) === false) {
-                            $checkIsValidCurrentYearParcours = false;
-                        }
-                    } elseif ($isV2 === true) {
-                        $checkIsValidCurrentYearParcours = count($lastVersion) > 0 && $lheoV2->isValidLHEO($parcours);
+                    $dpeParcours = $parcours->getDpeParcours()?->last();
+                    if (
+                        !$dpeParcours instanceof DpeParcours
+                        || $dpeParcours->getCampagneCollecte()?->getId() !== $campagneCourante->getId()
+                    ) {
+                        continue;
                     }
-                    if ($checkIsValidCurrentYearParcours) {
-                        $lastVersionData = null;
-                        if ($this->versioningParcours->versionFilesExist($lastVersion[0])) {
-                            try {
-                                $lastVersionData = $this->versioningParcours->loadParcoursFromVersion($lastVersion[0]);
-                            } catch (\Throwable) {
-                                $lastVersionData = null;
-                            }
-                        }
 
-                        $libelle = $lastVersionData !== null && isset($lastVersionData['parcours'])
-                            ? $lastVersionData['parcours']->getDisplay()
-                            : $parcours->getDisplay();
+                    $isClassique = $formation->isClassique();
+
+                    if ($isV2 === false) {
+                        $checkIsValidCurrentYearParcours = $isClassique
+                            && $dpeParcours->isOffrePubliee()
+                            && ($lheoXmlService === null || $lheoXmlService->isValidLHEO($parcours));
+                    } else {
+                        $checkIsValidCurrentYearParcours = $dpeParcours->isOffrePubliee()
+                            && ($lheoV2 === null || $lheoV2->isValidLHEO($parcours));
+                    }
+
+                    if ($checkIsValidCurrentYearParcours) {
+                        $libelle = $parcours->getDisplay();
 
                         $parcoursData = [
                             'id_old' => $parcours->getParcoursOrigineCopie()?->getId(),
                             'id' => $parcours->getId(),
                             'libelle' => $libelle,
                             'url' => $isV2
-                                ? $urlPrefix . $this->router->generate('api_site_web_v2_parcours_cfvu_valid',
-                                    ['parcours' => $lastVersion[0]->getParcours()->getId()])
+                                ? $urlPrefix . $this->router->generate(
+                                    'api_site_web_v2_parcours_cfvu_valid',
+                                    ['parcours' => $parcours->getId()]
+                                )
                                 : $urlPrefix . $this->router->generate(
                                     'app_parcours_export_json_urca_cfvu_valid',
-                                    ['parcours' => $lastVersion[0]->getParcours()->getId()]
-                            )
+                                    ['parcours' => $parcours->getId()]
+                                ),
                         ];
                         if ($isV2) {
-                            $parcoursVersionObj = ($lastVersionData !== null && isset($lastVersionData['parcours']) && $lastVersionData['parcours'] instanceof Parcours)
-                                ? $lastVersionData['parcours']
-                                : $parcours;
-                            $codesRome = $parcoursVersionObj->getCodesRomeNormalized();
-                            if (empty($codesRome)) {
-                                $codesRome = $parcours->getCodesRomeNormalized();
-                            }
-
+                            $codesRome = $parcours->getCodesRomeNormalized();
                             $lienCourt = ($parcours->getLienCourt() !== null && $parcours->getLienCourt() !== '') ? $parcours->getLienCourt() : '';
 
                             $parcoursData['annee'] = $campagneCourante->getAnnee();
@@ -150,27 +138,29 @@ class ApiJsonExport
                         }
                         $tParcours[] = $parcoursData;
 
-                        $dateValideCfvu = $this->getHistorique
-                            ->getHistoriqueParcoursLastStep($parcours->getDpeParcours()->last(), 'valide_cfvu')
-                            ?->getDate();
-
-                        $dateValideAPublier = $this->getHistorique
-                            ->getHistoriqueParcoursLastStep($parcours->getDpeParcours()->last(), 'valide_a_publier')
-                            ?->getDate();
-
-                        if ($dateValideCfvu !== null) {
-                            $dateValidationFormation[] = $dateValideCfvu;
-                        }
-                        if ($dateValideAPublier !== null) {
-                            $dateValidationFormation[] = $dateValideAPublier;
+                        foreach ([
+                                     $dpeParcours->getDatePublicationMaquettes(),
+                                     $dpeParcours->getDatePublicationOffre(),
+                                     $this->getHistorique->getHistoriqueParcoursLastStep($dpeParcours, 'publie_maquettes')?->getDate(),
+                                     $this->getHistorique->getHistoriqueParcoursLastStep($dpeParcours, 'publie_offre')?->getDate(),
+                                     $this->getHistorique->getHistoriqueParcoursLastStep($dpeParcours, 'valide_cfvu')?->getDate(),
+                                     $this->getHistorique->getHistoriqueParcoursLastStep($dpeParcours, 'valide_sans_cfvu')?->getDate(),
+                                     $this->getHistorique->getHistoriqueParcoursLastStep($dpeParcours, 'valide_ses')?->getDate(),
+                                     $this->getHistorique->getHistoriqueParcoursLastStep($dpeParcours, 'valide_a_publier')?->getDate(),
+                                 ] as $candidateDate) {
+                            if ($candidateDate !== null) {
+                                $dateValidationFormation[] = $candidateDate;
+                            }
                         }
                         ++$countParcoursCampagneActuelle;
-
                     }
                 }
                 // Date de validation : la plus récente des dates de publication de parcours
                 if (count($dateValidationFormation) > 0) {
-                    rsort($dateValidationFormation);
+                    usort(
+                        $dateValidationFormation,
+                        static fn(\DateTimeInterface $a, \DateTimeInterface $b): int => $b->getTimestamp() <=> $a->getTimestamp()
+                    );
                     $dateValidationFormation = $dateValidationFormation[0];
                 } else {
                     $dateValidationFormation = null;
@@ -226,12 +216,12 @@ class ApiJsonExport
                 $addedParcours = [];
                 foreach ($formationAnneeSuivante->getParcours() as $parcoursAnneeSuivante) {
                     if ($isV2 === false) {
-                        $checkIsValidNextYearParcours = $lheoXmlService->isValidLHEO($parcoursAnneeSuivante);
-                        if (($parcoursAnneeSuivante?->getFormation()?->getTypeDiplome()?->isClassique() ?? false) === false) {
+                        $checkIsValidNextYearParcours = $lheoXmlService === null || $lheoXmlService->isValidLHEO($parcoursAnneeSuivante);
+                        if (($parcoursAnneeSuivante?->getFormation()?->isClassique() ?? false) === false) {
                             $checkIsValidNextYearParcours = false;
                         }
-                    } elseif ($isV2 === true) {
-                        $checkIsValidNextYearParcours = $lheoV2->isValidLHEO($parcoursAnneeSuivante);
+                    } else {
+                        $checkIsValidNextYearParcours = $lheoV2 === null || $lheoV2->isValidLHEO($parcoursAnneeSuivante);
                     }
                     if ($checkIsValidNextYearParcours) {
                         $dpeParcoursToAdd = $parcoursAnneeSuivante->getDpeParcours()?->last();

@@ -76,14 +76,7 @@ class SemestreMutualisableRepository extends ServiceEntityRepository
                     $qb->leftJoin(Mention::class, 'sem_m', 'WITH', 'sem_fo.mention = sem_m.id');
                     $joinedSemMention = true;
                 }
-                $qb->addOrderBy(
-                    'CASE
-                        WHEN sem_fo.mention IS NOT NULL THEN sem_m.libelle
-                        WHEN sem_fo.mentionTexte IS NOT NULL THEN sem_fo.mentionTexte
-                        ELSE sem_fo.mentionTexte
-                        END',
-                    $direction
-                );
+                $qb->addOrderBy('sem_m.libelle', $direction);
             } elseif ($sort === 'composante') {
                 if (!$joinedSParcours) {
                     $qb->leftJoin(Parcours::class, 's_p', 'WITH', 's.parcours = s_p.id');
@@ -111,14 +104,7 @@ class SemestreMutualisableRepository extends ServiceEntityRepository
                     $qb->leftJoin(Mention::class, 's_m', 'WITH', 's_fo.mention = s_m.id');
                     $joinedSMention = true;
                 }
-                $qb->addOrderBy(
-                    'CASE
-                        WHEN s_fo.mention IS NOT NULL THEN s_m.libelle
-                        WHEN s_fo.mentionTexte IS NOT NULL THEN s_fo.mentionTexte
-                        ELSE s_fo.mentionTexte
-                        END',
-                    $direction
-                );
+                $qb->addOrderBy('s_m.libelle', $direction);
             } elseif ($sort === 'parcours') {
                 if (!$joinedSParcours) {
                     $qb->leftJoin(Parcours::class, 's_p', 'WITH', 's.parcours = s_p.id');

@@ -66,7 +66,7 @@ class NotificationSettingsServiceTest extends TestCase
         $this->assertCount(1, $workflows);
         $wf = $workflows[0];
         $this->assertSame('dpeParcours', $wf['name']);
-        $this->assertSame('Parcours DPE', $wf['label']);
+        $this->assertSame('Parcours DPE (validation)', $wf['label']);
         $this->assertSame('ph:tree-structure', $wf['icon']);
         $this->assertNotEmpty($wf['description']);
 
@@ -79,5 +79,44 @@ class NotificationSettingsServiceTest extends TestCase
         $t = $place['transitions'][0];
         $this->assertSame('valider_rf', $t['name']);
         $this->assertSame('Valider le parcours', $t['label']);
+
+        $this->assertArrayHasKey('dpeParcoursPublication', NotificationSettingsService::WORKFLOW_CONFIG);
+    }
+
+    public function testGetWorkflowsDataIncludesPlacesWithProcessFalseWhenTheyHaveOutgoingTransitions(): void
+    {
+        $registry = $this->createStub(Registry::class);
+        $em = $this->createStub(EntityManagerInterface::class);
+        $repo = $this->createStub(EntityRepository::class);
+        $repo->method('findOneBy')->willReturn(null);
+        $em->method('getRepository')->willReturn($repo);
+
+        $resolver = new NotificationPreferenceResolver($em);
+        $translator = $this->createStub(TranslatorInterface::class);
+        $translator->method('trans')->willReturnCallback(static fn(string $key): string => $key);
+
+        $t1 = new Transition('valider_tacite_composante', 'tacite_reconduction', 'soumis_conseil');
+        $metadataStore = new InMemoryMetadataStore(
+            workflowMetadata: [],
+            placesMetadata: [
+                'tacite_reconduction' => ['process' => false, 'label' => 'Tacite reconduction'],
+                'valide_sans_cfvu' => ['process' => false, 'label' => 'Validé sans CFVU'],
+            ],
+            transitionsMetadata: new \SplObjectStorage()
+        );
+
+        $definition = new Definition(['tacite_reconduction', 'valide_sans_cfvu'], [$t1], null, $metadataStore);
+        $workflow = new Workflow($definition, null, null, 'dpeParcours');
+        $registry->method('get')->willReturn($workflow);
+
+        $service = new NotificationSettingsService($registry, $em, $resolver, $translator);
+        $workflows = $service->getWorkflowsData(new User(), ['dpeParcours']);
+
+        $this->assertCount(1, $workflows);
+        $places = $workflows[0]['places'];
+        $this->assertCount(1, $places);
+        $this->assertSame('tacite_reconduction', $places[0]['name']);
+        $this->assertCount(1, $places[0]['transitions']);
+        $this->assertSame('valider_tacite_composante', $places[0]['transitions'][0]['name']);
     }
 }

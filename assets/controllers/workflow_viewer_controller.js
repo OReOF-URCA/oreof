@@ -112,7 +112,8 @@ export default class extends Controller {
                         'target-arrow-shape': 'triangle',
                         'arrow-scale': 1.2,
                         'curve-style': 'bezier',
-                        'label': 'data(label)',
+                        'label': 'data(graphLabel)',
+                        'text-wrap': 'wrap',
                         'font-size': '10px',
                         'font-weight': 500,
                         'color': edgeLabelColor,
@@ -300,12 +301,13 @@ export default class extends Controller {
         // Transitions entrantes
         const incomingHtml = raw.incomingTransitions && raw.incomingTransitions.length > 0
             ? raw.incomingTransitions.map(t => `
-                <div class="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 text-xs flex items-center justify-between">
+                <div class="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 text-xs flex items-center justify-between gap-2">
                     <div>
                         <span class="font-medium text-slate-900 dark:text-slate-100 block">${t.title}</span>
-                        <span class="text-[11px] text-slate-500">Depuis : ${t.from.join(', ')}</span>
+                        <span class="text-[11px] text-slate-500 block">Depuis : ${t.from.join(', ')}</span>
+                        ${this.renderTimelineInlineBadges(t)}
                     </div>
-                    <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300">${t.type}</span>
+                    <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 shrink-0">${t.type}</span>
                 </div>
             `).join('')
             : '<p class="text-xs text-slate-400 italic">Aucune transition entrante (état initial).</p>';
@@ -313,12 +315,13 @@ export default class extends Controller {
         // Transitions sortantes
         const outgoingHtml = raw.outgoingTransitions && raw.outgoingTransitions.length > 0
             ? raw.outgoingTransitions.map(t => `
-                <div class="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 text-xs flex items-center justify-between">
+                <div class="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 text-xs flex items-center justify-between gap-2">
                     <div>
                         <span class="font-medium text-slate-900 dark:text-slate-100 block">${t.title}</span>
-                        <span class="text-[11px] text-slate-500">Vers : ${t.to.join(', ')}</span>
+                        <span class="text-[11px] text-slate-500 block">Vers : ${t.to.join(', ')}</span>
+                        ${this.renderTimelineInlineBadges(t)}
                     </div>
-                    <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300">${t.type}</span>
+                    <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 shrink-0">${t.type}</span>
                 </div>
             `).join('')
             : '<p class="text-xs text-slate-400 italic">Aucune transition sortante (état terminal).</p>';
@@ -343,6 +346,29 @@ export default class extends Controller {
                 </div>
             </div>
         `;
+    }
+
+    renderTimelineInlineBadges(transition) {
+        const modules = transition.timelineModules || [];
+        const fallback = transition.timelineFallback;
+        const hideWhenClosed = Boolean(transition.hideWhenTimelineClosed);
+
+        if (modules.length === 0 && !fallback && !hideWhenClosed) {
+            return '';
+        }
+
+        const badges = [];
+        modules.forEach(mod => {
+            badges.push(`<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-violet-100 dark:bg-violet-900/50 text-violet-800 dark:text-violet-200 text-[10px] font-semibold"><i class="ph ph-clock mr-1"></i>${mod}</span>`);
+        });
+        if (modules.length === 0 && fallback) {
+            badges.push(`<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-violet-100/70 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 text-[10px] font-medium"><i class="ph ph-clock mr-1"></i>${fallback} (défaut)</span>`);
+        }
+        if (hideWhenClosed) {
+            badges.push(`<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200 text-[10px] font-semibold"><i class="ph ph-eye-slash mr-1"></i>masquée si fermée</span>`);
+        }
+
+        return `<div class="mt-1 flex flex-wrap gap-1">${badges.join('')}</div>`;
     }
 
     displayEdgeInDrawer(raw, data, sourceLabel, targetLabel) {
@@ -379,6 +405,23 @@ export default class extends Controller {
                 Action directe sans formulaire modal requis.
                </div>`;
 
+        // Contrainte Timeline (pour information)
+        const timelineModules = raw.timelineModules || [];
+        const timelineFallback = raw.timelineFallback;
+        const hasTimelineInfo = timelineModules.length > 0 || timelineFallback || raw.hideWhenTimelineClosed;
+        const timelineHtml = hasTimelineInfo
+            ? `<div class="p-3 rounded-lg bg-violet-50 dark:bg-violet-950/40 border border-violet-200 dark:border-violet-800 mb-3">
+                <span class="text-[11px] font-semibold text-violet-700 dark:text-violet-300 block uppercase tracking-wider mb-1.5">
+                    <i class="ph ph-clock mr-1"></i> Contrainte Timeline (campagne)
+                </span>
+                <div class="flex flex-wrap gap-1.5">
+                    ${timelineModules.map(mod => `<span class="px-2 py-0.5 rounded bg-violet-200 dark:bg-violet-800 text-violet-900 dark:text-violet-100 text-xs font-bold">${mod}</span>`).join('')}
+                    ${timelineModules.length === 0 && timelineFallback ? `<span class="px-2 py-0.5 rounded bg-violet-200/80 dark:bg-violet-800/80 text-violet-900 dark:text-violet-100 text-xs font-semibold">${timelineFallback} (défaut réouverture)</span>` : ''}
+                    ${raw.hideWhenTimelineClosed ? `<span class="px-2 py-0.5 rounded bg-amber-200 dark:bg-amber-800 text-amber-900 dark:text-amber-100 text-xs font-bold"><i class="ph ph-eye-slash mr-1"></i>Masquée si période fermée</span>` : ''}
+                </div>
+               </div>`
+            : '';
+
         // Destinataires d'emails
         const recipientsHtml = raw.recipients && raw.recipients.length > 0
             ? `<div class="p-3 rounded-lg bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 mb-3">
@@ -409,6 +452,7 @@ export default class extends Controller {
 
         this.drawerContentTarget.innerHTML = `
             ${pathHtml}
+            ${timelineHtml}
             ${formHtml}
             ${recipientsHtml}
             ${buttonConfigHtml}

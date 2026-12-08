@@ -243,6 +243,56 @@ SQL;
             );
         }
 
+        if ($this->tableExists('dpe_parcours')) {
+            if (!$this->columnExists('dpe_parcours', 'etat_publication')) {
+                $sql['Ajout dpe_parcours.etat_publication'] = 'ALTER TABLE dpe_parcours ADD etat_publication JSON NOT NULL';
+                $sql['Initialisation dpe_parcours.etat_publication'] = "UPDATE dpe_parcours SET etat_publication = JSON_OBJECT('non_publie', 1)";
+                $sql['Reprise dpe_parcours.publie'] = <<<'SQL'
+                    UPDATE dpe_parcours d
+                    LEFT JOIN formation f ON d.formation_id = f.id
+                    LEFT JOIN type_diplome td ON f.type_diplome_id = td.id
+                    SET d.etat_publication = JSON_OBJECT('publie_maquettes', 1),
+                        d.etat_validation = CASE
+                            WHEN f.id IS NOT NULL AND COALESCE(f.classique, td.classique, 1) = 0 THEN JSON_OBJECT('valide_ses', 1)
+                            ELSE JSON_OBJECT('valide_cfvu', 1)
+                        END
+                    WHERE JSON_CONTAINS(d.etat_validation, '{"publie":1}') = 1
+                SQL;
+                $sql['Reprise dpe_parcours.valide_a_publier'] = <<<'SQL'
+                    UPDATE dpe_parcours d
+                    LEFT JOIN formation f ON d.formation_id = f.id
+                    LEFT JOIN type_diplome td ON f.type_diplome_id = td.id
+                    SET d.etat_publication = JSON_OBJECT('a_publier_maquettes', 1),
+                        d.etat_validation = CASE
+                            WHEN f.id IS NOT NULL AND COALESCE(f.classique, td.classique, 1) = 0 THEN JSON_OBJECT('valide_ses', 1)
+                            ELSE JSON_OBJECT('valide_cfvu', 1)
+                        END
+                    WHERE JSON_CONTAINS(d.etat_validation, '{"valide_a_publier":1}') = 1
+                SQL;
+            }
+            if (!$this->columnExists('dpe_parcours', 'date_publication_offre')) {
+                $sql['Ajout dpe_parcours.date_publication_offre'] = 'ALTER TABLE dpe_parcours ADD date_publication_offre DATE DEFAULT NULL';
+            }
+            if (!$this->columnExists('dpe_parcours', 'date_publication_maquettes')) {
+                $sql['Ajout dpe_parcours.date_publication_maquettes'] = 'ALTER TABLE dpe_parcours ADD date_publication_maquettes DATE DEFAULT NULL';
+            }
+        }
+
+        if ($this->tableExists('email_template')) {
+            if (!$this->columnExists('email_template', 'is_active')) {
+                $sql['Ajout email_template.is_active'] = 'ALTER TABLE email_template ADD is_active TINYINT(1) DEFAULT 1 NOT NULL';
+            }
+            if (!$this->columnExists('email_template', 'use_base_layout')) {
+                $sql['Ajout email_template.use_base_layout'] = 'ALTER TABLE email_template ADD use_base_layout TINYINT(1) DEFAULT 1 NOT NULL';
+            }
+            if (!$this->columnExists('email_template', 'in_app_title')) {
+                $sql['Ajout email_template.in_app_title'] = 'ALTER TABLE email_template ADD in_app_title LONGTEXT DEFAULT NULL';
+            }
+            if (!$this->columnExists('email_template', 'in_app_body')) {
+                $sql['Ajout email_template.in_app_body'] = 'ALTER TABLE email_template ADD in_app_body LONGTEXT DEFAULT NULL';
+            }
+        }
+
         return $sql;
     }
 
@@ -384,7 +434,6 @@ SQL;
             'contact' => "CHANGE nom nom VARCHAR(50) DEFAULT NULL, CHANGE prenom prenom VARCHAR(50) DEFAULT NULL, CHANGE telephone telephone VARCHAR(20) DEFAULT NULL, CHANGE email email VARCHAR(255) DEFAULT NULL",
             'type_ec' => "CHANGE type type VARCHAR(30) DEFAULT NULL",
             'plateforme_admission' => "CHANGE configuration configuration JSON NOT NULL, CHANGE definition_champs definition_champs JSON NOT NULL, CHANGE color color VARCHAR(15) DEFAULT NULL, CHANGE mode_export mode_export VARCHAR(30) DEFAULT 'global' NOT NULL",
-            'formation_demande' => "CHANGE date_validation_dpe date_validation_dpe DATETIME DEFAULT NULL, CHANGE mention_texte mention_texte VARCHAR(255) DEFAULT NULL",
             'mccc' => "CHANGE type_epreuve type_epreuve JSON DEFAULT NULL, CHANGE duree duree TIME DEFAULT NULL, CHANGE options options JSON DEFAULT NULL",
             'mention' => "CHANGE sigle sigle VARCHAR(20) DEFAULT NULL, CHANGE code_apogee code_apogee VARCHAR(1) DEFAULT NULL",
             'help' => "CHANGE title title VARCHAR(255) DEFAULT NULL, CHANGE centres_show centres_show JSON NOT NULL",
@@ -398,7 +447,7 @@ SQL;
             'change_parcours' => "CHANGE payload payload JSON NOT NULL, CHANGE date_approuved date_approuved DATETIME DEFAULT NULL, CHANGE action_type action_type LONGTEXT NOT NULL, CHANGE action_status action_status LONGTEXT NOT NULL",
             'semestre' => "CHANGE code_apogee code_apogee VARCHAR(10) DEFAULT NULL, CHANGE validation_status validation_status VARCHAR(16) DEFAULT NULL, CHANGE validation_dirty validation_dirty TINYINT NOT NULL DEFAULT 1, CHANGE validation_updated_at validation_updated_at DATETIME DEFAULT NULL",
             'type_diplome' => "CHANGE libelle_court libelle_court VARCHAR(50) DEFAULT NULL, CHANGE logo logo JSON DEFAULT NULL",
-            'formation' => "CHANGE mention_texte mention_texte VARCHAR(255) DEFAULT NULL, CHANGE code_rncp code_rncp VARCHAR(10) DEFAULT NULL, CHANGE regime_inscription regime_inscription JSON DEFAULT NULL, CHANGE structure_semestres structure_semestres JSON DEFAULT NULL, CHANGE etat_dpe etat_dpe JSON DEFAULT NULL, CHANGE etat_steps etat_steps JSON NOT NULL, CHANGE sigle sigle VARCHAR(255) DEFAULT NULL, CHANGE remplissage remplissage JSON DEFAULT NULL, CHANGE code_mention_apogee code_mention_apogee VARCHAR(1) DEFAULT NULL, CHANGE etat_reconduction etat_reconduction VARCHAR(255) DEFAULT NULL",
+            'formation' => "CHANGE code_rncp code_rncp VARCHAR(10) DEFAULT NULL, CHANGE regime_inscription regime_inscription JSON DEFAULT NULL, CHANGE structure_semestres structure_semestres JSON DEFAULT NULL, CHANGE etat_dpe etat_dpe JSON DEFAULT NULL, CHANGE etat_steps etat_steps JSON NOT NULL, CHANGE sigle sigle VARCHAR(255) DEFAULT NULL, CHANGE remplissage remplissage JSON DEFAULT NULL, CHANGE code_mention_apogee code_mention_apogee VARCHAR(1) DEFAULT NULL, CHANGE etat_reconduction etat_reconduction VARCHAR(255) DEFAULT NULL",
             'composante' => "CHANGE tel_standard tel_standard VARCHAR(10) DEFAULT NULL, CHANGE tel_complementaire tel_complementaire VARCHAR(10) DEFAULT NULL, CHANGE mail_contact mail_contact VARCHAR(255) DEFAULT NULL, CHANGE url_site url_site VARCHAR(255) DEFAULT NULL, CHANGE etat_composante etat_composante JSON DEFAULT NULL, CHANGE sigle sigle VARCHAR(20) DEFAULT NULL, CHANGE code_composante code_composante VARCHAR(3) DEFAULT NULL, CHANGE code_apogee code_apogee VARCHAR(2) DEFAULT NULL, CHANGE plaquette_rubriques plaquette_rubriques JSON DEFAULT NULL, CHANGE header_plaquette header_plaquette VARCHAR(255) DEFAULT NULL, CHANGE footer_plaquette footer_plaquette VARCHAR(255) DEFAULT NULL",
             'workflow_role_notification_config' => "CHANGE destinataires destinataires JSON NOT NULL, CHANGE copies copies JSON NOT NULL",
             'fiche_matiere_versioning' => "CHANGE version_timestamp version_timestamp DATETIME DEFAULT NULL",

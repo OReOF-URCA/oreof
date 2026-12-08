@@ -37,5 +37,23 @@ final class WorkflowEmailNotificationHandlerTest extends TestCase
         self::assertInstanceOf(Email::class, $sentEmail);
         self::assertCount(1, $sentEmail->getTo());
         self::assertSame('dest@univ-reims.fr', $sentEmail->getTo()[0]->getAddress());
+        self::assertNull($sentEmail->getTextBody());
+    }
+
+    public function testAttachesPlainTextBodyWhenProvided(): void
+    {
+        $sentEmail = null;
+        $mailer = $this->createMock(MailerInterface::class);
+        $mailer->expects(self::once())
+            ->method('send')
+            ->willReturnCallback(static function (Email $email) use (&$sentEmail): void {
+                $sentEmail = $email;
+            });
+
+        $handler = new WorkflowEmailNotificationHandler($mailer);
+        $handler(new WorkflowEmailNotification(['dest@univ-reims.fr'], 'Notification', '<p>Ok</p>', [], 'Texte brut OK'));
+
+        self::assertInstanceOf(Email::class, $sentEmail);
+        self::assertSame('Texte brut OK', $sentEmail->getTextBody());
     }
 }

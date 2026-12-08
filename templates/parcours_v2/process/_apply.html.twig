@@ -21,7 +21,11 @@
 
 {% form_theme form 'communs/form_theme_v2.html.twig' %}
 {{ form_start(form, {
-    action: path('parcours_process_apply', { dpeParcours: dpeParcours.id, transition: transition,type: metaDto.type
+    action: path('parcours_process_apply', {
+        dpeParcours: dpeParcours.id,
+        transition: transition,
+        type: metaDto.type,
+        workflow: workflowName|default('dpeParcours')
     }) }) }}
 {{ form_widget(form) }}
 {{ form_end(form) }}

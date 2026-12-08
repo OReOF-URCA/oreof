@@ -1,0 +1,24 @@
+{% extends 'mails/base_mail.html.twig' %}
+
+{% block content %}
+    <p>Bonjour{% if user is defined and user != null %} {{ user.display }}{% endif %},</p>
+
+    <p>
+        Le SES a émis des réserves sur les corrections transmises suite à la CFVU pour
+        {% if hasParcours is defined and hasParcours and parcours is defined and parcours != null and formation is defined and formation != null %}
+        le parcours <strong>{{ parcours.libelle }}</strong> de la formation <strong>{{ formation.displayLong }}</strong>
+    {% elseif formation is defined and formation != null %}
+        la formation <strong>{{ formation.displayLong }}</strong>
+        {% endif %}.
+    </p>
+
+    {% if motif is defined and motif %}
+        <p><strong>Motif / réserves :</strong><br>{{ motif|nl2br }}</p>
+    {% endif %}
+
+    {% if parcours is defined and parcours != null and parcours.id != null %}
+        <p>Vous pouvez consulter et ajuster le dossier en cliquant sur le lien suivant :<br>
+            <a href="{{ url('parcours_v2_modifier', {'parcours': parcours.id}) }}">{{ url('parcours_v2_modifier', {'parcours': parcours.id}) }}</a>
+        </p>
+    {% endif %}
+{% endblock %}

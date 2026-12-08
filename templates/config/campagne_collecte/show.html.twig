@@ -159,18 +159,19 @@
                     <span>Paramétrage & Publication</span>
                 </h3>
 
+                {% set publicationTagLabels = {
+                    'annee_archivee': 'Année archivée',
+                    'annee_courante': 'Année courante (N)',
+                    'annee_suivante': 'Année suivante (N+1)'
+                } %}
                 <dl class="space-y-3 text-sm">
                     <div class="flex justify-between border-b border-secondary-100 pb-2 dark:border-secondary-800">
-                        <dt class="text-secondary-500">Campagne consolidée</dt>
-                        <dd class="font-semibold text-text">{{ campagne_collecte.isFinished ? 'Oui' : 'Non' }}</dd>
-                    </div>
-                    <div class="flex justify-between border-b border-secondary-100 pb-2 dark:border-secondary-800">
-                        <dt class="text-secondary-500">Publication activée</dt>
+                        <dt class="text-secondary-500">Publication (API) activée</dt>
                         <dd class="font-semibold text-text">{{ campagne_collecte.enablePublication ? 'Oui' : 'Non' }}</dd>
                     </div>
                     <div class="flex justify-between border-b border-secondary-100 pb-2 dark:border-secondary-800">
-                        <dt class="text-secondary-500">Tag de publication</dt>
-                        <dd class="font-semibold text-text">{{ campagne_collecte.publicationTag|default('Non défini') }}</dd>
+                        <dt class="text-secondary-500">Statut de publication (API)</dt>
+                        <dd class="font-semibold text-text">{{ publicationTagLabels[campagne_collecte.publicationTag]|default('Non défini') }}</dd>
                     </div>
                     <div class="flex justify-between border-b border-secondary-100 pb-2 dark:border-secondary-800">
                         <dt class="text-secondary-500">DPE Parcours</dt>

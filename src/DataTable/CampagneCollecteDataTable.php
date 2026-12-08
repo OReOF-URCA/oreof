@@ -41,23 +41,13 @@ final class CampagneCollecteDataTable extends AbstractAppDataTable
                 ->template('config/campagne_collecte/_datatable_timeline.html.twig'),
             TemplateColumn::new('defaut', 'Collecte DPE active ?')
                 ->template('config/campagne_collecte/_datatable_defaut.html.twig'),
-            TemplateColumn::new('enablePublication', 'Configuration de la publication')
+            TemplateColumn::new('enablePublication', 'Publication / API')
                 ->template('config/campagne_collecte/_datatable_publication.html.twig'),
         ];
     }
 
     public function configureActions(Actions $actions): Actions
     {
-        $configurePublicationAction = Action::new('configure_publication', 'Paramétrer')
-            ->linkToRoute('app_campagne_collecte_configure_publication', static fn(CampagneCollecte $c): array => ['id' => $c->getId()])
-            ->htmlAttributes([
-                'data-turbo' => 'true',
-                'data-action' => 'click->modalturbo#open',
-                'title' => 'Paramétrer les options de publication',
-            ])
-            ->icon(Icon::Wrench)
-            ->className('inline-flex items-center gap-1 rounded-md border border-primary-300 bg-primary-50 px-2.5 py-1 text-xs font-semibold text-primary-700 transition hover:bg-primary-100 dark:bg-primary-900 dark:text-primary-300 dark:border-primary-500 dark:hover:border-primary-300 dark:hover:text-primary-100');
-
         $competencesTransversesAction = Action::new('competences_transverses', 'Compétences transverses')
             ->linkToRoute('app_campagne_collecte_competences_transverses', static fn(CampagneCollecte $c): array => ['id' => $c->getId()])
             ->htmlAttributes([
@@ -71,13 +61,11 @@ final class CampagneCollecteDataTable extends AbstractAppDataTable
             ->add($this->createEditAction('app_campagne_collecte_edit', static fn(CampagneCollecte $c): array => ['id' => $c->getId()], modal: false))
             ->add($competencesTransversesAction)
             ->add($this->createDuplicateAction('app_campagne_collecte_duplicate', static fn(CampagneCollecte $c): array => ['id' => $c->getId()]))
-            ->add($configurePublicationAction)
             ->add($this->createDeleteAction(
                 'app_campagne_collecte_delete',
                 static fn(CampagneCollecte $c): array => ['id' => $c->getId()],
                 csrfToken: static fn(CampagneCollecte $c): string => 'delete-campagnecollecte-' . $c->getId()
             ))
-            
             ->alignment(ActionsAlignment::Right);
     }
 }

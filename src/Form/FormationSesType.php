@@ -94,16 +94,11 @@ class FormationSesType extends AbstractType
             ->add('mention', ChoiceType::class, [
                 'choices' => [
                     'Choisir une mention' => '',
-                    'Autre mention' => 'autre'
                 ],
-                'required' => false,
+                'required' => true,
                 'mapped' => false,
-                'help' => 'Si la mention n\'existe pas, veuillez la créer dans la section "Autre mention"'
             ])
-            ->add('mentionTexte', TextType::class, [
-                'required' => false,
-                'help' => 'Si la mention existe, veuillez la sélectionner dans la liste déroulante'
-            ])
+
             ->add('codeMentionApogee', TextType::class, [
                 'attr' => ['maxlength' => 1],
                 'required' => false,
@@ -159,22 +154,18 @@ class FormationSesType extends AbstractType
                         foreach ($mentions as $mention) {
                             $tabMentions[$mention->getLibelle()] = (string)$mention->getId();
                         }
-                        $tabMentions['Autre mention'] = 'autre';
 
                         $initialValue = '';
                         if ($formation->getMention() !== null) {
                             $initialValue = (string)$formation->getMention()->getId();
-                        } elseif ($formation->getMentionTexte() !== null && $formation->getMentionTexte() !== '') {
-                            $initialValue = 'autre';
                         }
 
                         $event->getForm()->add('mention', ChoiceType::class, [
                             'choices' => $tabMentions,
                             'label' => 'Mention',
-                            'required' => false,
+                            'required' => true,
                             'mapped' => false,
                             'data' => $initialValue,
-                            'help' => 'Si la mention n\'existe pas, veuillez la créer dans la section "Autre mention"'
                         ]);
                     }
                 }
@@ -190,7 +181,6 @@ class FormationSesType extends AbstractType
                     $form = $event->getForm();
                     $tabMentions = [
                         'Choisir une mention' => '',
-                        'Autre mention' => 'autre',
                     ];
 
                     $domaineId = $data['domaine'] ?? null;
@@ -202,7 +192,7 @@ class FormationSesType extends AbstractType
                     }
 
                     $submittedMention = $data['mention'] ?? null;
-                    if ($submittedMention && $submittedMention !== 'autre' && !in_array((string)$submittedMention, $tabMentions, true)) {
+                    if ($submittedMention && !in_array((string)$submittedMention, $tabMentions, true)) {
                         $objMention = $this->mentionRepository->find($submittedMention);
                         if ($objMention !== null) {
                             $tabMentions[$objMention->getLibelle()] = (string)$objMention->getId();
@@ -210,12 +200,10 @@ class FormationSesType extends AbstractType
                     }
 
                     $form->add('mention', ChoiceType::class, [
-                        'attr' => ['data-action' => 'change->formation#changeMention'],
                         'choices' => $tabMentions,
                         'label' => 'Mention',
-                        'required' => false,
+                        'required' => true,
                         'mapped' => false,
-                        'help' => 'Si la mention n\'existe pas, veuillez la créer dans la section "Autre mention"'
                     ]);
                 }
             )
@@ -228,27 +216,16 @@ class FormationSesType extends AbstractType
                     }
                     $form = $event->getForm();
                     $mention = $form->get('mention')->getData();
-                    $mentionTexte = trim((string)$form->get('mentionTexte')->getData());
 
-                    if ($mention !== '' && $mention !== null && $mention !== 'autre') {
+                    if ($mention !== '' && $mention !== null) {
                         $objMention = $this->mentionRepository->find($mention);
                         if ($objMention !== null) {
                             $formation->setMention($objMention);
-                            $formation->setMentionTexte(null);
                         } else {
                             $form->get('mention')->addError(new FormError('La mention sélectionnée est introuvable.'));
                         }
-                    } elseif ($mention === 'autre') {
-                        if ($mentionTexte === '') {
-                            $form->get('mentionTexte')->addError(new FormError('Veuillez saisir le libellé de la mention.'));
-                        } else {
-                            $formation->setMention(null);
-                            $formation->setMentionTexte($mentionTexte);
-                        }
                     } else {
-                        if ($mentionTexte === '' && $formation->getMention() === null) {
-                            $form->get('mention')->addError(new FormError('Veuillez sélectionner une mention ou saisir un intitulé via "Autre mention".'));
-                        }
+                        $form->get('mention')->addError(new FormError('Veuillez sélectionner une mention.'));
                     }
                 }
             );

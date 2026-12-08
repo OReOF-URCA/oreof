@@ -1,0 +1,16 @@
+{% extends 'mails/base_mail.html.twig' %}
+
+{% block content %}
+    <p>Bonjour{% if user is defined and user != null %} {{ user.display }}{% endif %},</p>
+
+    <p>
+        L'offre de formation mise à jour pour
+        {% if hasParcours is defined and hasParcours and parcours is defined and parcours != null and formation is defined and formation != null %}
+            le parcours <strong>{{ parcours.libelle }}</strong> de la formation
+            <strong>{{ formation.displayLong }}</strong>
+        {% elseif formation is defined and formation != null %}
+            la formation <strong>{{ formation.displayLong }}</strong>
+        {% endif %}
+        vient d'être republiée sur ORéOF.
+    </p>
+{% endblock %}

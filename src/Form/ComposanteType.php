@@ -23,6 +23,7 @@ use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Extension\Core\Type\UrlType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints as Assert;
 
 final class ComposanteType extends AbstractType
 {
@@ -33,11 +34,13 @@ final class ComposanteType extends AbstractType
         $builder
             ->add('libelle', TextType::class, [
                 'label' => 'Libellé',
+                'attr' => ['maxlength' => 255],
                 'required' => true,
             ])
             ->add('sigle', TextType::class, [
                 'label' => 'Sigle',
-                'help' => 'Le sigle est la dénomination courte de la composante, s\'il existe.',
+                'help' => 'Le sigle est la dénomination courte de la composante, s\'il existe (20 caractères maximum).',
+                'attr' => ['maxlength' => 20],
                 'required' => false,
             ])
             ->add('inscriptionUniquement', YesNoType::class, [
@@ -66,11 +69,17 @@ final class ComposanteType extends AbstractType
                 'label' => 'Code Composante',
                 'attr' => ['maxlength' => 3],
                 'required' => true,
+                'constraints' => [
+                    new Assert\NotBlank(message: 'Le code composante est obligatoire.'),
+                ],
             ])
             ->add('codeApogee', TextType::class, [
                 'label' => 'Code CIP (Apogée)',
                 'attr' => ['maxlength' => 2],
                 'required' => true,
+                'constraints' => [
+                    new Assert\NotBlank(message: 'Le code CIP (Apogée) est obligatoire.'),
+                ],
             ])
             ->add('directeur', InlineCreateEntitySelectType::class, [
                 'class' => User::class,

@@ -1,0 +1,11 @@
+{% extends 'mails/base_mail.html.twig' %}
+
+{% block content %}
+    <p>Bonjour{% if user is defined and user != null %} {{ user.display }}{% endif %},</p>
+
+    <p>
+        {% if formation is defined and formation != null %}La formation
+            <strong>{{ formation.displayLong }}</strong>{% else %}La formation{% endif %}
+        a été validée par le Service des Enseignements et de la Scolarité (SES) et transmise pour examen en CFVU.
+    </p>
+{% endblock %}

@@ -55,7 +55,7 @@ class VersioningParcoursCommand extends Command
         ->addOption(
             name: 'dpe-today-cfvu-valid',
             mode: InputOption::VALUE_NONE,
-            description: "Sauvegarde tous les parcours qui sont validés CFVU (dernier état à \"valide_a_publier\"). et la date est aujourd'hui",
+            description: "Sauvegarde tous les parcours qui sont validés CFVU (\"valide_cfvu\") et dont la date est aujourd'hui",
         )
         ->addOption(
             name: 'with-skip-option',
@@ -110,12 +110,17 @@ class VersioningParcoursCommand extends Command
                 $parcoursArray,
                 fn($parcours) => $parcours->getFormation()->getTypeDiplome()->getLibelleCourt() !== "MEEF"
             );
-            $parcoursArray = array_filter($parcoursArray,
-                fn($p) => $p->getDpeParcours()->last() instanceof DpeParcours
-                    && (
-                        $p->getDpeParcours()->last()->getEtatValidation() === ["publie" => 1]
-                        || $p->getDpeParcours()->last()->getEtatValidation() === ["valide_a_publier" => 1]
-                    )
+            $parcoursArray = array_filter(
+                $parcoursArray,
+                static function (Parcours $p): bool {
+                    $lastDpe = $p->getDpeParcours()->last();
+
+                    return $lastDpe instanceof DpeParcours
+                        && (
+                            in_array($lastDpe->getEtatValidationPlace(), ['valide_cfvu', 'valide_ses'], true)
+                            || $lastDpe->isMaquettesPubliees()
+                        );
+                }
             );
             $nombreParcours = count($parcoursArray);
             $io->progressStart($nombreParcours);
@@ -155,14 +160,24 @@ class VersioningParcoursCommand extends Command
                 fn($p) => $p->getFormation()->getTypeDiplome()->getLibelleCourt() !== "MEEF"
             );
 
-            // Sélection des parcours validés ("valide_a_publier")
+            // Sélection des parcours validés aujourd'hui ("valide_cfvu" ou "publie_maquettes")
             $parcoursArray = array_filter(
                 $parcoursArray,
                 function($p) {
+                    $lastDpe = $p->getDpeParcours()->last();
+                    if (!$lastDpe instanceof DpeParcours) {
+                        return false;
+                    }
+
                     $dateHistoriquePublication = $this->getHistorique
-                        ->getHistoriqueParcoursLastStep(
-                            $p->getDpeParcours()->last(), 'valide_a_publier'
-                        )?->getDate();
+                        ->getHistoriqueParcoursLastStep($lastDpe, 'valide_cfvu')
+                        ?->getDate()
+                        ?? $this->getHistorique
+                        ->getHistoriqueParcoursLastStep($lastDpe, 'publie_maquettes')
+                        ?->getDate()
+                        ?? $this->getHistorique
+                            ->getHistoriqueParcoursLastStep($lastDpe, 'valide_a_publier')
+                            ?->getDate();
 
                     $today = new DateTime('now');
                     $dateFormat = "d-m-Y";
@@ -230,12 +245,11 @@ class VersioningParcoursCommand extends Command
                     return Command::SUCCESS;
                 }
 
-                // On ne sauvegarde le parcours que s'il est à un état validé ['valide_a_publier', 'publie']
-                $haystack = [
-                    ['valide_a_publier' => 1],
-                    ['publie' => 1]
-                ];
-                if(in_array($parcoursToSave->getDpeParcours()->last()->getEtatValidation(), $haystack)){
+                $lastDpe = $parcoursToSave->getDpeParcours()->last();
+                if ($lastDpe instanceof DpeParcours && (
+                        in_array($lastDpe->getEtatValidationPlace(), ['valide_cfvu', 'valide_ses', 'valide_sans_cfvu'], true)
+                        || $lastDpe->isMaquettesPubliees()
+                    )) {
                     $io->writeln("Sauvegarde en cours...");
                     $this->versioningParcours->saveVersionOfParcours(
                         $parcoursToSave,

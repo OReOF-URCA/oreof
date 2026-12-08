@@ -8,6 +8,7 @@ use App\Entity\Annee;
 use App\Entity\CampagneCollecte;
 use App\Entity\DpeParcours;
 use App\Entity\Formation;
+use App\Entity\Mention;
 use App\Entity\Parcours;
 use App\Entity\PlateformeAdmission;
 use App\Entity\PlateformeAdmissionParametre;
@@ -40,7 +41,7 @@ final class OffreValidationServiceTest extends TestCase
     private function anomaliesMonMaster(?int $globale, ?int $fi, ?int $specifique): array
     {
         $campagne = new CampagneCollecte();
-        $parcours = new Parcours((new Formation(null))->setMentionTexte('Psychologie'));
+        $parcours = new Parcours((new Formation(null))->setMention((new Mention())->setLibelle('Psychologie')));
         $parcours->setLibelle('Psychologie clinique');
 
         $annee = (new Annee())->setOrdre(1)->setIsOuvert(true)->setCapaciteAccueil(0)->setParcours($parcours);

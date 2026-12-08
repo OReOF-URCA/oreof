@@ -13,14 +13,13 @@ use App\Classes\Excel\ExcelWriter;
 use App\Classes\ValidationProcess;
 use App\Classes\ValidationProcessChangeRf;
 use App\Classes\ValidationProcessFicheMatiere;
-use App\Entity\DpeParcours;
 use App\Navigation\Breadcrumb\Attribute\Breadcrumb;
 use App\Repository\ChangeRfRepository;
 use App\Repository\ComposanteRepository;
 use App\Repository\DpeParcoursRepository;
 use App\Repository\FicheMatiereRepository;
 use App\Service\ChangeRfTableFactory;
-use App\Service\DataTableBuilder;
+use App\Service\DpeParcoursTableFactory;
 use App\Utils\Tools;
 use DateTime;
 use Symfony\Component\HttpFoundation\Request;
@@ -91,9 +90,12 @@ class ValidationAdminController extends BaseController
         //statstics
         // parcourir tous les parcours et compter les états
         $statistiques = [];
-        $allParcours = $dpeParcoursRepository->findByCampagneCollecte($this->getCampagneCollecte());
+        $allParcours = $dpeParcoursRepository->findByCampagneCollecte($this->getCampagneCollecte(), null, null);
         foreach ($allParcours as $parcours) {
-            $etat = array_keys($parcours->getEtatValidation())[0];
+            $etat = $parcours->getEtatValidationPlace();
+            if ($etat === null) {
+                continue;
+            }
             if (!isset($statistiques[$etat])) {
                 $statistiques[$etat]['nbParcours'] = 0;
                 $statistiques[$etat]['formations'] = [];
@@ -163,11 +165,11 @@ class ValidationAdminController extends BaseController
 
     #[Route('dpe/liste', name: 'dpe_liste')]
     public function dpeListe(
-        ComposanteRepository $composanteRepository,
-        ValidationProcess     $validationProcess,
-        DpeParcoursRepository $dpeParcoursRepository,
-        DataTableBuilder $builder,
-        Request               $request
+        ComposanteRepository    $composanteRepository,
+        ValidationProcess       $validationProcess,
+        DpeParcoursRepository   $dpeParcoursRepository,
+        DpeParcoursTableFactory $tableFactory,
+        Request                 $request
     ): Response
     {
         $typeValidation = $request->query->get('typeValidation', $request->query->get('value'));
@@ -178,19 +180,23 @@ class ValidationAdminController extends BaseController
                 'nbParcours' => 0,
                 'etape' => null,
                 'process' => null,
+                'hideLotButtons' => false,
+                'bulkTransitions' => [],
+                'campagne' => $this->getCampagneCollecte(),
             ]);
         }
 
         $idComposante = $request->query->get('composante', null);
         $process = $validationProcess->getEtape($typeValidation);
 
-        if ($idComposante) {
+        if ($idComposante && $idComposante !== 'all') {
             $composante = $composanteRepository->find($idComposante);
         } else {
             $composante = null;
         }
 
-        $allparcours = $dpeParcoursRepository->findByCampagneAndTypeValidation($this->getCampagneCollecte(), $typeValidation, $composante);
+        $campagneCollecte = $this->getCampagneCollecte();
+        $allparcours = $dpeParcoursRepository->findByCampagneAndTypeValidation($campagneCollecte, $typeValidation, $composante);
 
         $nbParcours = count($allparcours);
 
@@ -202,98 +208,14 @@ class ValidationAdminController extends BaseController
         // valeurs uniques dans tFormations
         $nbFormations = count(array_unique($tFormations));
 
-        $campagneCollecte = $this->getCampagneCollecte();
-        $builder
-            ->addBaseWhere('IDENTITY(e.campagneCollecte) = :campagneCollecteId')
-            ->addBaseParameter('campagneCollecteId', $campagneCollecte->getId())
-            ->addBaseWhere('JSON_CONTAINS(e.etatValidation, :etatDpe) = 1')
-            ->addBaseParameter('etatDpe', json_encode([$typeValidation => 1]));
-
-        if ($composante !== null) {
-            $builder
-                ->addBaseWhere('IDENTITY(formation_0.composantePorteuse) = :composanteId')
-                ->addBaseParameter('composanteId', $composante->getId());
-        }
-
-        $table = $builder
-            ->setEntity(DpeParcours::class)
-            ->setPerPage(20)
-            ->setDefaultSort('formation.composantePorteuse.libelle')
-            ->enableCheckboxSelection([
-                'name' => 'parcours[]',
-                'valueField' => 'id',
-                'inputClass' => 'validation-dpe-item',
-                'allId' => 'validation-dpe-all',
-            ])
-            ->addColumn('formation.composantePorteuse.libelle', [
-                'label' => 'Composante',
-                'sortable' => true,
-                'filterable' => true,
-                'sort_expression' => 'composantePorteuse_1.libelle',
-                'filter_expression' => 'composantePorteuse_1.libelle',
-                'class' => 'min-w-[12rem]',
-            ])
-            ->addColumn('parcours.libelle', [
-                'label' => 'Formation / Parcours',
-                'sortable' => true,
-                'filterable' => true,
-                'searchable' => true,
-                'template' => 'validation/datatable/_formation_compact.html.twig',
-                'class' => 'min-w-[20rem]',
-            ])
-            ->addColumn('etatValidation', [
-                'label' => 'Suivi',
-                'sortable' => false,
-                'filterable' => true,
-                'searchable' => false,
-                'template' => 'validation/datatable/_suivi_compact.html.twig',
-                'class' => 'min-w-[15rem]',
-            ])
-            ->addColumn('parcours.id', [
-                'label' => 'BCC',
-                'sortable' => false,
-                'filterable' => false,
-                'searchable' => false,
-                'template' => 'validation/datatable/_bcc.html.twig',
-                'class' => 'min-w-[8rem]',
-            ])
-            ->addColumn('formation.id', [
-                'label' => 'MCCC',
-                'sortable' => false,
-                'filterable' => true,
-                'searchable' => false,
-                'template' => 'validation/datatable/_maquette.html.twig',
-                'class' => 'min-w-[8rem]',
-            ])
-            ->addColumn('parcours.remplissage', [
-                'label' => 'Remplissage',
-                'sortable' => true,
-                'filterable' => true,
-                'searchable' => false,
-                'template' => 'validation/datatable/_remplissage.html.twig',
-            ]);
-
-        if ($this->isGranted('ROLE_ADMIN')) {
-            $builder->addColumn('parcours.coherenceAnalyse', [
-                'label' => 'Cohérence',
-                'sortable' => false,
-                'filterable' => false,
-                'searchable' => false,
-                'template' => 'validation/datatable/_coherence.html.twig',
-                'class' => 'min-w-[9rem]',
-            ]);
-        }
-
-        $table = $builder
-            ->addColumn('id', [
-                'label' => 'Actions',
-                'sortable' => false,
-                'filterable' => false,
-                'searchable' => false,
-                'template' => 'validation/datatable/_actions.html.twig',
-                'class' => 'text-right min-w-[11rem]',
-            ])
-            ->build();
+        $table = $tableFactory->create(
+            $campagneCollecte,
+            $typeValidation,
+            $composante,
+            $this->isGranted('ROLE_ADMIN'),
+            true,
+        );
+        $bulkTransitions = $tableFactory->collectBulkTransitions($allparcours, $campagneCollecte);
 
         return $this->render('validation/_liste_datatable.html.twig', [
             'table' => $table,
@@ -302,6 +224,9 @@ class ValidationAdminController extends BaseController
             'process' => $process,
             'etape' => $typeValidation,
             'oneParcours' => $allparcours[0] ?? null,
+            'hideLotButtons' => false,
+            'bulkTransitions' => $bulkTransitions,
+            'campagne' => $campagneCollecte,
         ]);
     }
 

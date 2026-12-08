@@ -66,11 +66,11 @@ class McccPdfCommand extends Command
         )->addOption(
             name: 'generate-all-parcours',
             mode: InputOption::VALUE_NONE,
-            description: "Génère tous les PDF des MCCC pour tous les parcours validés ('publie')"
+                description: "Génère tous les PDF des MCCC pour tous les parcours validés CFVU ou publiés"
         )->addOption(
             name: 'generate-today-cfvu-valid',
             mode: InputOption::VALUE_NONE,
-            description: "Génère les PDF des MCCC pour les parcours qui ont été validés le jour même ('valide_a_publier')"
+                description: "Génère les PDF des MCCC pour les parcours qui ont été validés le jour même ('valide_cfvu')"
         );
     }
 
@@ -168,24 +168,15 @@ class McccPdfCommand extends Command
 
             $parcoursArray = array_filter(
                 $parcoursArray,
-                fn($p) =>
-                $p->getDpeParcours()->last() instanceof DpeParcours &&
-                (
-                    (array_keys(
-                        $p->getDpeParcours()->last()->getEtatValidation()
-                    )[0] === 'publie'
-                    && array_values(
-                        $p->getDpeParcours()->last()->getEtatValidation()
-                    )[0] === 1)
-                    ||
-                    (
-                    array_keys(
-                        $p->getDpeParcours()->last()->getEtatValidation()
-                    )[0] === 'valide_a_publier'
-                    && array_values(
-                        $p->getDpeParcours()->last()->getEtatValidation()
-                    )[0] === 1)
-                )
+                static function (Parcours $p): bool {
+                    $lastDpe = $p->getDpeParcours()->last();
+
+                    return $lastDpe instanceof DpeParcours
+                        && (
+                            in_array($lastDpe->getEtatValidationPlace(), ['valide_cfvu', 'valide_ses'], true)
+                            || $lastDpe->isMaquettesPubliees()
+                        );
+                }
             );
 
             $nombreParcoursValides = count($parcoursArray);

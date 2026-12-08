@@ -50,8 +50,8 @@ class ComposanteController extends BaseController
             if ($cmp !== 0) {
                 return $cmp;
             }
-            $mA = $a->getMention()?->getLibelle() ?? $a->getMentionTexte() ?? '';
-            $mB = $b->getMention()?->getLibelle() ?? $b->getMentionTexte() ?? '';
+            $mA = $a->getMention()?->getLibelle() ?? $a->getDisplay() ?? '';
+            $mB = $b->getMention()?->getLibelle() ?? $b->getDisplay() ?? '';
             return strcasecmp($mA, $mB);
         };
         usort($formationsAccreditees, $sortFn);

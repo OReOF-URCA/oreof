@@ -59,8 +59,8 @@ class ChangeRfTableFactory
                 'sortable' => true,
                 'filterable' => true,
                 'searchable' => true,
-                'sort_expression' => 'COALESCE(formation_mention.libelle, formation_0.mentionTexte, formation_0.sigle)',
-                'filter_expression' => "CONCAT(COALESCE(formation_mention.libelle, ''), ' ', COALESCE(formation_0.mentionTexte, ''), ' ', COALESCE(formation_0.sigle, ''))",
+                'sort_expression' => 'COALESCE(formation_mention.libelle, formation_0.sigle)',
+                'filter_expression' => "CONCAT(COALESCE(formation_mention.libelle, ''), ' ', COALESCE(formation_0.sigle, ''))",
                 'template' => 'validation/datatable/_formation_change_rf.html.twig',
                 'class' => 'min-w-[18rem]',
             ])

@@ -7,15 +7,13 @@
 "Définit si l'export dans le ZIP global et l'export principal se font en un seul fichier ou découpés par type de diplôme": "Définit si l'export dans le ZIP global et l'export principal se font en un seul fichier ou découpés par type de diplôme"
 'Indiquer la composante porteuse du projet, qui aura en charge le dépôt de la demande de création de la formation': 'Indiquer la composante porteuse du projet, qui aura en charge le dépôt de la demande de création de la formation'
 'Indiquez en 3000 caractères maximum les périodes et leurs durées en centre ou en entreprise.': 'Indiquez en 3000 caractères maximum les périodes et leurs durées en centre ou en entreprise.'
-"Le sigle est la dénomination courte de la composante, s'il existe.": "Le sigle est la dénomination courte de la composante, s'il existe."
+"Le sigle est la dénomination courte de la composante, s'il existe (20 caractères maximum).": "Le sigle est la dénomination courte de la composante, s'il existe (20 caractères maximum)."
 "Le sigle est la dénomination courte de la mention, s'il existe.": "Le sigle est la dénomination courte de la mention, s'il existe."
 'Numéro, rue, ...': 'Numéro, rue, ...'
 'Optionnel, sigle/code ou appelation courte du parcours': 'Optionnel, sigle/code ou appelation courte du parcours'
 'Personne responsable de la validation des DPE des formations de la composante': 'Personne responsable de la validation des DPE des formations de la composante'
 'Plusieurs choix possibles': 'Plusieurs choix possibles'
 "Régime d'inscription": "Régime d'inscription"
-'Si la mention existe, veuillez la sélectionner dans la liste déroulante': ''
-'Si la mention n''existe pas, veuillez la créer dans la section "Autre mention"': ''
 'Sélectionnez les années pour lesquelles cette plateforme est utilisée': 'Sélectionnez les années pour lesquelles cette plateforme est utilisée'
 'Un seul caractère (lettre ou chiffre)': 'Un seul caractère (lettre ou chiffre)'
 __name__.helps: "Informations d'aide pour cet élément."
@@ -105,6 +103,8 @@ campagne_collecte.helps.timelineDates.help.5.help: campagne_collecte.helps.timel
 campagne_collecte.helps.timelineDates.help.5.help.inTimeline.help: campagne_collecte.helps.timelineDates.help.5.help.inTimeline.help
 campagne_collecte.helps.timelineDates.help.6.help: 'Détails du jalon de la campagne.'
 campagne_collecte.helps.timelineDates.help.6.help.inTimeline.help: 'Afficher ce jalon dans la frise temporelle.'
+campagne_collecte.helps.enablePublication: "Autorise l'inclusion de cette campagne dans la génération de l'index API JSON."
+campagne_collecte.helps.publicationTag: "Permet d'identifier la campagne N ou N+1 lors des exports API JSON et LHEO."
 campagne_collecte.helps.timelineDates.help.__name__.help: 'Détails du jalon de calendrier.'
 campagne_collecte.helps.timelineDates.help.__name__.help.inTimeline.help: 'Afficher ce jalon dans la frise chronologique.'
 campagnecollecte.timelineDates.help: 'Dates jalons de la campagne de collecte.'
@@ -128,7 +128,7 @@ composante.helps.inscriptionUniquement.help: "Indiquer si la composante est uniq
 composante.helps.libelle: 'Indiquez le libellé exact de la composante.'
 composante.helps.mailContact: "Indiquez l'adresse mail générique de l'accueil de la composante."
 composante.helps.responsableDpe: "Indiquez le nom de la personne en charge de l'administration de ORéOF dans la composante."
-composante.helps.sigle: 'Le cas échéant, indiquez le sigle utilisé pour cette composante.'
+composante.helps.sigle: 'Le cas échéant, indiquez le sigle utilisé pour cette composante (20 caractères maximum).'
 composante.helps.telComplementaire: 'Numéro de téléphone complémentaire.'
 composante.helps.telStandard: "Indiquez le numéro de téléphone de l'accueil de la composante."
 composante.helps.urlSite: 'Indiquez le lien court vers le mini-site de la composante.'
@@ -295,8 +295,7 @@ formation_ses.helps.codeRNCP: 'Indiquez le code RNCP (cf. www.francecompetences.
 formation_ses.helps.composantePorteuse: 'Indiquez la composante porteuse du projet, qui aura en charge le dépôt de la demande de création de la formation.'
 formation_ses.helps.domaine: 'Domaine ministériel de formation.'
 formation_ses.helps.inRncp.help: 'Enregistrement de la formation au Répertoire National des Certifications Professionnelles.'
-formation_ses.helps.mention: "Si l'intitulé existe, veuillez le sélectionner dans la liste déroulante. Si l'intitulé n'existe pas, veuillez le créer dans la section \"Autre mention\"."
-formation_ses.helps.mentionTexte: "Précisez le libellé de la mention/spécialité si il n'est pas présent dans la liste déroulante du champ précédent."
+formation_ses.helps.mention: "Sélectionnez l'intitulé de la mention/spécialité dans la liste déroulante."
 formation_ses.helps.niveauEntree: "Niveau d'études requis à l'entrée."
 formation_ses.helps.niveauSortie: 'Niveau de diplôme conféré à la sortie (niveau RNCP / EQF).'
 formation_ses.helps.responsableMention: 'Indiquez le porteur du projet de formation (futur responsable de formation), qui aura en charge le dépôt de la demande de création de la formation.'

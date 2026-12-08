@@ -9,43 +9,37 @@
 
 namespace App\Controller;
 
-use App\Classes\ValidationProcess;
-use App\Classes\ValidationProcessChangeRf;
-use App\Classes\ValidationProcessFicheMatiere;
+use App\Workflow\WorkflowNotificationCatalog;
 
 class GetAvailableWorkflows
 {
-
     public function __construct(
-        private ValidationProcess             $validationProcess,
-        private ValidationProcessChangeRf     $validationProcessChangeRf,
-        private ValidationProcessFicheMatiere $validationProcessFicheMatiere,
+        private readonly WorkflowNotificationCatalog $catalog,
     )
     {
     }
 
     /**
-     * Centralisez vos clés fonctionnelles ici (ou lisez depuis config)
+     * Retourne les clés fonctionnelles <workflow>_<transition> groupées par workflow.
+     *
+     * @return array<string, array<string, string>>
      */
     public function availableWorkflows(): array
     {
-        $process = array_keys($this->validationProcess->getTransitionsAll());
-        $processRf = array_keys($this->validationProcessChangeRf->getTransitionsAll());
-        $processFiches = array_keys($this->validationProcessFicheMatiere->getTransitionsAll());
+        $grouped = [];
 
-        return [
-            'dpe' => array_combine(
-                array_map(fn($v) => 'dpeParcours_' . $v, $process),
-                array_map(fn($v) => 'dpeParcours_' . $v, $process)
-            ),
-            'rf' => array_combine(
-                array_map(fn($v) => 'rf_' . $v, $processRf),
-                array_map(fn($v) => 'rf_' . $v, $processRf)
-            ),
-            'fiche' => array_combine(
-                array_map(fn($v) => 'fiche_' . $v, $processFiches),
-                array_map(fn($v) => 'fiche_' . $v, $processFiches)
-            ),
-        ];
+        foreach ($this->catalog->getWorkflowsWithTransitions() as $wfData) {
+            $choices = [];
+            foreach ($wfData['transitions'] as $transition) {
+                $label = sprintf('%s (%s)', $transition['label'], $transition['name']);
+                $choices[$label] = $transition['key'];
+            }
+
+            if ($choices !== []) {
+                $grouped[$wfData['label']] = $choices;
+            }
+        }
+
+        return $grouped;
     }
 }

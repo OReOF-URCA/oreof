@@ -65,4 +65,99 @@ final class DpeParcoursOperationCompletionHandlerTest extends TestCase
             OperationContext::empty(),
         );
     }
+
+    public function testReopeningDowngradesPublicationMaquettesToPublieOffreWhenOffreDateExists(): void
+    {
+        $offerDate = new \DateTime('2026-06-15');
+        $maquetteDate = new \DateTime('2026-09-01');
+
+        foreach (['reouvrir_mccc', 'reouvrir_tacite_mccc', 'reouvrir_etablissement'] as $transition) {
+            $subject = new DpeParcours();
+            $subject->setEtatPublication(['publie_maquettes' => 1]);
+            $subject->setDatePublicationOffre($offerDate);
+            $subject->setDatePublicationMaquettes($maquetteDate);
+
+            $messageBus = $this->createMock(MessageBusInterface::class);
+            $messageBus->expects(self::never())->method('dispatch');
+
+            $handler = new DpeParcoursOperationCompletionHandler(
+                $this->createMock(DpeDemandeRepository::class),
+                $messageBus,
+            );
+
+            $handler->complete(
+                $subject,
+                new WorkflowOperation('dpeParcours', $transition),
+                OperationContext::empty(),
+            );
+
+            self::assertSame(['publie_offre' => 1], $subject->getEtatPublication(), $transition);
+            self::assertSame($offerDate, $subject->getDatePublicationOffre(), $transition);
+            self::assertNull($subject->getDatePublicationMaquettes(), $transition);
+        }
+    }
+
+    public function testReopeningDowngradesScheduledMaquettesToNonPublieWithoutOffreDate(): void
+    {
+        $subject = new DpeParcours();
+        $subject->setEtatPublication(['a_publier_maquettes' => 1]);
+        $subject->setDatePublicationOffre(null);
+        $subject->setDatePublicationMaquettes(new \DateTime('2026-09-01'));
+
+        $messageBus = $this->createMock(MessageBusInterface::class);
+        $handler = new DpeParcoursOperationCompletionHandler(
+            $this->createMock(DpeDemandeRepository::class),
+            $messageBus,
+        );
+
+        $handler->complete(
+            $subject,
+            new WorkflowOperation('dpeParcours', 'reouvrir_mccc'),
+            OperationContext::empty(),
+        );
+
+        self::assertSame(['non_publie' => 1], $subject->getEtatPublication());
+        self::assertNull($subject->getDatePublicationMaquettes());
+    }
+
+    public function testReopeningPreservesPublieOffreState(): void
+    {
+        $offerDate = new \DateTime('2026-06-15');
+        $subject = new DpeParcours();
+        $subject->setEtatPublication(['publie_offre' => 1]);
+        $subject->setDatePublicationOffre($offerDate);
+
+        $messageBus = $this->createMock(MessageBusInterface::class);
+        $handler = new DpeParcoursOperationCompletionHandler(
+            $this->createMock(DpeDemandeRepository::class),
+            $messageBus,
+        );
+
+        $handler->complete(
+            $subject,
+            new WorkflowOperation('dpeParcours', 'reouvrir_mccc'),
+            OperationContext::empty(),
+        );
+
+        self::assertSame(['publie_offre' => 1], $subject->getEtatPublication());
+        self::assertSame($offerDate, $subject->getDatePublicationOffre());
+    }
+
+    public function testPublicationWorkflowCompletionIsNoOp(): void
+    {
+        $subject = new DpeParcours();
+        $demandeRepo = $this->createMock(DpeDemandeRepository::class);
+        $demandeRepo->expects(self::never())->method('findLastUnclosedDemande');
+        $messageBus = $this->createMock(MessageBusInterface::class);
+        $messageBus->expects(self::never())->method('dispatch');
+
+        $handler = new DpeParcoursOperationCompletionHandler($demandeRepo, $messageBus);
+        self::assertTrue($handler->supports($subject, new WorkflowOperation('dpeParcoursPublication', 'publier_offre')));
+
+        $handler->complete(
+            $subject,
+            new WorkflowOperation('dpeParcoursPublication', 'publier_offre'),
+            OperationContext::empty(),
+        );
+    }
 }

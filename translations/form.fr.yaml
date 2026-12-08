@@ -40,7 +40,6 @@ App\\TypeDiplome\\NonClassique\\NonClassiqueHandler: App\\TypeDiplome\\NonClassi
 'Après la 1ère année de licence "Sciences pour la Santé" - Accès santé': 'Après la 1ère année de licence "Sciences pour la Santé" - Accès santé'
 Aucun: Aucun
 Autre: Autre
-'Autre mention': Autre
 'Autre téléphone de la composante': 'Autre téléphone de la composante'
 'B1 (Utilisateur indépendant)': 'B1 (Utilisateur indépendant)'
 'B2 (Utilisateur indépendant avancé)': 'B2 (Utilisateur indépendant avancé)'
@@ -381,7 +380,6 @@ formation_ses.labels.composantePorteuse: 'Composante porteuse de la formation'
 formation_ses.labels.domaine: 'Domaine de formation'
 formation_ses.labels.inRncp.label: 'La formation est-elle inscrite au RNCP ?'
 formation_ses.labels.mention: 'Mention  / Spécialité'
-formation_ses.labels.mentionTexte: 'Autre mention/spécialité'
 formation_ses.labels.niveauEntree: "Niveau d'entrée en formation"
 formation_ses.labels.niveauSortie: 'Niveau de sortie de la formation'
 formation_ses.labels.responsableMention: 'Responsable de la formation'

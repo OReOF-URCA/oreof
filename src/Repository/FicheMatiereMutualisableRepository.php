@@ -78,14 +78,7 @@ class FicheMatiereMutualisableRepository extends ServiceEntityRepository
                     $qb->leftJoin(Mention::class, 'fm_m', 'WITH', 'fm_fo.mention = fm_m.id');
                     $joinedFmMention = true;
                 }
-                $qb->addOrderBy(
-                    'CASE
-                        WHEN fm_fo.mention IS NOT NULL THEN fm_m.libelle
-                        WHEN fm_fo.mentionTexte IS NOT NULL THEN fm_fo.mentionTexte
-                        ELSE fm_fo.mentionTexte
-                        END',
-                    $direction
-                );
+                $qb->addOrderBy('fm_m.libelle', $direction);
             } elseif ($sort === 'composante') {
                 if (!$joinedFParcours) {
                     $qb->leftJoin(Parcours::class, 'f_p', 'WITH', 'f.parcours = f_p.id');
@@ -113,14 +106,7 @@ class FicheMatiereMutualisableRepository extends ServiceEntityRepository
                     $qb->leftJoin(Mention::class, 'f_m', 'WITH', 'f_fo.mention = f_m.id');
                     $joinedFMention = true;
                 }
-                $qb->addOrderBy(
-                    'CASE
-                        WHEN f_fo.mention IS NOT NULL THEN f_m.libelle
-                        WHEN f_fo.mentionTexte IS NOT NULL THEN f_fo.mentionTexte
-                        ELSE f_fo.mentionTexte
-                        END',
-                    $direction
-                );
+                $qb->addOrderBy('f_m.libelle', $direction);
             } elseif ($sort === 'parcours') {
                 if (!$joinedFParcours) {
                     $qb->leftJoin(Parcours::class, 'f_p', 'WITH', 'f.parcours = f_p.id');

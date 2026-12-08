@@ -53,9 +53,8 @@ class ApiSiteWebController extends AbstractController
 
                 $lastDpe = $parcours->getDpeParcours()->last();
                 if ($lastDpe instanceof DpeParcours) {
-                    $etatValidation = $lastDpe->getEtatValidation();
                     $campagneCollecte = $lastDpe->getCampagneCollecte()?->getId();
-                    if (($etatValidation === ['valide_a_publier' => 1] || $etatValidation === ['publie' => 1]) && $campagneCollecte === 2) {
+                    if ($formation->isClassique() && $lastDpe->isOffrePubliee() && $campagneCollecte === 2) {
                         $isPubliable = true;
                         ++$countParcours;
                     }

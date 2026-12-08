@@ -17,25 +17,47 @@ readonly class WorkflowEmailNotificationHandler
 
     public function __invoke(WorkflowEmailNotification $message): void
     {
-        $recipients = array_values(array_filter(
-            array_map(
-                static fn(mixed $recipient): string => is_string($recipient) ? trim($recipient) : '',
-                $message->getRecipients()
-            ),
-            static fn(string $recipient): bool => $recipient !== ''
-        ));
+        $recipients = $this->sanitizeEmails($message->getRecipients());
+        $cc = $this->sanitizeEmails($message->getCc());
 
-        if ($recipients === []) {
+        if ($recipients === [] && $cc === []) {
             return;
         }
 
         $email = (new Email())
             ->from(Mailer::MAIL_GENERIC)
             ->replyTo(Mailer::MAIL_GENERIC)
-            ->to(...$recipients)
             ->subject($message->getSubject())
             ->html($message->getHtml());
 
+        $text = $message->getText();
+        if (is_string($text) && trim($text) !== '') {
+            $email->text($text);
+        }
+
+        if ($recipients !== []) {
+            $email->to(...$recipients);
+        }
+
+        if ($cc !== []) {
+            $email->cc(...$cc);
+        }
+
         $this->mailer->send($email);
+    }
+
+    /**
+     * @param list<mixed> $emails
+     * @return list<string>
+     */
+    private function sanitizeEmails(array $emails): array
+    {
+        return array_values(array_filter(
+            array_map(
+                static fn(mixed $recipient): string => is_string($recipient) ? trim($recipient) : '',
+                $emails
+            ),
+            static fn(string $recipient): bool => $recipient !== ''
+        ));
     }
 }
