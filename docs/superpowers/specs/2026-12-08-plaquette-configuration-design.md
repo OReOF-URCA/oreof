@@ -100,3 +100,13 @@ Mettre à jour `docs/composants/exports-pdf-excel.md` et la tâche 19 de `docs/S
 ## Laissé à la réalisation
 
 Noms des clés de champs, découpage des contrôleurs Stimulus, durée du délai avant régénération.
+
+## Ajout : couleur principale
+
+Demande ajoutée après la première version. Approches : une couleur principale (retenue), deux couleurs
+(principale et accent, risque d'associations illisibles), palette imposée (pas de couleur exacte de composante).
+
+- Onglet « Charte graphique » : sélecteur, enregistrement, retour au bordeaux `#660800`.
+- Couleur refusée sous un contraste de 4,5 avec le blanc ; seul le format `#rrggbb` est accepté.
+- Clé `couleur` de `Composante::plaquette_rubriques`, sans migration. Mêmes droits et CSRF que la page.
+- Les images (bannière, vague de pied de page, logo) gardent leurs couleurs.

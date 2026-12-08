@@ -284,6 +284,27 @@ class PlaquetteController extends BaseController
         return $this->redirectToRoute('app_plaquette', ['composante' => $composante->getId()]);
     }
 
+    #[Route('/communication/plaquette/charte/{composante<\d+>}/couleur', name: 'app_plaquette_charte_couleur', methods: ['POST'])]
+    public function couleurCharte(
+        Request $request,
+        Composante $composante,
+        EntityManagerInterface $em,
+    ): RedirectResponse {
+        $this->denyUnlessCanModify($composante, (string) $request->request->get('_token'));
+
+        try {
+            $composante->setPlaquetteCouleur(
+                $request->request->has('reset') ? null : (string) $request->request->get('couleur'),
+            );
+            $em->flush();
+            $this->addFlash('toast', ['type' => 'success', 'text' => 'La couleur de la plaquette a été mise à jour.']);
+        } catch (\InvalidArgumentException $e) {
+            $this->addFlash('toast', ['type' => 'danger', 'text' => $e->getMessage()]);
+        }
+
+        return $this->redirectToRoute('app_plaquette', ['composante' => $composante->getId(), '_fragment' => 'charte']);
+    }
+
     #[Route('/communication/plaquette/apercu/{formation}', name: 'app_plaquette_apercu', methods: ['GET'])]
     public function apercu(
         Formation $formation,

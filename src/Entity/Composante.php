@@ -22,6 +22,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Entity(repositoryClass: ComposanteRepository::class)]
 class Composante
 {
+    public const string COULEUR_PLAQUETTE_DEFAUT = '#660800';
+
     public const RUBRIQUES_FORMATION = [
         'identiteFormation' => 1,
         'localisationFormation' => 2,
@@ -604,6 +606,48 @@ class Composante
         $this->plaquette_rubriques = $storage;
 
         return $this;
+    }
+
+    public function getPlaquetteCouleur(): string
+    {
+        return $this->plaquette_rubriques['couleur'] ?? self::COULEUR_PLAQUETTE_DEFAUT;
+    }
+
+    /**
+     * Couleur principale du PDF. `null` rétablit la couleur par défaut.
+     */
+    public function setPlaquetteCouleur(?string $couleur): static
+    {
+        $storage = $this->plaquette_rubriques ?? [];
+
+        if ($couleur === null) {
+            unset($storage['couleur']);
+        } else {
+            // La valeur est écrite dans le CSS du PDF : seul le format #rrggbb passe
+            if (preg_match('/^#[0-9a-f]{6}$/iD', $couleur) !== 1) {
+                throw new \InvalidArgumentException('Couleur invalide.');
+            }
+            if (self::contrasteAvecBlanc($couleur) < 4.5) {
+                throw new \InvalidArgumentException('Couleur trop claire : le texte blanc des pastilles serait illisible.');
+            }
+            $storage['couleur'] = strtolower($couleur);
+        }
+
+        $this->plaquette_rubriques = $storage;
+
+        return $this;
+    }
+
+    // Rapport de contraste WCAG 2
+    private static function contrasteAvecBlanc(string $couleur): float
+    {
+        $luminance = 0.0;
+        foreach ([0.2126, 0.7152, 0.0722] as $i => $poids) {
+            $canal = hexdec(substr($couleur, 1 + 2 * $i, 2)) / 255;
+            $luminance += $poids * ($canal <= 0.04045 ? $canal / 12.92 : (($canal + 0.055) / 1.055) ** 2.4);
+        }
+
+        return 1.05 / ($luminance + 0.05);
     }
 
     public function getPlaquetteRubriques(): ?array

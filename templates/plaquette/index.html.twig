@@ -170,6 +170,30 @@
                 message: 'Définissez les éléments graphiques spécifiques à votre composante. Si aucun fichier n\'est téléversé, les visuels institutionnels de l\'Université de Reims Champagne-Ardenne sont appliqués par défaut.'
             }) }}
 
+            <div class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-secondary-200 bg-surface p-4 shadow-sm dark:border-secondary-700">
+                <div>
+                    <h3 class="text-sm font-bold uppercase tracking-wider text-text">Couleur principale</h3>
+                    <p class="mt-1 text-xs text-secondary-500 dark:text-secondary-400">
+                        Textes, titres, filets et pastilles du PDF. Choisissez une couleur foncée : les couleurs trop claires sont refusées.
+                    </p>
+                </div>
+
+                {% if peutModifier %}
+                    <form action="{{ path('app_plaquette_charte_couleur', {composante: composante.id}) }}" method="post" data-turbo="false" class="flex flex-wrap items-center gap-2">
+                        <input type="hidden" name="_token" value="{{ csrf_token('plaquette_' ~ composante.id) }}">
+                        <label for="couleurPlaquette" class="sr-only">Couleur principale de la plaquette</label>
+                        <input type="color" id="couleurPlaquette" name="couleur" value="{{ composante.plaquetteCouleur }}"
+                               class="h-8 w-14 cursor-pointer rounded-md border border-secondary-200 bg-surface dark:border-secondary-700">
+                        <twig:Button type="submit" variant="primary" icon="icon:save" label="Enregistrer la couleur" />
+                        <twig:Button type="submit" variant="secondary" icon="icon:refresh" label="Rétablir la couleur par défaut" name="reset" value="1" />
+                    </form>
+                {% else %}
+                    <span class="h-8 w-14 rounded-md border border-secondary-200 dark:border-secondary-700"
+                          style="background-color: {{ composante.plaquetteCouleur }}"
+                          role="img" aria-label="Couleur actuelle : {{ composante.plaquetteCouleur }}"></span>
+                {% endif %}
+            </div>
+
             <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
 
                 {# 1. En-tête (Header) #}

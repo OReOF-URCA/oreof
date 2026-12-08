@@ -2,12 +2,16 @@
 
     {% block stylesheets %}
         <style>
+            :root {
+                --plaquette-couleur: {{ composante is defined and composante ? composante.plaquetteCouleur : constant('App\\Entity\\Composante::COULEUR_PLAQUETTE_DEFAUT') }};
+            }
+
             body {
                 font-family: Arial, sans-serif;
                 font-size: 10px;
                 margin: 0;
                 padding: 0;
-                color: #660800;
+                color: var(--plaquette-couleur);
             }
 
             h2 {
@@ -15,7 +19,7 @@
                 font-weight: bolder;
                 margin-top: 0.8em;
                 margin-bottom: 0.5em;
-                color: #660800;
+                color: var(--plaquette-couleur);
                 border-bottom: none;
             }
 
@@ -58,14 +62,14 @@
             }
 
             .hr-plaquette {
-                /* 60% de la page, 2 px de large, couleur #660800 */
+                /* 60% de la page, 2 px de large */
                 width: 60%;
-                border: 2px solid #660800;
+                border: 2px solid var(--plaquette-couleur);
                 margin: 1em auto;
             }
 
             .border-bottom {
-                border-bottom: 2px solid #660800;
+                border-bottom: 2px solid var(--plaquette-couleur);
                 padding-bottom: 0.5em;
             }
 
@@ -93,7 +97,7 @@
                 position: relative;
                 margin-bottom: 10px;
                 padding: 10px 12px;
-                border: 1px solid #d8c7c5;
+                border: 1px solid color-mix(in srgb, var(--plaquette-couleur) 25%, white);
                 border-radius: 8px;
                 background: #ffffff;
                 overflow: hidden;
@@ -134,7 +138,7 @@
                 font-size: 10px;
                 font-weight: bold;
                 color: #ffffff;
-                background: #660800;
+                background: var(--plaquette-couleur);
                 border-radius: 50%;
                 vertical-align: middle;
             }

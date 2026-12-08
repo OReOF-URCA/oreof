@@ -40,6 +40,7 @@ final class PlaquetteAccessTest extends WebTestCase
             ['GET', '/communication/plaquette/rubriques/' . $id],
             ['POST', '/communication/plaquette/rubriques/' . $id . '/reorder'],
             ['POST', '/communication/plaquette/charte/' . $id . '/upload'],
+            ['POST', '/communication/plaquette/charte/' . $id . '/couleur'],
             ['POST', '/communication/plaquette/charte/' . $id . '/reset/header'],
             ['GET', '/communication/plaquette/apercu/' . $formation->getId()],
             ['GET', '/communication/plaquette/formation/' . $formation->getSlug()],
@@ -58,6 +59,7 @@ final class PlaquetteAccessTest extends WebTestCase
         $crawler = $this->client->request('GET', '/communication/plaquette/' . $id);
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('input[type="file"]'));
+        self::assertCount(0, $crawler->filter('input[type="color"]'));
         self::assertCount(0, $crawler->filter('[data-sortable-handle]'));
         self::assertGreaterThan(0, $crawler->filter('input[data-champ]')->count());
         self::assertCount(0, $crawler->filter('input[data-champ]:not([disabled])'));
@@ -132,6 +134,32 @@ final class PlaquetteAccessTest extends WebTestCase
             ], $header);
             self::assertResponseStatusCodeSame(Response::HTTP_BAD_REQUEST);
         }
+    }
+
+    public function testEditeurChoisitLaCouleur(): void
+    {
+        $composante = $this->findComposante();
+        $this->client->loginUser($this->createUser($composante, PermissionEnum::EDIT));
+        $id = $composante->getId();
+        $url = '/communication/plaquette/charte/' . $id . '/couleur';
+        $token = $this->jeton($id);
+
+        $this->client->request('POST', $url, ['couleur' => '#1a4d8f']);
+        self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+
+        $this->client->request('POST', $url, ['_token' => $token, 'couleur' => '#1a4d8f']);
+        self::assertResponseRedirects('/communication/plaquette/' . $id . '#charte');
+        $this->em()->clear();
+        self::assertSame('#1a4d8f', $this->findComposante()->getPlaquetteCouleur());
+
+        $this->client->request('POST', $url, ['_token' => $token, 'couleur' => '#ffff00']);
+        self::assertResponseRedirects('/communication/plaquette/' . $id . '#charte');
+        $this->em()->clear();
+        self::assertSame('#1a4d8f', $this->findComposante()->getPlaquetteCouleur());
+
+        $this->client->request('POST', $url, ['_token' => $token, 'couleur' => '#1a4d8f', 'reset' => '1']);
+        $this->em()->clear();
+        self::assertSame('#660800', $this->findComposante()->getPlaquetteCouleur());
     }
 
     public function testApercuDansOngletRubriques(): void

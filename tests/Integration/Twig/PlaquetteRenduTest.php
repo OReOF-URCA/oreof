@@ -97,6 +97,24 @@ final class PlaquetteRenduTest extends KernelTestCase
         self::assertStringContainsString('</html>', $this->rendre($composante, $formation));
     }
 
+    public function testCouleurDeLaComposante(): void
+    {
+        [$composante, $formation] = $this->donnees();
+        $composante->setPlaquetteCouleur('#1a4d8f');
+
+        $html = $this->rendre($composante, $formation);
+
+        self::assertStringContainsString('--plaquette-couleur: #1a4d8f', $html);
+        self::assertStringNotContainsString('#660800', $html);
+    }
+
+    public function testCouleurParDefaut(): void
+    {
+        [, $formation] = $this->donnees();
+
+        self::assertStringContainsString('--plaquette-couleur: #660800', $this->rendre(null, $formation));
+    }
+
     /**
      * @return array{Composante, Formation, Parcours}
      */

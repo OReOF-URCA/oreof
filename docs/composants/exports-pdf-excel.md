@@ -123,7 +123,10 @@ Réglés par composante sur `/communication/plaquette/{composante}`, enregistré
 
 - `formation` / `parcours` : position de chaque rubrique, `null` si masquée ;
 - `champsMasques` : champs masqués par rubrique (liste dans `Composante::CHAMPS_PLAQUETTE`, libellés
-  `champ.<rubrique>.<champ>` du domaine `communication`). Tout champ absent de cette liste est visible.
+  `champ.<rubrique>.<champ>` du domaine `communication`). Tout champ absent de cette liste est visible ;
+- `couleur` : couleur principale du PDF (`#rrggbb`, défaut `Composante::COULEUR_PLAQUETTE_DEFAUT`). Refusée sous
+  un contraste de 4,5 avec le blanc. Le gabarit la lit via la variable CSS `--plaquette-couleur` : ne pas réécrire
+  de couleur en dur dans `templates/pdf/plaquette/`.
 
 Règles de rendu : un champ vide (filtre `texte_renseigne`) n'affiche ni libellé ni valeur de remplacement ; une
 rubrique sans contenu n'affiche pas son titre ; les rubriques formation d'une formation à parcours s'impriment une
