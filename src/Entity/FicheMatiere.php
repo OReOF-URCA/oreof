@@ -15,6 +15,7 @@ use App\Entity\Traits\LifeCycleTrait;
 use App\Enums\ModaliteEnseignementEnum;
 use App\Repository\FicheMatiereRepository;
 use App\Service\McccCompletionCheckerInterface;
+use App\Service\Offre\RemplissageSuspension;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -234,6 +235,9 @@ class FicheMatiere implements McccCompletionCheckerInterface
 
     #[ORM\Column(nullable: true)]
     private ?array $remplissage = [];
+
+    /** Non persisté : voir suspendreRecalculRemplissage(). */
+    private bool $recalculRemplissageSuspendu = false;
 
     #[ORM\Column(length: 4, nullable: true)]
     private ?string $typeApogee = null;
@@ -477,9 +481,18 @@ class FicheMatiere implements McccCompletionCheckerInterface
         return $this;
     }
 
+    public function suspendreRecalculRemplissage(): void
+    {
+        $this->recalculRemplissageSuspendu = true;
+    }
+
     #[ORM\PreFlush]
     public function updateRemplissage(PreFlushEventArgs $args): void
     {
+        if ($this->recalculRemplissageSuspendu || RemplissageSuspension::estSuspenduGlobalement()) {
+            return;
+        }
+
         $remplissage = $this->remplissageBrut();
         $this->setRemplissage($remplissage);
     }

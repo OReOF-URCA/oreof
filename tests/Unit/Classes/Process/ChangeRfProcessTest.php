@@ -3,13 +3,19 @@
 namespace App\Tests\Unit\Classes\Process;
 
 use App\Classes\Process\ChangeRfProcess;
+use App\DTO\Remplissage;
 use App\Entity\AnneeUniversitaire;
 use App\Entity\CampagneCollecte;
+use App\Entity\ChangeRf;
 use App\Entity\Formation;
+use App\Entity\User;
 use App\Repository\FormationRepository;
 use App\Repository\ProfilRepository;
+use App\Service\Offre\RemplissageSuspension;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Event\PreFlushEventArgs;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Workflow\Marking;
 use Symfony\Component\Workflow\WorkflowInterface;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -42,6 +48,10 @@ class ChangeRfProcessTest extends TestCase
 
         $f2023 = new Formation();
         $f2023->setDpe($campagne2023);
+        $remplissage2023 = new Remplissage();
+        $remplissage2023->score = 3;
+        $remplissage2023->total = 6;
+        $f2023->setRemplissage($remplissage2023);
         $this->setId($f2023, 101);
 
         // Année 2024
@@ -73,7 +83,7 @@ class ChangeRfProcessTest extends TestCase
         $this->assertCount(1, $lignee2025);
         $this->assertSame(103, $lignee2025[0]->getId());
 
-        // Si anneeMin = 2024 : remonte à 2024 mais s'arrête avant 2023
+        // Si anneeMin = 2024 : remonte à 2024 mais s'arrête avant 2023 (et suspend 2023 déjà chargée)
         $lignee2024 = $process->getLigneeFormations($f2025, 2024);
         $this->assertCount(2, $lignee2024);
         $ids = array_map(fn(Formation $f) => $f->getId(), $lignee2024);
@@ -81,9 +91,100 @@ class ChangeRfProcessTest extends TestCase
         $this->assertContains(102, $ids);
         $this->assertNotContains(101, $ids);
 
+        $f2023->updateRemplissage(new PreFlushEventArgs($entityManager));
+        $this->assertSame(3, $f2023->getRemplissage()->score);
+
         // Si anneeMin = null : remonte tout l'historique
         $ligneeAll = $process->getLigneeFormations($f2025, null);
         $this->assertCount(3, $ligneeAll);
+    }
+
+    public function testCompleteValidatedChangeRfSuspendsRemplissageForAllTransitions(): void
+    {
+        $profilRepository = $this->createStub(ProfilRepository::class);
+        $formationRepository = $this->createStub(FormationRepository::class);
+        $eventDispatcher = $this->createStub(EventDispatcherInterface::class);
+        $translator = $this->createStub(TranslatorInterface::class);
+
+        $workflow = $this->createStub(WorkflowInterface::class);
+        $workflow->method('getMarking')->willReturn(new Marking(['soumis_ses' => 1]));
+
+        $formation = new Formation();
+        $remplissage = new Remplissage();
+        $remplissage->score = 6;
+        $remplissage->total = 12;
+        $formation->setRemplissage($remplissage);
+
+        $changeRf = (new ChangeRf())->setFormation($formation);
+        $user = new User();
+
+        $suspendedDuringFlush = false;
+        $entityManager = $this->createMock(EntityManagerInterface::class);
+        $entityManager->expects($this->once())
+            ->method('flush')
+            ->willReturnCallback(static function () use (&$suspendedDuringFlush): void {
+                $suspendedDuringFlush = RemplissageSuspension::estSuspenduGlobalement();
+            });
+
+        $process = new ChangeRfProcess(
+            $profilRepository,
+            $formationRepository,
+            $entityManager,
+            $eventDispatcher,
+            $translator,
+            $workflow,
+        );
+
+        $process->completeValidatedChangeRf($changeRf, $user, 'soumis_conseil');
+
+        $this->assertTrue($suspendedDuringFlush);
+        $this->assertFalse(RemplissageSuspension::estSuspenduGlobalement());
+
+        $formation->updateRemplissage(new PreFlushEventArgs($entityManager));
+        $this->assertSame(6, $formation->getRemplissage()->score);
+    }
+
+    public function testCompleteReservedChangeRfSuspendsRemplissage(): void
+    {
+        $profilRepository = $this->createStub(ProfilRepository::class);
+        $formationRepository = $this->createStub(FormationRepository::class);
+        $eventDispatcher = $this->createStub(EventDispatcherInterface::class);
+        $translator = $this->createStub(TranslatorInterface::class);
+        $workflow = $this->createStub(WorkflowInterface::class);
+
+        $formation = new Formation();
+        $remplissage = new Remplissage();
+        $remplissage->score = 2;
+        $remplissage->total = 5;
+        $formation->setRemplissage($remplissage);
+
+        $changeRf = (new ChangeRf())->setFormation($formation);
+        $user = new User();
+
+        $suspendedDuringFlush = false;
+        $entityManager = $this->createMock(EntityManagerInterface::class);
+        $entityManager->expects($this->once())
+            ->method('flush')
+            ->willReturnCallback(static function () use (&$suspendedDuringFlush): void {
+                $suspendedDuringFlush = RemplissageSuspension::estSuspenduGlobalement();
+            });
+
+        $process = new ChangeRfProcess(
+            $profilRepository,
+            $formationRepository,
+            $entityManager,
+            $eventDispatcher,
+            $translator,
+            $workflow,
+        );
+
+        $process->completeReservedChangeRf($changeRf, $user, 'soumis_ses');
+
+        $this->assertTrue($suspendedDuringFlush);
+        $this->assertFalse(RemplissageSuspension::estSuspenduGlobalement());
+
+        $formation->updateRemplissage(new PreFlushEventArgs($entityManager));
+        $this->assertSame(2, $formation->getRemplissage()->score);
     }
 
     private function setId(Formation $formation, int $id): void

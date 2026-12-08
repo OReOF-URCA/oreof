@@ -91,90 +91,75 @@
     {% endif %}
 
     <div class="flex" data-controller="scroll-spy">
-        <aside class="app-scrollspy-aside w-72 flex flex-col p-3 space-y-8">
-            <div class="sticky top-[calc(var(--page-header-offset,4rem)+0.5rem)] space-y-8">
-                <div class="h-[calc(100vh-var(--page-header-offset,4rem)-1rem)] overflow-y-scroll">
-                    <p class="app-scrollspy-section-title">Navigation</p>
-                    <nav class="space-y-1">
-                        <a href="#identite_formation" data-scroll-spy-target="link"
-                           class="app-scrollspy-link">
-                            Identité de la formation
-                        </a>
+        <aside class="app-scrollspy-aside w-72 flex flex-col p-3">
+            <div class="sticky top-[calc(var(--page-header-offset,4rem)+0.5rem)]">
+                <div class="max-h-[calc(100vh-var(--page-header-offset,4rem)-1rem)] overflow-y-auto space-y-4">
+                    <div>
+                        <p class="app-scrollspy-section-title">Navigation</p>
+                        <nav class="space-y-1">
+                            <a href="#identite_formation" data-scroll-spy-target="link"
+                               class="app-scrollspy-link">
+                                Identité de la formation
+                            </a>
 
-                        <a href="#presentation" data-scroll-spy-target="link"
-                           class="app-scrollspy-link">
-                            Présentation de la formation
-                        </a>
+                            <a href="#presentation" data-scroll-spy-target="link"
+                               class="app-scrollspy-link">
+                                Présentation de la formation
+                            </a>
 
-                        <a href="#descriptif" data-scroll-spy-target="link"
-                           class="app-scrollspy-link">
-                            Descriptif de la formation
-                        </a>
+                            <a href="#descriptif" data-scroll-spy-target="link"
+                               class="app-scrollspy-link">
+                                Descriptif de la formation
+                            </a>
 
-                        <a href="#presentation_{{ parcours.id }}" data-scroll-spy-target="link"
-                           class="app-scrollspy-link">
-                            Présentation du parcours
-                        </a>
+                            <a href="#presentation_{{ parcours.id }}" data-scroll-spy-target="link"
+                               class="app-scrollspy-link">
+                                Présentation du parcours
+                            </a>
 
-                        <a href="#descriptif_{{ parcours.id }}" data-scroll-spy-target="link"
-                           class="app-scrollspy-link">
-                            Descriptif du parcours
-                        </a>
+                            <a href="#descriptif_{{ parcours.id }}" data-scroll-spy-target="link"
+                               class="app-scrollspy-link">
+                                Descriptif du parcours
+                            </a>
 
 
-                        <a href="#localisation_{{ parcours.id }}" data-scroll-spy-target="link"
-                           class="app-scrollspy-link">
-                            Localisation
-                        </a>
+                            <a href="#localisation_{{ parcours.id }}" data-scroll-spy-target="link"
+                               class="app-scrollspy-link">
+                                Localisation
+                            </a>
 
-                        <a href="#competences_{{ parcours.id }}" data-scroll-spy-target="link"
-                           class="app-scrollspy-link">
-                            Compétences Acquises
-                        </a>
+                            <a href="#competences_{{ parcours.id }}" data-scroll-spy-target="link"
+                               class="app-scrollspy-link">
+                                Compétences Acquises
+                            </a>
 
-                        <a href="#structure_{{ parcours.id }}" data-scroll-spy-target="link"
-                           class="app-scrollspy-link">
-                            Structure & maquette
-                        </a>
-                        <a href="#admission_{{ parcours.id }}" data-scroll-spy-target="link"
-                           class="app-scrollspy-link">
-                            Admission
-                        </a>
+                            <a href="#structure_{{ parcours.id }}" data-scroll-spy-target="link"
+                               class="app-scrollspy-link">
+                                Structure & maquette
+                            </a>
+                            <a href="#admission_{{ parcours.id }}" data-scroll-spy-target="link"
+                               class="app-scrollspy-link">
+                                Admission
+                            </a>
 
-                        <a href="#inscription_{{ parcours.id }}" data-scroll-spy-target="link"
-                           class="app-scrollspy-link">
-                            Inscription
-                        </a>
+                            <a href="#inscription_{{ parcours.id }}" data-scroll-spy-target="link"
+                               class="app-scrollspy-link">
+                                Inscription
+                            </a>
 
-                        <a href="#et_apres_{{ parcours.id }}" data-scroll-spy-target="link"
-                           class="app-scrollspy-link">
-                            Et après...
-                        </a>
+                            <a href="#et_apres_{{ parcours.id }}" data-scroll-spy-target="link"
+                               class="app-scrollspy-link">
+                                Et après...
+                            </a>
 
-                        <a href="#contacts_{{ parcours.id }}" data-scroll-spy-target="link"
-                           class="app-scrollspy-link">
-                            Contacts pédagogiques
-                        </a>
-                    </nav>
-                </div>
-
-                {% set valideLheo = lheoXML.isValidLheo(parcours) %}
-                {% set percent = parcours.remplissage.calcul() %}
-                {% set isFull = parcours.remplissage.isFull() == true %}
-                {% set color = isFull and valideLheo ? 'green' : 'orange' %}
-
-                <div class="rounded-md p-6 text-white shadow-xl {% if color == 'green' %}bg-green-600 shadow-green-100 dark:shadow-green-950/30{% else %}bg-orange-600 shadow-orange-100 dark:shadow-orange-950/30{% endif %}">
-                    <p class="text-[10px] font-black uppercase opacity-60 mb-2">Statut Global</p>
-                    <p class="text-sm font-bold leading-tight">
-                        {% if lheoXML.isValidLheo(parcours) %}
-                            Le parcours est prêt pour la publication LHEO.
-                        {% else %}
-                            Le parcours est invalide LHEO, publication impossible
-                        {% endif %}
-                    </p>
-                    <div class="mt-4 w-full bg-indigo-400/30 h-1.5 rounded-full overflow-hidden">
-                        <div class="w-[{{ percent }}%] h-full bg-white"></div>
+                            <a href="#contacts_{{ parcours.id }}" data-scroll-spy-target="link"
+                               class="app-scrollspy-link">
+                                Contacts pédagogiques
+                            </a>
+                        </nav>
                     </div>
+
+                    <twig:ParcoursLheoStatus :parcours="parcours"/>
                 </div>
             </div>
         </aside>

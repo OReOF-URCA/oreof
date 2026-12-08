@@ -20,6 +20,7 @@ use App\Enums\TypeModificationDpeEnum;
 use App\Enums\TypeParcoursEnum;
 use App\Enums\DureeParcoursUniteEnum;
 use App\Repository\ParcoursRepository;
+use App\Service\Offre\RemplissageSuspension;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -1272,7 +1273,7 @@ class Parcours
     #[ORM\PreFlush]
     public function updateRemplissage(PreFlushEventArgs $args): void
     {
-        if ($this->recalculRemplissageSuspendu) {
+        if ($this->recalculRemplissageSuspendu || RemplissageSuspension::estSuspenduGlobalement()) {
             return;
         }
 

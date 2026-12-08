@@ -1,0 +1,21 @@
+{% set clampedPercent = min(100, max(0, percent|round)) %}
+
+<div id="parcours_lheo_status"
+     class="rounded-md p-6 text-white shadow-xl {{ valideLheo ? 'bg-success-600 shadow-success-100 dark:bg-success-700 dark:shadow-success-950/30' : 'bg-danger-600 shadow-danger-100 dark:bg-danger-700 dark:shadow-danger-950/30' }}">
+    <p class="text-[10px] font-black uppercase opacity-80 mb-2">Statut Global</p>
+    <p class="text-sm font-bold leading-tight">
+        {% if valideLheo %}
+            Le parcours est prêt pour la publication LHEO.
+        {% else %}
+            Le parcours est invalide LHEO, publication impossible
+        {% endif %}
+    </p>
+    <div class="mt-4 w-full bg-white/30 h-1.5 rounded-full overflow-hidden"
+         role="progressbar"
+         aria-label="Complétude du parcours"
+         aria-valuenow="{{ clampedPercent }}"
+         aria-valuemin="0"
+         aria-valuemax="100">
+        <div class="h-full bg-white" style="width: {{ clampedPercent }}%;"></div>
+    </div>
+</div>

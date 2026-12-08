@@ -1,0 +1,19 @@
+{% set transitionsByPlace = hasTransitions(row, 'publication') %}
+{% set hasAvailableTransition = false %}
+{% for stateTransitions in transitionsByPlace %}
+    {% for keyTrans, transition in stateTransitions %}
+        {% if transition.meta.display|default(true) %}
+            {% set hasAvailableTransition = true %}
+        {% endif %}
+    {% endfor %}
+{% endfor %}
+
+<input
+        type="checkbox"
+        name="parcours[]"
+        value="{{ row.id }}"
+        {% if not hasAvailableTransition %}disabled
+        title="Ce parcours n’est pas éligible à une action de publication dans son état actuel."{% endif %}
+        class="validation-dpe-item h-4 w-4 rounded border-secondary-300 text-primary-600 focus:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-40 dark:border-secondary-600 dark:bg-secondary-800"
+        aria-label="Sélectionner le parcours {{ row.parcours ? row.parcours.libelle : row.id }}"
+/>

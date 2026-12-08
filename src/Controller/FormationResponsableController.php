@@ -18,6 +18,7 @@ use App\Repository\ChangeRfRepository;
 use App\Repository\ComposanteRepository;
 use App\Repository\UserRepository;
 use App\Service\DataTableBuilder;
+use App\Service\Offre\RemplissageSuspension;
 use App\Service\SecureUploadService;
 use App\Utils\Tools;
 use App\Utils\TurboStreamResponseFactory;
@@ -142,8 +143,10 @@ class FormationResponsableController extends BaseController
                     $newRf->setEtatDemande(['soumis_conseil' => 1]);
                     $newRf->setAncienResponsable($oldResp);
 
-                    $this->entityManager->persist($newRf);
-                    $this->entityManager->flush();
+                    RemplissageSuspension::sansRecalcul(function () use ($newRf): void {
+                        $this->entityManager->persist($newRf);
+                        $this->entityManager->flush();
+                    });
                 } catch (\Throwable $exception) {
                     $this->logger->error('Erreur lors de l’enregistrement de la demande de changement de responsable.', [
                         'formation' => $formation->getId(),
@@ -217,8 +220,10 @@ class FormationResponsableController extends BaseController
     ): Response {
         $formation = $demande->getFormation();
 
-        $this->entityManager->remove($demande);
-        $this->entityManager->flush();
+        RemplissageSuspension::sansRecalcul(function () use ($demande): void {
+            $this->entityManager->remove($demande);
+            $this->entityManager->flush();
+        });
 
         if ($this->isTurboFrameRequest()) {
             return $turboStream->stream('formation_v2/change_rf/success.stream.html.twig', [
@@ -456,21 +461,31 @@ class FormationResponsableController extends BaseController
             $previousPlace = array_key_first($this->changeRfWorkflow->getMarking($demande)->getPlaces());
 
             try {
-                $this->operationExecutor->execute(
-                    $this->changeRfWorkflow,
+                RemplissageSuspension::sansRecalcul(function () use (
                     $demande,
                     $transition,
-                    $this->operationContextNormalizer->normalize(
-                        workflow: $this->changeRfWorkflow,
-                        transitionName: $transition,
-                        actor: $user,
-                        input: $formData,
-                    )->withRuntime([
-                        'previous_place' => (string) $previousPlace,
-                        'file_name' => $fileName,
-                        'original_file_name' => $originalFileName,
-                    ]),
-                );
+                    $user,
+                    $formData,
+                    $previousPlace,
+                    $fileName,
+                    $originalFileName,
+                ): void {
+                    $this->operationExecutor->execute(
+                        $this->changeRfWorkflow,
+                        $demande,
+                        $transition,
+                        $this->operationContextNormalizer->normalize(
+                            workflow: $this->changeRfWorkflow,
+                            transitionName: $transition,
+                            actor: $user,
+                            input: $formData,
+                        )->withRuntime([
+                            'previous_place' => (string)$previousPlace,
+                            'file_name' => $fileName,
+                            'original_file_name' => $originalFileName,
+                        ]),
+                    );
+                });
             } catch (OperationNotExecutableException) {
                 return $this->operationErrorResponse($turboStream, 'Cette opération n’est plus disponible ou vous n’êtes pas autorisé à l’exécuter.');
             } catch (\Throwable $exception) {
@@ -572,13 +587,21 @@ class FormationResponsableController extends BaseController
             $previousPlace = array_key_first($this->changeRfWorkflow->getMarking($demande)->getPlaces());
 
             try {
-                $context = $this->operationContextNormalizer->normalize(
-                    workflow: $this->changeRfWorkflow,
-                    transitionName: $transition,
-                    actor: $user,
-                    input: $formData,
-                )->withRuntime(['previous_place' => (string) $previousPlace]);
-                $this->operationExecutor->execute($this->changeRfWorkflow, $demande, $transition, $context);
+                RemplissageSuspension::sansRecalcul(function () use (
+                    $demande,
+                    $transition,
+                    $user,
+                    $formData,
+                    $previousPlace,
+                ): void {
+                    $context = $this->operationContextNormalizer->normalize(
+                        workflow: $this->changeRfWorkflow,
+                        transitionName: $transition,
+                        actor: $user,
+                        input: $formData,
+                    )->withRuntime(['previous_place' => (string)$previousPlace]);
+                    $this->operationExecutor->execute($this->changeRfWorkflow, $demande, $transition, $context);
+                });
             } catch (OperationNotExecutableException) {
                 return $this->operationErrorResponse($turboStream, 'Cette opération n’est plus disponible ou vous n’êtes pas autorisé à l’exécuter.');
             } catch (\Throwable $exception) {
