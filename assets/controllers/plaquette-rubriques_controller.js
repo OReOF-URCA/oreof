@@ -18,7 +18,7 @@ export default class extends Controller {
         handle: '[data-sortable-handle]',
         draggable: '[data-sortable-item]',
         ghostClass: 'opacity-40',
-        chosenClass: 'bg-indigo-50',
+        chosenClass: 'bg-primary-50',
         onEnd: () => this.persistOrder('formation', this.listFormationTarget),
       })
     }
@@ -29,7 +29,7 @@ export default class extends Controller {
         handle: '[data-sortable-handle]',
         draggable: '[data-sortable-item]',
         ghostClass: 'opacity-40',
-        chosenClass: 'bg-cyan-50',
+        chosenClass: 'bg-info-50',
         onEnd: () => this.persistOrder('parcours', this.listParcoursTarget),
       })
     }

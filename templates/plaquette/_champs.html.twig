@@ -9,6 +9,7 @@
             {% for champ in champs %}
                 <label class="flex items-center gap-2 text-xs text-secondary-700 dark:text-secondary-300">
                     <input type="checkbox"
+                           class="size-3.5 accent-primary-600"
                            data-action="change->plaquette-rubriques#toggleChamp"
                            data-section="{{ section }}"
                            data-rubrique="{{ rubrique }}"
