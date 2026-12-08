@@ -59,6 +59,8 @@ final class PlaquetteAccessTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('input[type="file"]'));
         self::assertCount(0, $crawler->filter('[data-sortable-handle]'));
+        self::assertGreaterThan(0, $crawler->filter('input[data-champ]')->count());
+        self::assertCount(0, $crawler->filter('input[data-champ]:not([disabled])'));
 
         $this->client->jsonRequest('POST', '/communication/plaquette/rubriques/' . $id . '/reorder', [
             'section' => 'formation',
@@ -95,6 +97,70 @@ final class PlaquetteAccessTest extends WebTestCase
         self::assertResponseRedirects('/communication/plaquette/' . $id);
     }
 
+    public function testEditeurMasqueUnChampEtReinitialise(): void
+    {
+        $composante = $this->findComposante();
+        $this->client->loginUser($this->createUser($composante, PermissionEnum::EDIT));
+        $id = $composante->getId();
+        $url = '/communication/plaquette/rubriques/' . $id . '/reorder';
+        $header = ['HTTP_X_CSRF_TOKEN' => $this->jeton($id)];
+        $this->client->jsonRequest('POST', $url, ['section' => 'parcours', 'action' => 'reset'], $header);
+
+        $this->client->jsonRequest('POST', $url, [
+            'section' => 'parcours', 'action' => 'toggleChamp', 'rubrique' => 'etApres', 'champ' => 'debouches',
+        ], $header);
+        self::assertResponseIsSuccessful();
+        $this->em()->clear();
+        self::assertSame(['debouches'], $this->findComposante()->getPlaquetteChampsMasques()['etApres'] ?? null);
+
+        $this->client->jsonRequest('POST', $url, ['section' => 'parcours', 'action' => 'reset'], $header);
+        $this->em()->clear();
+        self::assertArrayNotHasKey('etApres', $this->findComposante()->getPlaquetteChampsMasques());
+    }
+
+    public function testChampInconnuOuMauvaiseSection(): void
+    {
+        $composante = $this->findComposante();
+        $this->client->loginUser($this->createUser($composante, PermissionEnum::EDIT));
+        $id = $composante->getId();
+        $url = '/communication/plaquette/rubriques/' . $id . '/reorder';
+        $header = ['HTTP_X_CSRF_TOKEN' => $this->jeton($id)];
+
+        foreach ([['parcours', 'etApres', 'inconnu'], ['formation', 'etApres', 'debouches']] as [$section, $rubrique, $champ]) {
+            $this->client->jsonRequest('POST', $url, [
+                'section' => $section, 'action' => 'toggleChamp', 'rubrique' => $rubrique, 'champ' => $champ,
+            ], $header);
+            self::assertResponseStatusCodeSame(Response::HTTP_BAD_REQUEST);
+        }
+    }
+
+    public function testApercuDansOngletRubriques(): void
+    {
+        $composante = $this->findComposante();
+        $this->client->loginUser($this->createUser($composante, PermissionEnum::SHOW));
+
+        $crawler = $this->client->request('GET', '/communication/plaquette/' . $composante->getId());
+
+        self::assertCount(1, $crawler->filter('#panel-rubriques iframe[data-plaquette-preview-target="iframe"]'));
+        self::assertCount(0, $crawler->filter('#tab-apercu, #panel-apercu'));
+    }
+
+    public function testApercuListeSeulementLesFormationsPortees(): void
+    {
+        $formation = $this->em()->getRepository(Formation::class)->findOneBy([]);
+        self::assertNotNull($formation);
+        $composante = (new Composante())->setLibelle('Inscription seule ' . bin2hex(random_bytes(3)));
+        $this->em()->persist($composante);
+        $formation->addComposantesInscription($composante);
+        $this->em()->flush();
+        $this->client->loginUser($this->createUser($composante, PermissionEnum::SHOW));
+
+        $crawler = $this->client->request('GET', '/communication/plaquette/' . $composante->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('#formationPreviewSelect option[value="' . $formation->getId() . '"]'));
+    }
+
     public function testReadOnlyUserCannotModifyComposanteLogo(): void
     {
         $composante = $this->findComposante();
@@ -128,6 +194,13 @@ final class PlaquetteAccessTest extends WebTestCase
             $this->client->request('POST', $url, ['_token' => $token]);
             self::assertResponseRedirects('/composante/' . $id, null, $url);
         }
+    }
+
+    private function jeton(?int $composanteId): string
+    {
+        $crawler = $this->client->request('GET', '/communication/plaquette/' . $composanteId);
+
+        return (string) $crawler->filter('[data-plaquette-rubriques-token-value]')->attr('data-plaquette-rubriques-token-value');
     }
 
     private function em(): EntityManagerInterface

@@ -40,6 +40,19 @@ class Composante
         'contacts' => 9,
     ];
 
+    /** Champs réglables par rubrique ; les rubriques absentes se règlent en entier. */
+    public const CHAMPS_PLAQUETTE = [
+        'identiteFormation' => ['accreditation', 'composantePorteuse', 'rncp', 'responsable', 'email'],
+        'localisationFormation' => ['localisation', 'regimes', 'alternance', 'composantesInscription'],
+        'presentationFormation' => ['contenu', 'resultats', 'rythme', 'precisionsRythme', 'objectifs'],
+        'presentationParcours' => ['organisation', 'objectifs', 'resultats'],
+        'descriptifParcours' => ['modalites', 'stages', 'projets', 'memoire', 'situationPro'],
+        'localisationParcours' => ['localisation', 'regimes', 'alternance', 'inscription'],
+        'inscription' => ['localisation', 'regimes', 'alternance', 'composantesInscription'],
+        'etApres' => ['poursuites', 'debouches'],
+        'contacts' => ['responsables', 'emails', 'secretariat', 'autresContacts'],
+    ];
+
     public const RUBRIQUES = [
         'identiteFormation' => 1,
         'localisationFormation' => 2,
@@ -544,6 +557,54 @@ class Composante
         return $this;
     }
 
+
+    /**
+     * @return array<string, list<string>>
+     */
+    public function getPlaquetteChampsMasques(): array
+    {
+        return $this->plaquette_rubriques['champsMasques'] ?? [];
+    }
+
+    public function togglePlaquetteChamp(string $rubrique, string $champ): static
+    {
+        if (!in_array($champ, self::CHAMPS_PLAQUETTE[$rubrique] ?? [], true)) {
+            throw new \InvalidArgumentException(sprintf('Champ de plaquette inconnu : %s.%s', $rubrique, $champ));
+        }
+
+        $masques = $this->getPlaquetteChampsMasques();
+        $champs = $masques[$rubrique] ?? [];
+        $champs = in_array($champ, $champs, true)
+            ? array_values(array_diff($champs, [$champ]))
+            : [...$champs, $champ];
+
+        if ($champs === []) {
+            unset($masques[$rubrique]);
+        } else {
+            $masques[$rubrique] = $champs;
+        }
+
+        return $this->setPlaquetteChampsMasques($masques);
+    }
+
+    public function resetPlaquetteChamps(string $section): static
+    {
+        $rubriques = $section === 'formation' ? self::RUBRIQUES_FORMATION : self::RUBRIQUES_PARCOURS;
+
+        return $this->setPlaquetteChampsMasques(array_diff_key($this->getPlaquetteChampsMasques(), $rubriques));
+    }
+
+    /**
+     * @param array<string, list<string>> $masques
+     */
+    private function setPlaquetteChampsMasques(array $masques): static
+    {
+        $storage = $this->plaquette_rubriques ?? [];
+        $storage['champsMasques'] = $masques;
+        $this->plaquette_rubriques = $storage;
+
+        return $this;
+    }
 
     public function getPlaquetteRubriques(): ?array
     {

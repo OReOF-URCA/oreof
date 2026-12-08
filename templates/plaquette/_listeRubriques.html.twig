@@ -35,7 +35,7 @@
             data-section="formation">
             {% for key, position in rubriquesFormation %}
                 {% set isVisible = position is not null %}
-                <li class="group flex items-center justify-between gap-3 py-3 px-3 rounded-xl transition hover:bg-secondary-50 dark:hover:bg-secondary-800/50 {{ not isVisible ? 'opacity-60 bg-secondary-50/50 dark:bg-secondary-950/20' : '' }}"
+                <li class="group flex flex-wrap items-center justify-between gap-3 py-3 px-3 rounded-xl transition hover:bg-secondary-50 dark:hover:bg-secondary-800/50 {{ not isVisible ? 'opacity-60 bg-secondary-50/50 dark:bg-secondary-950/20' : '' }}"
                     data-sortable-item
                     data-id="{{ key }}"
                     data-section="formation"
@@ -88,6 +88,7 @@
                         </button>
                         {% endif %}
                     </div>
+                    {{ include('plaquette/_champs.html.twig', {section: 'formation', rubrique: key}) }}
                 </li>
             {% endfor %}
         </ul>
@@ -124,7 +125,7 @@
             data-section="parcours">
             {% for key, position in rubriquesParcours %}
                 {% set isVisible = position is not null %}
-                <li class="group flex items-center justify-between gap-3 py-3 px-3 rounded-xl transition hover:bg-secondary-50 dark:hover:bg-secondary-800/50 {{ not isVisible ? 'opacity-60 bg-secondary-50/50 dark:bg-secondary-950/20' : '' }}"
+                <li class="group flex flex-wrap items-center justify-between gap-3 py-3 px-3 rounded-xl transition hover:bg-secondary-50 dark:hover:bg-secondary-800/50 {{ not isVisible ? 'opacity-60 bg-secondary-50/50 dark:bg-secondary-950/20' : '' }}"
                     data-sortable-item
                     data-id="{{ key }}"
                     data-section="parcours"
@@ -177,6 +178,7 @@
                         </button>
                         {% endif %}
                     </div>
+                    {{ include('plaquette/_champs.html.twig', {section: 'parcours', rubrique: key}) }}
                 </li>
             {% endfor %}
         </ul>

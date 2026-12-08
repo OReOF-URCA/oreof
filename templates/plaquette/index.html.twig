@@ -61,20 +61,6 @@
             <twig:UX:Icon name="icon:pencil-ruler" class="size-4" />
             <span>Charte graphique</span>
         </button>
-
-        <button type="button"
-                id="tab-apercu"
-                class="app-tab gap-2 cursor-pointer"
-                role="tab"
-                aria-selected="false"
-                aria-controls="panel-apercu"
-                tabindex="-1"
-                data-tabs-target="tab"
-                data-action="click->tabs#change"
-                data-tab-id="apercu">
-            <twig:UX:Icon name="icon:eye" class="size-4" />
-            <span>Aperçu en direct</span>
-        </button>
     </div>
 
     {# ════════════ PANNEAU 1 : RUBRIQUES ════════════ #}
@@ -86,10 +72,91 @@
          class="space-y-6">
         {{ component('alerte', {
             type: 'info',
-            message: 'Organisez les rubriques de vos plaquettes en les faisant glisser de haut en bas (Drag & Drop). Vous pouvez également masquer une rubrique non souhaitée via le bouton dédié. Les modifications sont enregistrées en temps réel.'
+            message: 'Organisez les rubriques de vos plaquettes en les faisant glisser de haut en bas (Drag & Drop). Vous pouvez également masquer une rubrique non souhaitée via le bouton dédié, ou décocher des informations à l\'intérieur d\'une rubrique. Les modifications sont enregistrées en temps réel et l\'aperçu se met à jour.'
         }) }}
 
-        {{ include('plaquette/_listeRubriques.html.twig') }}
+        <div class="grid grid-cols-1 items-start gap-6 xl:grid-cols-2"
+             data-action="plaquette-rubriques:saved->plaquette-preview#refreshLater"
+             {{ stimulus_controller('plaquette-preview', {
+                 urlPreview: path('app_plaquette_apercu', {formation: '__ID__'}),
+                 urlDownload: path('app_plaquette_formation_export', {slug: '__SLUG__'})
+             }) }}>
+            <div class="min-w-0">
+                {{ include('plaquette/_listeRubriques.html.twig') }}
+            </div>
+
+            <div class="min-w-0 space-y-4 xl:sticky xl:top-4">
+                {# Barre de contrôle de l'aperçu #}
+                <div class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-secondary-200 bg-white p-4 shadow-sm dark:border-secondary-700 dark:bg-secondary-900">
+                    <div class="flex flex-1 flex-wrap items-center gap-3 min-w-[280px]">
+                        <label for="formationPreviewSelect" class="text-xs font-bold uppercase tracking-wider text-secondary-600 dark:text-secondary-400 shrink-0">
+                            Formation :
+                        </label>
+                        <select id="formationPreviewSelect"
+                                data-plaquette-preview-target="select"
+                                data-action="change->plaquette-preview#change"
+                                class="flex-1 min-w-[220px] rounded-xl border border-secondary-200 bg-secondary-50/50 px-3 py-2 text-sm text-secondary-800 shadow-sm focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-200 dark:border-secondary-700 dark:bg-secondary-800 dark:text-secondary-100">
+                            {% if formations is empty %}
+                                <option value="">Aucune formation rattachée à cette composante</option>
+                            {% else %}
+                                {% for formation in formations %}
+                                    <option value="{{ formation.id }}" data-slug="{{ formation.slug }}">
+                                        [{{ formation.typeDiplome.libelleCourt }}] {{ formation.display }}
+                                    </option>
+                                {% endfor %}
+                            {% endif %}
+                        </select>
+                    </div>
+
+                    <div class="flex items-center gap-3">
+                        <button type="button"
+                                class="app-btn app-btn-neutral text-xs"
+                                data-action="click->plaquette-preview#change"
+                                title="Actualiser le rendu du PDF">
+                            <twig:UX:Icon name="icon:refresh" class="h-3.5 w-3.5"/>
+                            <span>Actualiser</span>
+                        </button>
+
+                        <a href="#"
+                           target="_blank"
+                           data-plaquette-preview-target="downloadBtn"
+                           class="app-btn app-btn-success text-xs hidden"
+                           title="Télécharger la plaquette finale">
+                            <twig:UX:Icon name="icon:download" class="h-3.5 w-3.5"/>
+                            <span>Télécharger le PDF</span>
+                        </a>
+                    </div>
+                </div>
+
+                {# Cadre visualiseur A4 de l'iframe #}
+                <div class="relative min-h-[750px] w-full rounded-2xl border border-secondary-200 bg-secondary-100/50 p-4 shadow-inner dark:border-secondary-800 dark:bg-secondary-950/50">
+
+                    {# Indicateur de chargement #}
+                    <div data-plaquette-preview-target="loader"
+                         class="absolute inset-0 z-20 flex flex-col items-center justify-center bg-white/80 backdrop-blur-[2px] rounded-2xl dark:bg-secondary-900/80">
+                        <twig:Spinner size="lg" variant="primary" label="Génération de la plaquette en cours..."/>
+                        <p class="text-xs text-secondary-500 dark:text-secondary-400 mt-2">Compilation du PDF avec Gotenberg...</p>
+                    </div>
+
+                    {# Placeholder si pas de formation #}
+                    <div data-plaquette-preview-target="placeholder"
+                         class="hidden flex flex-col items-center justify-center py-24 text-center text-secondary-400">
+                        <twig:UX:Icon name="icon:inbox" class="h-12 w-12 mb-3 opacity-40"/>
+                        <p class="text-sm font-semibold">Aucune formation sélectionnée pour l'aperçu.</p>
+                    </div>
+
+                    {# Iframe du PDF #}
+                    <div class="mx-auto max-w-5xl overflow-hidden rounded-xl bg-white shadow-2xl ring-1 ring-black/5 dark:bg-secondary-900">
+                        <iframe data-plaquette-preview-target="iframe"
+                                data-action="load->plaquette-preview#iframeLoaded"
+                                class="h-[750px] w-full border-0"
+                                title="Aperçu de la plaquette PDF"></iframe>
+                    </div>
+                </div>
+
+            
+            </div>
+        </div>
     </div>
 
     {# ════════════ PANNEAU 2 : CHARTE GRAPHIQUE ════════════ #}
@@ -300,88 +367,6 @@
                 </div>
 
             </div>
-        </div>
-
-        {# ════════════ PANNEAU 3 : APERÇU EN DIRECT ════════════ #}
-        <div id="panel-apercu"
-             data-tabs-target="panel"
-             data-panel-id="apercu"
-             role="tabpanel"
-             aria-labelledby="tab-apercu"
-             class="space-y-6 hidden"
-             {{ stimulus_controller('plaquette-preview', {
-                 urlPreview: path('app_plaquette_apercu', {formation: '__ID__'}),
-                 urlDownload: path('app_plaquette_formation_export', {slug: '__SLUG__'})
-             }) }}>
-
-            {# Barre de contrôle de l'aperçu #}
-            <div class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-secondary-200 bg-white p-4 shadow-sm dark:border-secondary-700 dark:bg-secondary-900">
-                <div class="flex flex-1 flex-wrap items-center gap-3 min-w-[280px]">
-                    <label for="formationPreviewSelect" class="text-xs font-bold uppercase tracking-wider text-secondary-600 dark:text-secondary-400 shrink-0">
-                        Formation :
-                    </label>
-                    <select id="formationPreviewSelect"
-                            data-plaquette-preview-target="select"
-                            data-action="change->plaquette-preview#change"
-                            class="flex-1 min-w-[220px] rounded-xl border border-secondary-200 bg-secondary-50/50 px-3 py-2 text-sm text-secondary-800 shadow-sm focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-200 dark:border-secondary-700 dark:bg-secondary-800 dark:text-secondary-100">
-                        {% if formations is empty %}
-                            <option value="">Aucune formation rattachée à cette composante</option>
-                        {% else %}
-                            {% for formation in formations %}
-                                <option value="{{ formation.id }}" data-slug="{{ formation.slug }}">
-                                    [{{ formation.typeDiplome.libelleCourt }}] {{ formation.display }}
-                                </option>
-                            {% endfor %}
-                        {% endif %}
-                    </select>
-                </div>
-
-                <div class="flex items-center gap-3">
-                    <button type="button"
-                            class="app-btn app-btn-neutral text-xs"
-                            data-action="click->plaquette-preview#change"
-                            title="Actualiser le rendu du PDF">
-                        <twig:UX:Icon name="icon:refresh" class="h-3.5 w-3.5"/>
-                        <span>Actualiser</span>
-                    </button>
-
-                    <a href="#"
-                       target="_blank"
-                       data-plaquette-preview-target="downloadBtn"
-                       class="app-btn app-btn-success text-xs hidden"
-                       title="Télécharger la plaquette finale">
-                        <twig:UX:Icon name="icon:download" class="h-3.5 w-3.5"/>
-                        <span>Télécharger le PDF</span>
-                    </a>
-                </div>
-            </div>
-
-            {# Cadre visualiseur A4 de l'iframe #}
-            <div class="relative min-h-[750px] w-full rounded-2xl border border-secondary-200 bg-secondary-100/50 p-4 shadow-inner dark:border-secondary-800 dark:bg-secondary-950/50">
-
-                {# Indicateur de chargement #}
-                <div data-plaquette-preview-target="loader"
-                     class="absolute inset-0 z-20 flex flex-col items-center justify-center bg-white/80 backdrop-blur-[2px] rounded-2xl dark:bg-secondary-900/80">
-                    <twig:Spinner size="lg" variant="primary" label="Génération de la plaquette en cours..."/>
-                    <p class="text-xs text-secondary-500 dark:text-secondary-400 mt-2">Compilation du PDF avec Gotenberg...</p>
-                </div>
-
-                {# Placeholder si pas de formation #}
-                <div data-plaquette-preview-target="placeholder"
-                     class="hidden flex flex-col items-center justify-center py-24 text-center text-secondary-400">
-                    <twig:UX:Icon name="icon:inbox" class="h-12 w-12 mb-3 opacity-40"/>
-                    <p class="text-sm font-semibold">Aucune formation sélectionnée pour l'aperçu.</p>
-                </div>
-
-                {# Iframe du PDF #}
-                <div class="mx-auto max-w-5xl overflow-hidden rounded-xl bg-white shadow-2xl ring-1 ring-black/5 dark:bg-secondary-900">
-                    <iframe data-plaquette-preview-target="iframe"
-                            data-action="load->plaquette-preview#iframeLoaded"
-                            class="h-[750px] w-full border-0"
-                            title="Aperçu de la plaquette PDF"></iframe>
-                </div>
-            </div>
-
         </div>
 
     </div>

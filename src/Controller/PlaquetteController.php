@@ -59,7 +59,8 @@ class PlaquetteController extends BaseController
             'composante'          => $composante,
             'peutModifier'        => $this->isGranted('EDIT', $composante),
             'allComposantes'      => $allComposantes,
-            'formations'          => $composante->getFormations(),
+            // Le PDF applique les réglages de la composante porteuse : l'aperçu ne liste que ses formations.
+            'formations'          => $composante->getFormationsPortees(),
             'rubriquesFormation'  => $composante->getPlaquetteRubriquesFormation(),
             'rubriquesParcours'   => $composante->getPlaquetteRubriquesParcours(),
         ]);
@@ -101,11 +102,28 @@ class PlaquetteController extends BaseController
         }
 
         if ($action === 'reset') {
+            $composante->resetPlaquetteChamps($section);
             if ($section === 'formation') {
                 $composante->setPlaquetteRubriquesFormation(Composante::RUBRIQUES_FORMATION);
             } else {
                 $composante->setPlaquetteRubriquesParcours(Composante::RUBRIQUES_PARCOURS);
             }
+            $em->flush();
+
+            return new JsonResponse(['success' => true]);
+        }
+
+        if ($action === 'toggleChamp') {
+            $rubrique = (string) ($data['rubrique'] ?? '');
+            $champ = (string) ($data['champ'] ?? '');
+            $rubriquesSection = $section === 'formation' ? Composante::RUBRIQUES_FORMATION : Composante::RUBRIQUES_PARCOURS;
+
+            if (!array_key_exists($rubrique, $rubriquesSection)
+                || !in_array($champ, Composante::CHAMPS_PLAQUETTE[$rubrique] ?? [], true)) {
+                return new JsonResponse(['success' => false, 'message' => 'Champ inconnu'], Response::HTTP_BAD_REQUEST);
+            }
+
+            $composante->togglePlaquetteChamp($rubrique, $champ);
             $em->flush();
 
             return new JsonResponse(['success' => true]);

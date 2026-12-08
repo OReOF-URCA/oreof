@@ -30,11 +30,21 @@
                 column-gap: 20px; /* Espace entre les colonnes */
             }
 
-            .two-columns p,
-            .two-columns ul,
+            /* Seuls les petits blocs sont insécables : sinon la seconde colonne reste vide */
             .two-columns li,
-            .two-columns div {
+            .two-columns dt,
+            .two-columns .col-4 {
                 break-inside: avoid;
+            }
+
+            .two-columns p {
+                orphans: 3;
+                widows: 3;
+            }
+
+            /* Un libellé ne reste pas seul en bas de colonne, séparé de son texte */
+            .two-columns p:has(> strong:first-child) {
+                break-after: avoid;
             }
 
             .header {
@@ -108,7 +118,8 @@
             }
 
             .section-title {
-                display: inline-block;
+                display: block;
+                break-after: avoid;
                 margin-top: 0.8em;
                 margin-bottom: 0.5em;
             }
@@ -194,40 +205,51 @@
         contacts: 'CO'
     } %}
 
+    {# Champs que la composante a choisi de masquer, lus par chaque partiel #}
+    {% set masques = composante ? composante.plaquetteChampsMasques : {} %}
+
     {% for parcours in formation.parcours %}
         <div class="header">
             <p>{{ formation.typeDiplome.libelle }}</p>
             <h1>{{ formation.display }}</h1>
             <p>{{ parcours.display }}</p>
         </div>
-        {% for key, rubrique in rubriques|filter(rubrique => rubrique != null) %}
-            {# test si se termine par formation, si oui afficher #}
-            {% if key|slice(-9) == 'Formation' and formation.hasParcours == false %}
-                <h2 class="section-title"><span class="icon">{{ section_icons[key]|default('FR') }}</span><span class="label">{{ key|trans({}, 'communication') }}</span></h2>
-                <div class="rubrique-card">
-                    <div class="rubrique-content two-columns">
-                        {{ include('pdf/plaquette/_'~key~'.html.twig') }}
-                    </div>
-                </div>
-            {% endif %}
-        {% endfor %}
+        {# Rubriques formation : une seule fois pour une formation à parcours #}
+        {% if not formation.hasParcours or loop.first %}
+            {% for key, rubrique in rubriques|filter(rubrique => rubrique != null) %}
+                {% if key|slice(-9) == 'Formation' %}
+                    {% set rendu = include('pdf/plaquette/_'~key~'.html.twig') %}
+                    {% if rendu|texte_renseigne %}
+                        <h2 class="section-title"><span class="icon">{{ section_icons[key]|default('FR') }}</span><span class="label">{{ key|trans({}, 'communication') }}</span></h2>
+                        <div class="rubrique-card">
+                            <div class="rubrique-content two-columns">
+                                {{ rendu }}
+                            </div>
+                        </div>
+                    {% endif %}
+                {% endif %}
+            {% endfor %}
+        {% endif %}
 
         <h2 class="border-bottom">Parcours : {{ parcours.display }}</h2>
 
         {% for key, rubrique in rubriques|filter(rubrique => rubrique != null) %}
             {#  sauf celles se terminant par formation #}
             {% if key|slice(-9) != 'Formation' %}
-                <h3 class="section-title"><span class="icon">{{ section_icons[key]|default('PC') }}</span><span class="label">{{ key|trans({}, 'communication') }}</span></h3>
-                <div class="rubrique-card">
-                    <div class="rubrique-content {{ key != 'structure' ? 'two-columns' : '' }}">
-                        {{ include('pdf/plaquette/_'~key~'.html.twig', {
-                            parcours: parcours,
-                            dto: tParcours[parcours.id] ?? null,
-                            typeDiplome: typeDiplome
-                        }) }}
+                {% set rendu = include('pdf/plaquette/_'~key~'.html.twig', {
+                    parcours: parcours,
+                    dto: tParcours[parcours.id] ?? null,
+                    typeDiplome: typeDiplome
+                }) %}
+                {% if rendu|texte_renseigne %}
+                    <h3 class="section-title"><span class="icon">{{ section_icons[key]|default('PC') }}</span><span class="label">{{ key|trans({}, 'communication') }}</span></h3>
+                    <div class="rubrique-card">
+                        <div class="rubrique-content {{ key != 'structure' ? 'two-columns' : '' }}">
+                            {{ rendu }}
+                        </div>
                     </div>
-                </div>
-                <hr class="hr-plaquette">
+                    <hr class="hr-plaquette">
+                {% endif %}
             {% endif %}
         {% endfor %}
         {% if not loop.last %}

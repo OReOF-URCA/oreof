@@ -20,7 +20,7 @@ class PlaquetteAccess
             return true;
         }
 
-        // La page plaquette liste les formations par composante d'inscription.
+        // Une composante d'inscription peut aussi diffuser la plaquette.
         foreach ($formation->getComposantesInscription() as $composante) {
             if ($this->authorizationChecker->isGranted('SHOW', $composante)) {
                 return true;
