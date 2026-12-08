@@ -1,0 +1,12 @@
+{% set item = row ?? item %}
+{% set formation = item.formation ?? (item.parcours ? item.parcours.formation : null) %}
+
+{% if formation %}
+    {% if formation.isClassique %}
+        <twig:Badge label="Diplôme national" variant="success" size="sm"/>
+    {% else %}
+        <twig:Badge label="Établissement" variant="warning" size="sm"/>
+    {% endif %}
+{% else %}
+    <twig:Badge label="Non défini" variant="secondary" size="sm"/>
+{% endif %}

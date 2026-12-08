@@ -80,6 +80,20 @@ final class PublicationDpeParcoursDataTable extends AbstractAppDataTable
                     })
             )
             ->add(
+                ChoiceFilter::new('classique')
+                    ->label('Type de formation')
+                    ->options([
+                        'Diplômes nationaux (classiques)' => '1',
+                        'Formations d’établissement (non classiques)' => '0',
+                    ])
+                    ->query(static function (QueryBuilder $qb, mixed $value): void {
+                        if ($value === '1' || $value === '0') {
+                            $qb->andWhere('COALESCE(pub_formation.classique, pub_type_diplome.classique, 1) = :filterClassique')
+                                ->setParameter('filterClassique', $value === '1' ? 1 : 0);
+                        }
+                    })
+            )
+            ->add(
                 ChoiceFilter::new('etatValidation')
                     ->label('Validation administrative')
                     ->options($etatValidationOptions)
@@ -183,6 +197,12 @@ final class PublicationDpeParcoursDataTable extends AbstractAppDataTable
                 ->searchPredicate(static fn(QueryBuilder $qb, string $alias, string $value, string $paramName): ?string => self::buildFormationParcoursLikePredicate($qb, $value, $paramName))
                 ->className('min-w-[18rem]')
                 ->template('publication/datatable/_formation.html.twig'),
+            TemplateColumn::new('typeFormation', 'Type de formation')
+                ->orderable(true)
+                ->orderExpression('COALESCE(pub_formation.classique, pub_type_diplome.classique, 1)')
+                ->searchable(false)
+                ->className('min-w-[9rem]')
+                ->template('publication/datatable/_type_formation.html.twig'),
             TemplateColumn::new('etatValidation', 'Validation administrative')
                 ->orderable(false)
                 ->searchable(false)

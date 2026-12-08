@@ -91,7 +91,7 @@ final class ValidationAndPublicationControllerTest extends WebTestCase
 
         $view = \Pentiminax\UX\DataTables\Test\DataTableView::fromCrawler($crawler);
         self::assertSame(
-            ['select', 'composante', 'formationParcours', 'etatValidation', 'etatPublication', 'actions'],
+            ['select', 'composante', 'formationParcours', 'typeFormation', 'etatValidation', 'etatPublication', 'actions'],
             $view->columns(),
         );
         self::assertSame('non_publie', $view->option('forwardedQuery')['typePublication'] ?? null);
@@ -99,7 +99,7 @@ final class ValidationAndPublicationControllerTest extends WebTestCase
 
         $filters = $view->option('filters') ?? [];
         $filterNames = array_map(static fn(array $filter): string => (string)($filter['name'] ?? ''), $filters);
-        self::assertSame(['composante', 'formationParcours', 'etatValidation', 'eligibilitePublication'], $filterNames);
+        self::assertSame(['composante', 'formationParcours', 'classique', 'etatValidation', 'eligibilitePublication'], $filterNames);
 
         $ajax = $view->option('ajax');
         self::assertIsArray($ajax);
@@ -396,7 +396,11 @@ final class ValidationAndPublicationControllerTest extends WebTestCase
                 'draw' => 1,
                 'start' => 0,
                 'length' => 10,
+                'order' => [
+                    ['column' => 3, 'dir' => 'desc'],
+                ],
                 'filters' => [
+                    'classique' => '1',
                     'etatValidation' => 'tacite_reconduction',
                     'eligibilitePublication' => 'offre',
                     'formationParcours' => 'Closed Timeline',
@@ -408,9 +412,24 @@ final class ValidationAndPublicationControllerTest extends WebTestCase
             $firstRow = $filteredPayload['data'][0] ?? [];
             self::assertStringContainsString('validation-dpe-item', (string)($firstRow['select'] ?? ''));
             self::assertDoesNotMatchRegularExpression('/\sdisabled(?:\s|>|=)/', (string)($firstRow['select'] ?? ''));
+            self::assertStringContainsString('Diplôme national', (string)($firstRow['typeFormation'] ?? ''));
             self::assertStringContainsString('data-controller="dropdown"', (string)($firstRow['actions'] ?? ''));
             self::assertStringContainsString('publier_offre', (string)($firstRow['actions'] ?? ''));
             self::assertStringContainsString('Offre éligible', (string)($firstRow['etatPublication'] ?? ''));
+
+            // Avec classique = 0 sur une formation classique, aucun résultat ne doit correspondre
+            $client->request('GET', $pubAjax['url'], array_merge($pubAjax['data'] ?? [], [
+                'draw' => 1,
+                'start' => 0,
+                'length' => 10,
+                'filters' => [
+                    'classique' => '0',
+                    'formationParcours' => 'Closed Timeline',
+                ],
+            ]));
+            self::assertResponseIsSuccessful();
+            $nonClassiquePayload = json_decode((string)$client->getResponse()->getContent(), true);
+            self::assertSame(0, $nonClassiquePayload['recordsFiltered'] ?? null);
 
             $histoIds = [];
             /** @var EntityManagerInterface $em */
