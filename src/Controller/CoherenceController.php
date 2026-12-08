@@ -29,8 +29,15 @@ class CoherenceController extends BaseController
     #[Route('/parcours/{parcours}', name: 'parcours_modal', requirements: ['parcours' => '\d+'], methods: ['GET'])]
     public function parcoursModal(Request $request, Parcours $parcours): Response
     {
+        $inlineFrameId = $this->resolveInlineFrameId($request);
         $result = $this->coherenceAnalyzer->getIndicatorForParcours($parcours);
-        $context = $this->buildParcoursModalContext($parcours, $result);
+        $context = $this->buildParcoursModalContext($parcours, $result, $inlineFrameId);
+
+        if ($inlineFrameId !== null) {
+            return $this->render('coherence/_frame.html.twig', array_merge($context, [
+                'frameId' => $inlineFrameId,
+            ]));
+        }
 
         if ($this->isTurboOrAjax($request)) {
             return $this->turboStream->streamOpenModalFromTemplates(
@@ -62,6 +69,7 @@ class CoherenceController extends BaseController
             return $this->redirectToRoute('parcours_v2_voir', ['parcours' => $parcours->getId()]);
         }
 
+        $inlineFrameId = $this->resolveInlineFrameId($request);
         $useAi = $request->request->getBoolean('use_ai', true);
         $force = $request->request->getBoolean('force', true);
 
@@ -73,16 +81,22 @@ class CoherenceController extends BaseController
         );
 
         if ($this->isTurboOrAjax($request)) {
-            $context = $this->buildParcoursModalContext($parcours, $result);
+            $context = $this->buildParcoursModalContext($parcours, $result, $inlineFrameId);
 
-            $modalStream = $this->turboStream->renderModalStreams(
-                new TranslatableKey('coherence.parcours.modal_title', ['%libelle%' => (string)$parcours->getDisplay()], 'modal'),
-                new TranslatableKey('coherence.parcours.modal_subtitle', ['%formation%' => (string)($parcours->getFormation()?->getDisplay() ?? '')], 'modal'),
-                'coherence/_modal.html.twig',
-                $context,
-                'coherence/_modal_footer.html.twig',
-                $context
-            );
+            if ($inlineFrameId !== null) {
+                $contentStream = $this->renderView('coherence/_frame_stream.html.twig', array_merge($context, [
+                    'frameId' => $inlineFrameId,
+                ]));
+            } else {
+                $contentStream = $this->turboStream->renderModalStreams(
+                    new TranslatableKey('coherence.parcours.modal_title', ['%libelle%' => (string)$parcours->getDisplay()], 'modal'),
+                    new TranslatableKey('coherence.parcours.modal_subtitle', ['%formation%' => (string)($parcours->getFormation()?->getDisplay() ?? '')], 'modal'),
+                    'coherence/_modal.html.twig',
+                    $context,
+                    'coherence/_modal_footer.html.twig',
+                    $context
+                );
+            }
 
             $badgeStream = $this->renderView('coherence/_badge_stream.html.twig', [
                 'targets' => '.js-coherence-badge-parcours-' . $parcours->getId(),
@@ -103,7 +117,7 @@ class CoherenceController extends BaseController
                 false
             );
 
-            return $this->turboStream->appendStreams($modalStream, $badgeStream, $toastStream);
+            return $this->turboStream->appendStreams($contentStream, $badgeStream, $toastStream);
         }
 
         $this->addFlash('success', sprintf('Analyse de cohérence mise à jour (%d/100).', $result->score));
@@ -114,8 +128,15 @@ class CoherenceController extends BaseController
     #[Route('/fiche-matiere/{ficheMatiere}', name: 'fiche_modal', requirements: ['ficheMatiere' => '\d+'], methods: ['GET'])]
     public function ficheModal(Request $request, FicheMatiere $ficheMatiere): Response
     {
+        $inlineFrameId = $this->resolveInlineFrameId($request);
         $result = $this->coherenceAnalyzer->getIndicatorForFicheMatiere($ficheMatiere);
-        $context = $this->buildFicheModalContext($ficheMatiere, $result);
+        $context = $this->buildFicheModalContext($ficheMatiere, $result, $inlineFrameId);
+
+        if ($inlineFrameId !== null) {
+            return $this->render('coherence/_frame.html.twig', array_merge($context, [
+                'frameId' => $inlineFrameId,
+            ]));
+        }
 
         if ($this->isTurboOrAjax($request)) {
             return $this->turboStream->streamOpenModalFromTemplates(
@@ -147,6 +168,7 @@ class CoherenceController extends BaseController
             return $this->redirectToRoute('fiche_matiere_v2_voir', ['slug' => $ficheMatiere->getSlug()]);
         }
 
+        $inlineFrameId = $this->resolveInlineFrameId($request);
         $useAi = $request->request->getBoolean('use_ai', true);
         $force = $request->request->getBoolean('force', true);
 
@@ -158,16 +180,22 @@ class CoherenceController extends BaseController
         );
 
         if ($this->isTurboOrAjax($request)) {
-            $context = $this->buildFicheModalContext($ficheMatiere, $result);
+            $context = $this->buildFicheModalContext($ficheMatiere, $result, $inlineFrameId);
 
-            $modalStream = $this->turboStream->renderModalStreams(
-                new TranslatableKey('coherence.fiche.modal_title', ['%libelle%' => (string)$ficheMatiere->getLibelle()], 'modal'),
-                new TranslatableKey('coherence.fiche.modal_subtitle', ['%parcours%' => (string)($ficheMatiere->getParcours()?->getDisplay() ?? 'Hors diplôme')], 'modal'),
-                'coherence/_modal.html.twig',
-                $context,
-                'coherence/_modal_footer.html.twig',
-                $context
-            );
+            if ($inlineFrameId !== null) {
+                $contentStream = $this->renderView('coherence/_frame_stream.html.twig', array_merge($context, [
+                    'frameId' => $inlineFrameId,
+                ]));
+            } else {
+                $contentStream = $this->turboStream->renderModalStreams(
+                    new TranslatableKey('coherence.fiche.modal_title', ['%libelle%' => (string)$ficheMatiere->getLibelle()], 'modal'),
+                    new TranslatableKey('coherence.fiche.modal_subtitle', ['%parcours%' => (string)($ficheMatiere->getParcours()?->getDisplay() ?? 'Hors diplôme')], 'modal'),
+                    'coherence/_modal.html.twig',
+                    $context,
+                    'coherence/_modal_footer.html.twig',
+                    $context
+                );
+            }
 
             $badgeStream = $this->renderView('coherence/_badge_stream.html.twig', [
                 'targets' => '.js-coherence-badge-fiche-' . $ficheMatiere->getId(),
@@ -188,7 +216,7 @@ class CoherenceController extends BaseController
                 false
             );
 
-            return $this->turboStream->appendStreams($modalStream, $badgeStream, $toastStream);
+            return $this->turboStream->appendStreams($contentStream, $badgeStream, $toastStream);
         }
 
         $this->addFlash('success', sprintf('Analyse de cohérence mise à jour (%d/100).', $result->score));
@@ -199,7 +227,7 @@ class CoherenceController extends BaseController
     /**
      * @return array<string, mixed>
      */
-    private function buildParcoursModalContext(Parcours $parcours, CoherenceCheckResult $result): array
+    private function buildParcoursModalContext(Parcours $parcours, CoherenceCheckResult $result, ?string $inlineFrameId = null): array
     {
         $canEdit = $this->isGranted('EDIT', $parcours);
 
@@ -213,13 +241,14 @@ class CoherenceController extends BaseController
             'csrfTokenId' => 'coherence_analyze_parcours_' . $parcours->getId(),
             'editUrl' => $canEdit ? $this->generateUrl('parcours_v2_modifier', ['parcours' => $parcours->getId()]) : null,
             'viewUrl' => $this->generateUrl('parcours_v2_voir', ['parcours' => $parcours->getId()]),
+            'inlineFrameId' => $inlineFrameId,
         ];
     }
 
     /**
      * @return array<string, mixed>
      */
-    private function buildFicheModalContext(FicheMatiere $ficheMatiere, CoherenceCheckResult $result): array
+    private function buildFicheModalContext(FicheMatiere $ficheMatiere, CoherenceCheckResult $result, ?string $inlineFrameId = null): array
     {
         $canEdit = $this->isGranted('EDIT', $ficheMatiere);
 
@@ -233,7 +262,25 @@ class CoherenceController extends BaseController
             'csrfTokenId' => 'coherence_analyze_fiche_' . $ficheMatiere->getId(),
             'editUrl' => $canEdit ? $this->generateUrl('fiche_matiere_v2_modifier', ['id' => $ficheMatiere->getId()]) : null,
             'viewUrl' => $this->generateUrl('fiche_matiere_v2_voir', ['slug' => $ficheMatiere->getSlug()]),
+            'inlineFrameId' => $inlineFrameId,
         ];
+    }
+
+    private function resolveInlineFrameId(Request $request): ?string
+    {
+        $candidate = $request->query->get('frame')
+            ?? $request->request->get('frame')
+            ?? $request->headers->get('Turbo-Frame');
+
+        if (!is_string($candidate) || $candidate === '') {
+            return null;
+        }
+
+        if (preg_match('/^coherence_[a-zA-Z0-9_-]{1,64}$/', $candidate) !== 1) {
+            return null;
+        }
+
+        return $candidate;
     }
 
     private function isTurboOrAjax(Request $request): bool
