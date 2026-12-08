@@ -117,6 +117,9 @@ class HistoriqueController extends BaseController
         }
 
         $process = $this->validationProcess->getEtape($etapeKey);
+        if ($process === []) {
+            $process = $this->validationProcess->getEtapeFromAll($etapeKey);
+        }
 
         // Resolve context (formation, parcours, fiche_matiere)
         $contextType = $request->query->get('contextType') ?? $request->request->get('contextType');
@@ -245,9 +248,11 @@ class HistoriqueController extends BaseController
             'backUrl' => $backUrl,
         ]);
 
+        $etapeLabel = $translator->trans($process['label'] ?? $etape, [], 'process');
+
         return $turboStream->streamOpenModal(
             'Modifier l\'enregistrement de l\'historique',
-            'Étape : ' . ($process['label'] ?? $etape),
+            'Étape : ' . $etapeLabel,
             $bodyHtml,
             $footerHtml
         );
