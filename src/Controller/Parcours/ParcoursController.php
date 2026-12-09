@@ -27,6 +27,7 @@ use App\Navigation\Breadcrumb\Attribute\Breadcrumb;
 use App\Navigation\Breadcrumb\Breadcrumb as BreadcrumbService;
 use App\Repository\ParcoursTabStateRepository;
 use App\Repository\ValidationIssueRepository;
+use App\Service\DeleteExceptionFormatter;
 use App\Service\LheoXML;
 use App\Service\Parcours\ParcoursAccessExplainer;
 use App\Service\Parcours\ParcoursDeleteService;
@@ -40,6 +41,7 @@ use App\Utils\Access;
 use App\Utils\TurboStreamResponseFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Jfcherng\Diff\DiffHelper;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -48,6 +50,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Throwable;
 
 #[Route('/parcours/v2', name: 'parcours_v2_')]
 class ParcoursController extends BaseController
@@ -568,6 +571,7 @@ class ParcoursController extends BaseController
         ParcoursDeleteService $deleteService,
         TurboStreamResponseFactory $turboStream,
         EntityManagerInterface $entityManager,
+        LoggerInterface $logger,
     ): Response {
         $this->denyAccessUnlessGranted('ROLE_ADMIN');
 
@@ -612,7 +616,26 @@ class ParcoursController extends BaseController
         $libelle = $parcours->getLibelle();
         $parcoursId = $parcours->getId();
 
-        $deleteService->delete($parcours, $force);
+        try {
+            $deleteService->delete($parcours, $force);
+        } catch (Throwable $e) {
+            $logger->error(
+                'Échec de la suppression du parcours ID {id} ({libelle}) : {error}',
+                [
+                    'id' => $parcoursId,
+                    'libelle' => $libelle,
+                    'error' => $e->getMessage(),
+                    'exception' => $e,
+                ]
+            );
+            $errorMsg = DeleteExceptionFormatter::format($libelle ?? ('Parcours #' . $parcoursId), $e);
+            if ($isTurbo) {
+                return $turboStream->streamToastError($errorMsg);
+            }
+            $this->addFlash('danger', $errorMsg);
+
+            return $this->redirectToRoute('parcours_v2_supprimer', ['parcours' => $parcoursId]);
+        }
 
         $flashMsg = sprintf('Le parcours « %s » a été définitivement supprimé.', $libelle);
         $this->addFlash('success', $flashMsg);

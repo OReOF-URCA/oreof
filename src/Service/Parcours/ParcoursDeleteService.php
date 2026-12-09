@@ -29,6 +29,8 @@ use App\Entity\Ue;
 use App\Entity\UeMutualisable;
 use App\Entity\UserProfil;
 use App\Entity\VolumeHoraireParcours;
+use App\Service\Offre\RemplissageSuspension;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use LogicException;
 use Psr\Log\LoggerInterface;
@@ -60,9 +62,25 @@ final class ParcoursDeleteService
         $smList = $smRepo->findBy(['parcours' => $parcours]);
         $sharedSemestresDetails = [];
         foreach ($smList as $sm) {
-            $countHooked = $sm->getSemestres()->count();
+            $hookedSemestres = $sm->getSemestres();
+            $countHooked = $hookedSemestres->count();
             if ($countHooked > 0) {
-                $sharedSemestresDetails[] = sprintf('Semestre %s (mutualisé avec %d semestre(s) d\'autre(s) parcours)', $sm->getSemestre()?->display() ?? '', $countHooked);
+                $targetParcours = [];
+                foreach ($hookedSemestres as $hookedSem) {
+                    foreach ($hookedSem->getSemestreParcours() as $sp) {
+                        $lib = $sp->getParcours()?->getLibelle();
+                        if ($lib !== null && $lib !== '') {
+                            $targetParcours[$lib] = $lib;
+                        }
+                    }
+                }
+                $suffix = $targetParcours !== [] ? ' → ' . implode(', ', array_values($targetParcours)) : '';
+                $sharedSemestresDetails[] = sprintf(
+                    'Semestre %s (mutualisé avec %d semestre(s) d\'autre(s) parcours%s)',
+                    $sm->getSemestre()?->display() ?? '',
+                    $countHooked,
+                    $suffix
+                );
             }
         }
         if (!empty($sharedSemestresDetails)) {
@@ -81,9 +99,28 @@ final class ParcoursDeleteService
         $umList = $umRepo->findBy(['parcours' => $parcours]);
         $sharedUesDetails = [];
         foreach ($umList as $um) {
-            $countHooked = $um->getUes()->count();
+            $hookedUes = $um->getUes();
+            $countHooked = $hookedUes->count();
             if ($countHooked > 0) {
-                $sharedUesDetails[] = sprintf('UE %s (rattachée à %d UE(s) d\'autre(s) parcours)', $um->getUe()?->display($parcours) ?? '', $countHooked);
+                $targetParcours = [];
+                foreach ($hookedUes as $hookedUe) {
+                    $sem = $hookedUe->getSemestre();
+                    if ($sem !== null) {
+                        foreach ($sem->getSemestreParcours() as $sp) {
+                            $lib = $sp->getParcours()?->getLibelle();
+                            if ($lib !== null && $lib !== '') {
+                                $targetParcours[$lib] = $lib;
+                            }
+                        }
+                    }
+                }
+                $suffix = $targetParcours !== [] ? ' → ' . implode(', ', array_values($targetParcours)) : '';
+                $sharedUesDetails[] = sprintf(
+                    'UE %s (rattachée à %d UE(s) d\'autre(s) parcours%s)',
+                    $um->getUe()?->display($parcours) ?? '',
+                    $countHooked,
+                    $suffix
+                );
             }
         }
         if (!empty($sharedUesDetails)) {
@@ -103,13 +140,25 @@ final class ParcoursDeleteService
         $sharedFichesDetails = [];
         foreach ($fiches as $fiche) {
             $otherEcsCount = 0;
+            $targetParcours = [];
             foreach ($fiche->getElementConstitutifs() as $ec) {
-                if ($ec->getParcours() !== null && $ec->getParcours() !== $parcours) {
+                $ecParcours = $ec->getParcours();
+                if ($ecParcours !== null && $ecParcours !== $parcours) {
                     $otherEcsCount++;
+                    $lib = $ecParcours->getLibelle();
+                    if ($lib !== null && $lib !== '') {
+                        $targetParcours[$lib] = $lib;
+                    }
                 }
             }
             if ($otherEcsCount > 0) {
-                $sharedFichesDetails[] = sprintf('Fiche "%s" (utilisée sur %d élément(s) constitutif(s) d\'autre(s) parcours)', $fiche->getDisplay(), $otherEcsCount);
+                $suffix = $targetParcours !== [] ? ' → ' . implode(', ', array_values($targetParcours)) : '';
+                $sharedFichesDetails[] = sprintf(
+                    'Fiche "%s" (utilisée sur %d élément(s) constitutif(s) d\'autre(s) parcours%s)',
+                    $fiche->getDisplay(),
+                    $otherEcsCount,
+                    $suffix
+                );
             }
         }
         if (!empty($sharedFichesDetails)) {
@@ -209,289 +258,335 @@ final class ParcoursDeleteService
             ]
         );
 
-        // 1. DpeDemande
-        $demandesRepo = $this->entityManager->getRepository(DpeDemande::class);
-        /** @var list<DpeDemande> $demandes */
-        $demandes = $demandesRepo->findBy(['parcours' => $parcours]);
-        foreach ($demandes as $demande) {
-            if ($demande->getNiveauDemande() === 'P') {
-                $this->entityManager->remove($demande);
-            } else {
-                $demande->setParcours(null);
-            }
-        }
-
-        // 2. DpeParcours
-        $dpeRepo = $this->entityManager->getRepository(DpeParcours::class);
-        /** @var list<DpeParcours> $dpeList */
-        $dpeList = $dpeRepo->findBy(['parcours' => $parcours]);
-        foreach ($dpeList as $dpe) {
-            $this->entityManager->remove($dpe);
-        }
-
-        // 3. ParcoursTabState
-        $ptsRepo = $this->entityManager->getRepository(ParcoursTabState::class);
-        /** @var list<ParcoursTabState> $ptsList */
-        $ptsList = $ptsRepo->findBy(['parcours' => $parcours]);
-        foreach ($ptsList as $pts) {
-            $this->entityManager->remove($pts);
-        }
-
-        // 4. CommentaireParcours
-        $commRepo = $this->entityManager->getRepository(CommentaireParcours::class);
-        /** @var list<CommentaireParcours> $commList */
-        $commList = $commRepo->findBy(['parcours' => $parcours]);
-        foreach ($commList as $comm) {
-            $this->entityManager->remove($comm);
-        }
-
-        // 5. HistoriqueParcours
-        $histRepo = $this->entityManager->getRepository(HistoriqueParcours::class);
-        /** @var list<HistoriqueParcours> $histList */
-        $histList = $histRepo->findBy(['parcours' => $parcours]);
-        foreach ($histList as $hist) {
-            $this->entityManager->remove($hist);
-        }
-
-        // 6. VolumeHoraireParcours
-        $vhRepo = $this->entityManager->getRepository(VolumeHoraireParcours::class);
-        /** @var list<VolumeHoraireParcours> $vhList */
-        $vhList = $vhRepo->findBy(['parcours' => $parcours]);
-        foreach ($vhList as $vh) {
-            $this->entityManager->remove($vh);
-        }
-
-        // 7. UserProfil
-        $upRepo = $this->entityManager->getRepository(UserProfil::class);
-        /** @var list<UserProfil> $upList */
-        $upList = $upRepo->findBy(['parcours' => $parcours]);
-        foreach ($upList as $up) {
-            $this->entityManager->remove($up);
-        }
-
-        // 8. ParcoursVersioning
-        $pvRepo = $this->entityManager->getRepository(ParcoursVersioning::class);
-        /** @var list<ParcoursVersioning> $pvList */
-        $pvList = $pvRepo->findBy(['parcours' => $parcours]);
-        foreach ($pvList as $pv) {
-            $this->entityManager->remove($pv);
-        }
-
-        // 9. ChangeParcours
-        $cpRepo = $this->entityManager->getRepository(ChangeParcours::class);
-        /** @var list<ChangeParcours> $cpList */
-        $cpList = $cpRepo->findBy(['parcours' => $parcours]);
-        foreach ($cpList as $cp) {
-            $this->entityManager->remove($cp);
-        }
-
-        // 10. ParcoursRamification
-        $prRepo = $this->entityManager->getRepository(ParcoursRamification::class);
-        /** @var list<ParcoursRamification> $prOrigines */
-        $prOrigines = $prRepo->findBy(['parcoursOrigine' => $parcours]);
-        foreach ($prOrigines as $pr) {
-            $this->entityManager->remove($pr);
-        }
-        /** @var list<ParcoursRamification> $prCibles */
-        $prCibles = $prRepo->findBy(['parcoursCible' => $parcours]);
-        foreach ($prCibles as $pr) {
-            $this->entityManager->remove($pr);
-        }
-
-        // 11. Détacher les références d'autres parcours
-        $parcours->setParcoursParent(null);
-        $parcours->setParcoursOrigine(null);
-        $parcours->setParcoursOrigineCopie(null);
-
-        $pRepo = $this->entityManager->getRepository(Parcours::class);
-        /** @var list<Parcours> $enfants */
-        $enfants = $pRepo->findBy(['parcoursParent' => $parcours]);
-        foreach ($enfants as $enfant) {
-            $enfant->setParcoursParent(null);
-        }
-        /** @var list<Parcours> $originaires */
-        $originaires = $pRepo->findBy(['parcoursOrigine' => $parcours]);
-        foreach ($originaires as $orig) {
-            $orig->setParcoursOrigine(null);
-        }
-        /** @var list<Parcours> $copies */
-        $copies = $pRepo->findBy(['parcoursOrigineCopie' => $parcours]);
-        foreach ($copies as $copie) {
-            $copie->setParcoursOrigineCopie(null);
-        }
-
-        // 12. Contacts et adresses
-        $adresseRepo = $this->entityManager->getRepository(Adresse::class);
-        foreach ($parcours->getContacts() as $contact) {
-            $adresse = $contact->getAdresse();
-            if ($adresse !== null) {
-                // Détacher les éventuelles adresses qui auraient été copiées depuis celle-ci
-                /** @var list<Adresse> $copiesAdresse */
-                $copiesAdresse = $adresseRepo->findBy(['adresseOrigineCopie' => $adresse]);
-                foreach ($copiesAdresse as $copieAdresse) {
-                    $copieAdresse->setAdresseOrigineCopie(null);
-                }
-                // Détacher la référence vers l'adresse d'origine
-                $adresse->setAdresseOrigineCopie(null);
-            }
-            $this->entityManager->remove($contact);
-        }
-
-        // 13. Blocs de compétences et compétences
-        $bcRepo = $this->entityManager->getRepository(BlocCompetence::class);
-        $compRepo = $this->entityManager->getRepository(Competence::class);
-        foreach ($parcours->getBlocCompetences() as $bloc) {
-            $bloc->setBlocCompetenceOrigineCopie(null);
-            /** @var list<BlocCompetence> $copiesBloc */
-            $copiesBloc = $bcRepo->findBy(['blocCompetenceOrigineCopie' => $bloc]);
-            foreach ($copiesBloc as $copieBloc) {
-                $copieBloc->setBlocCompetenceOrigineCopie(null);
-            }
-            foreach ($bloc->getCompetences() as $comp) {
-                $comp->setCompetenceOrigineCopie(null);
-                /** @var list<Competence> $copiesComp */
-                $copiesComp = $compRepo->findBy(['competenceOrigineCopie' => $comp]);
-                foreach ($copiesComp as $copieComp) {
-                    $copieComp->setCompetenceOrigineCopie(null);
-                }
-                foreach ($comp->getFicheMatieres() as $fiche) {
-                    $fiche->removeCompetence($comp);
-                }
-                foreach ($comp->getElementConstitutifs() as $ec) {
-                    $ec->removeCompetence($comp);
-                }
-                $this->entityManager->remove($comp);
-            }
-            $this->entityManager->remove($bloc);
-        }
-
-        // 14. FicheMatiereMutualisable
-        $fmmRepo = $this->entityManager->getRepository(FicheMatiereMutualisable::class);
-        /** @var list<FicheMatiereMutualisable> $fmmList */
-        $fmmList = $fmmRepo->findBy(['parcours' => $parcours]);
-        foreach ($fmmList as $fmm) {
-            $this->entityManager->remove($fmm);
-        }
-
-        // 15. SemestreMutualisable
-        $smRepo = $this->entityManager->getRepository(SemestreMutualisable::class);
-        /** @var list<SemestreMutualisable> $smList */
-        $smList = $smRepo->findBy(['parcours' => $parcours]);
-        foreach ($smList as $sm) {
-            foreach ($sm->getSemestres() as $hookedSem) {
-                $hookedSem->setSemestreRaccroche(null);
-            }
-            $this->entityManager->remove($sm);
-        }
-
-        // 16. UeMutualisable
-        $umRepo = $this->entityManager->getRepository(UeMutualisable::class);
-        /** @var list<UeMutualisable> $umList */
-        $umList = $umRepo->findBy(['parcours' => $parcours]);
-        foreach ($umList as $um) {
-            foreach ($um->getUes() as $hookedUe) {
-                $hookedUe->setUeRaccrochee(null);
-            }
-            $this->entityManager->remove($um);
-        }
-
-        // 17. Éléments constitutifs
-        $ecRepo = $this->entityManager->getRepository(ElementConstitutif::class);
-        /** @var list<ElementConstitutif> $ecs */
-        $ecs = $ecRepo->findBy(['parcours' => $parcours]);
-        foreach ($ecs as $ec) {
-            $this->detachEcReferences($ec);
-            foreach ($ec->getEcEnfants() as $ecEnfant) {
-                $this->entityManager->remove($ecEnfant);
-            }
-            $this->entityManager->remove($ec);
-        }
-
-        // 18. Fiches matières portées par ce parcours
-        $fmRepo = $this->entityManager->getRepository(FicheMatiere::class);
-        /** @var list<FicheMatiere> $fiches */
-        $fiches = $fmRepo->findBy(['parcours' => $parcours]);
-        foreach ($fiches as $fiche) {
-            $usedByOthers = false;
-            foreach ($fiche->getElementConstitutifs() as $ec) {
-                if ($ec->getParcours() !== null && $ec->getParcours() !== $parcours) {
-                    $usedByOthers = true;
-                    break;
+        RemplissageSuspension::sansRecalcul(function () use ($parcours): void {
+            // 1. DpeDemande
+            $demandesRepo = $this->entityManager->getRepository(DpeDemande::class);
+            /** @var list<DpeDemande> $demandes */
+            $demandes = $demandesRepo->findBy(['parcours' => $parcours]);
+            foreach ($demandes as $demande) {
+                if ($demande->getNiveauDemande() === 'P') {
+                    $this->entityManager->remove($demande);
+                } else {
+                    $demande->setParcours(null);
                 }
             }
-            if ($usedByOthers) {
-                // Détacher le parcours propriétaire pour préserver la fiche matière utilisée ailleurs
-                $fiche->setParcours(null);
-            } else {
-                $this->detachFicheMatiereReferences($fiche);
-                foreach ($fiche->getFicheMatiereParcours() as $fmm) {
-                    $this->entityManager->remove($fmm);
-                }
-                $this->entityManager->remove($fiche);
+
+            // 2. DpeParcours
+            $dpeRepo = $this->entityManager->getRepository(DpeParcours::class);
+            /** @var list<DpeParcours> $dpeList */
+            $dpeList = $dpeRepo->findBy(['parcours' => $parcours]);
+            foreach ($dpeList as $dpe) {
+                $this->entityManager->remove($dpe);
             }
-        }
 
-        // 19. SemestreParcours et Semestres propres
-        foreach ($parcours->getSemestreParcours() as $sp) {
-            $sp->setAnnee(null);
-            $semestre = $sp->getSemestre();
-            $this->entityManager->remove($sp);
+            // 3. ParcoursTabState
+            $ptsRepo = $this->entityManager->getRepository(ParcoursTabState::class);
+            /** @var list<ParcoursTabState> $ptsList */
+            $ptsList = $ptsRepo->findBy(['parcours' => $parcours]);
+            foreach ($ptsList as $pts) {
+                $this->entityManager->remove($pts);
+            }
 
-            if ($semestre !== null && !$semestre->isTroncCommun()) {
-                $otherSpCount = 0;
-                foreach ($semestre->getSemestreParcours() as $otherSp) {
-                    if ($otherSp->getParcours() !== $parcours) {
-                        $otherSpCount++;
+            // 4. CommentaireParcours
+            $commRepo = $this->entityManager->getRepository(CommentaireParcours::class);
+            /** @var list<CommentaireParcours> $commList */
+            $commList = $commRepo->findBy(['parcours' => $parcours]);
+            foreach ($commList as $comm) {
+                $this->entityManager->remove($comm);
+            }
+
+            // 5. HistoriqueParcours
+            $histRepo = $this->entityManager->getRepository(HistoriqueParcours::class);
+            /** @var list<HistoriqueParcours> $histList */
+            $histList = $histRepo->findBy(['parcours' => $parcours]);
+            foreach ($histList as $hist) {
+                $this->entityManager->remove($hist);
+            }
+
+            // 6. VolumeHoraireParcours
+            $vhRepo = $this->entityManager->getRepository(VolumeHoraireParcours::class);
+            /** @var list<VolumeHoraireParcours> $vhList */
+            $vhList = $vhRepo->findBy(['parcours' => $parcours]);
+            foreach ($vhList as $vh) {
+                $this->entityManager->remove($vh);
+            }
+
+            // 7. UserProfil
+            $upRepo = $this->entityManager->getRepository(UserProfil::class);
+            /** @var list<UserProfil> $upList */
+            $upList = $upRepo->findBy(['parcours' => $parcours]);
+            foreach ($upList as $up) {
+                $this->entityManager->remove($up);
+            }
+
+            // 8. ParcoursVersioning
+            $pvRepo = $this->entityManager->getRepository(ParcoursVersioning::class);
+            /** @var list<ParcoursVersioning> $pvList */
+            $pvList = $pvRepo->findBy(['parcours' => $parcours]);
+            foreach ($pvList as $pv) {
+                $this->entityManager->remove($pv);
+            }
+
+            // 9. ChangeParcours
+            $cpRepo = $this->entityManager->getRepository(ChangeParcours::class);
+            /** @var list<ChangeParcours> $cpList */
+            $cpList = $cpRepo->findBy(['parcours' => $parcours]);
+            foreach ($cpList as $cp) {
+                $this->entityManager->remove($cp);
+            }
+
+            // 10. ParcoursRamification
+            $prRepo = $this->entityManager->getRepository(ParcoursRamification::class);
+            /** @var list<ParcoursRamification> $prOrigines */
+            $prOrigines = $prRepo->findBy(['parcoursOrigine' => $parcours]);
+            foreach ($prOrigines as $pr) {
+                $this->entityManager->remove($pr);
+            }
+            /** @var list<ParcoursRamification> $prCibles */
+            $prCibles = $prRepo->findBy(['parcoursCible' => $parcours]);
+            foreach ($prCibles as $pr) {
+                $this->entityManager->remove($pr);
+            }
+
+            // 11. Détacher les références d'autres parcours
+            $parcours->setParcoursParent(null);
+            $parcours->setParcoursOrigine(null);
+            $parcours->setParcoursOrigineCopie(null);
+
+            $pRepo = $this->entityManager->getRepository(Parcours::class);
+            /** @var list<Parcours> $enfants */
+            $enfants = $pRepo->findBy(['parcoursParent' => $parcours]);
+            foreach ($enfants as $enfant) {
+                $enfant->setParcoursParent(null);
+            }
+            /** @var list<Parcours> $originaires */
+            $originaires = $pRepo->findBy(['parcoursOrigine' => $parcours]);
+            foreach ($originaires as $orig) {
+                $orig->setParcoursOrigine(null);
+            }
+            /** @var list<Parcours> $copies */
+            $copies = $pRepo->findBy(['parcoursOrigineCopie' => $parcours]);
+            foreach ($copies as $copie) {
+                $copie->setParcoursOrigineCopie(null);
+            }
+
+            // 12. Contacts et adresses
+            $adresseRepo = $this->entityManager->getRepository(Adresse::class);
+            foreach ($parcours->getContacts() as $contact) {
+                $adresse = $contact->getAdresse();
+                if ($adresse !== null) {
+                    // Détacher les éventuelles adresses qui auraient été copiées depuis celle-ci
+                    /** @var list<Adresse> $copiesAdresse */
+                    $copiesAdresse = $adresseRepo->findBy(['adresseOrigineCopie' => $adresse]);
+                    foreach ($copiesAdresse as $copieAdresse) {
+                        $copieAdresse->setAdresseOrigineCopie(null);
+                    }
+                    // Détacher la référence vers l'adresse d'origine
+                    $adresse->setAdresseOrigineCopie(null);
+                }
+                $this->entityManager->remove($contact);
+            }
+
+            // 13. Blocs de compétences et compétences
+            $bcRepo = $this->entityManager->getRepository(BlocCompetence::class);
+            $compRepo = $this->entityManager->getRepository(Competence::class);
+            foreach ($parcours->getBlocCompetences() as $bloc) {
+                $bloc->setBlocCompetenceOrigineCopie(null);
+                /** @var list<BlocCompetence> $copiesBloc */
+                $copiesBloc = $bcRepo->findBy(['blocCompetenceOrigineCopie' => $bloc]);
+                foreach ($copiesBloc as $copieBloc) {
+                    $copieBloc->setBlocCompetenceOrigineCopie(null);
+                }
+                foreach ($bloc->getCompetences() as $comp) {
+                    $comp->setCompetenceOrigineCopie(null);
+                    /** @var list<Competence> $copiesComp */
+                    $copiesComp = $compRepo->findBy(['competenceOrigineCopie' => $comp]);
+                    foreach ($copiesComp as $copieComp) {
+                        $copieComp->setCompetenceOrigineCopie(null);
+                    }
+                    foreach ($comp->getFicheMatieres() as $fiche) {
+                        $fiche->removeCompetence($comp);
+                    }
+                    foreach ($comp->getElementConstitutifs() as $ec) {
+                        $ec->removeCompetence($comp);
+                    }
+                    $this->entityManager->remove($comp);
+                }
+                $this->entityManager->remove($bloc);
+            }
+
+            // 14. FicheMatiereMutualisable
+            $fmmRepo = $this->entityManager->getRepository(FicheMatiereMutualisable::class);
+            /** @var list<FicheMatiereMutualisable> $fmmList */
+            $fmmList = $fmmRepo->findBy(['parcours' => $parcours]);
+            foreach ($fmmList as $fmm) {
+                $this->entityManager->remove($fmm);
+            }
+
+            /** @var list<int> $removedSmIds */
+            $removedSmIds = [];
+            /** @var list<int> $removedUmIds */
+            $removedUmIds = [];
+
+            // 15. SemestreMutualisable
+            $smRepo = $this->entityManager->getRepository(SemestreMutualisable::class);
+            $semestreRepo = $this->entityManager->getRepository(Semestre::class);
+            /** @var list<SemestreMutualisable> $smList */
+            $smList = $smRepo->findBy(['parcours' => $parcours]);
+            foreach ($smList as $sm) {
+                foreach ($semestreRepo->findBy(['semestreRaccroche' => $sm]) as $hookedSem) {
+                    $hookedSem->setSemestreRaccroche(null);
+                }
+                foreach ($sm->getSemestres() as $hookedSem) {
+                    $hookedSem->setSemestreRaccroche(null);
+                }
+                if ($sm->getId() !== null) {
+                    $removedSmIds[] = $sm->getId();
+                }
+                $this->entityManager->remove($sm);
+            }
+
+            // 16. UeMutualisable
+            $umRepo = $this->entityManager->getRepository(UeMutualisable::class);
+            $ueRepo = $this->entityManager->getRepository(Ue::class);
+            /** @var list<UeMutualisable> $umList */
+            $umList = $umRepo->findBy(['parcours' => $parcours]);
+            foreach ($umList as $um) {
+                foreach ($ueRepo->findBy(['ueRaccrochee' => $um]) as $hookedUe) {
+                    $hookedUe->setUeRaccrochee(null);
+                }
+                foreach ($um->getUes() as $hookedUe) {
+                    $hookedUe->setUeRaccrochee(null);
+                }
+                if ($um->getId() !== null) {
+                    $removedUmIds[] = $um->getId();
+                }
+                $this->entityManager->remove($um);
+            }
+
+            // 17. Éléments constitutifs
+            $ecRepo = $this->entityManager->getRepository(ElementConstitutif::class);
+            /** @var list<ElementConstitutif> $ecs */
+            $ecs = $ecRepo->findBy(['parcours' => $parcours]);
+            foreach ($ecs as $ec) {
+                $this->detachEcReferences($ec);
+                foreach ($ec->getEcEnfants() as $ecEnfant) {
+                    $this->entityManager->remove($ecEnfant);
+                }
+                $this->entityManager->remove($ec);
+            }
+
+            // 18. Fiches matières portées par ce parcours
+            $fmRepo = $this->entityManager->getRepository(FicheMatiere::class);
+            /** @var list<FicheMatiere> $fiches */
+            $fiches = $fmRepo->findBy(['parcours' => $parcours]);
+            foreach ($fiches as $fiche) {
+                $fiche->suspendreRecalculRemplissage();
+                $usedByOthers = false;
+                foreach ($fiche->getElementConstitutifs() as $ec) {
+                    if ($ec->getParcours() !== null && $ec->getParcours() !== $parcours) {
+                        $usedByOthers = true;
+                        break;
                     }
                 }
-                // Si le semestre n'appartient qu'à ce parcours, on supprime aussi ses UEs et le semestre
-                if ($otherSpCount === 0) {
-                    $this->detachSemestreReferences($semestre);
-                    foreach ($semestre->getUes() as $ue) {
-                        $this->detachUeReferences($ue);
-                        foreach ($ue->getElementConstitutifs() as $ueEc) {
-                            $this->detachEcReferences($ueEc);
-                            foreach ($ueEc->getEcEnfants() as $ecEnfant) {
-                                $this->entityManager->remove($ecEnfant);
-                            }
-                            $this->entityManager->remove($ueEc);
-                        }
-                        $this->entityManager->remove($ue);
+                if ($usedByOthers) {
+                    // Détacher le parcours propriétaire pour préserver la fiche matière utilisée ailleurs
+                    $fiche->setParcours(null);
+                } else {
+                    $this->detachFicheMatiereReferences($fiche);
+                    foreach ($fiche->getFicheMatiereParcours() as $fmm) {
+                        $this->entityManager->remove($fmm);
                     }
-                    $this->entityManager->remove($semestre);
+                    $this->entityManager->remove($fiche);
                 }
             }
-        }
 
-        // 20. Années
-        $anneeRepo = $this->entityManager->getRepository(Annee::class);
-        foreach ($parcours->getAnnees() as $annee) {
-            foreach ($annee->getParcoursSemestre() as $sp) {
+            // 19. SemestreParcours et Semestres propres
+            foreach ($parcours->getSemestreParcours() as $sp) {
                 $sp->setAnnee(null);
-            }
-            $annee->setParcours(null);
-            $annee->setAnneeOrigineCopie(null);
-            /** @var list<Annee> $copiesAnnee */
-            $copiesAnnee = $anneeRepo->findBy(['anneeOrigineCopie' => $annee]);
-            foreach ($copiesAnnee as $copieAnnee) {
-                $copieAnnee->setAnneeOrigineCopie(null);
-            }
-            foreach ($annee->getAdmissionPlateformeParametres() as $param) {
-                $this->entityManager->remove($param);
-            }
-            $this->entityManager->remove($annee);
-        }
+                $semestre = $sp->getSemestre();
+                $this->entityManager->remove($sp);
 
-        // 21. Retrait de la formation et suppression du parcours
-        $formation = $parcours->getFormation();
-        if ($formation !== null) {
-            $formation->getParcours()->removeElement($parcours);
-            $formation->suspendreRecalculRemplissage();
-        }
-        $parcours->suspendreRecalculRemplissage();
+                if ($semestre !== null && !$semestre->isTroncCommun()) {
+                    $otherSpCount = 0;
+                    foreach ($semestre->getSemestreParcours() as $otherSp) {
+                        if ($otherSp->getParcours() !== $parcours) {
+                            $otherSpCount++;
+                        }
+                    }
+                    // Si le semestre n'appartient qu'à ce parcours, on supprime aussi ses UEs et le semestre
+                    if ($otherSpCount === 0) {
+                        $this->detachSemestreReferences($semestre, $removedSmIds);
+                        foreach ($semestre->getUes() as $ue) {
+                            $this->detachUeReferences($ue, $removedUmIds);
+                            foreach ($ue->getElementConstitutifs() as $ueEc) {
+                                $this->detachEcReferences($ueEc);
+                                foreach ($ueEc->getEcEnfants() as $ecEnfant) {
+                                    $this->entityManager->remove($ecEnfant);
+                                }
+                                $this->entityManager->remove($ueEc);
+                            }
+                            $this->entityManager->remove($ue);
+                        }
+                        $this->entityManager->remove($semestre);
+                    }
+                }
+            }
 
-        $this->entityManager->remove($parcours);
-        $this->entityManager->flush();
+            // 20. Années
+            $anneeRepo = $this->entityManager->getRepository(Annee::class);
+            foreach ($parcours->getAnnees() as $annee) {
+                foreach ($annee->getParcoursSemestre() as $sp) {
+                    $sp->setAnnee(null);
+                }
+                $annee->setParcours(null);
+                $annee->setAnneeOrigineCopie(null);
+                /** @var list<Annee> $copiesAnnee */
+                $copiesAnnee = $anneeRepo->findBy(['anneeOrigineCopie' => $annee]);
+                foreach ($copiesAnnee as $copieAnnee) {
+                    $copieAnnee->setAnneeOrigineCopie(null);
+                }
+                foreach ($annee->getAdmissionPlateformeParametres() as $param) {
+                    $this->entityManager->remove($param);
+                }
+                $this->entityManager->remove($annee);
+            }
+
+            // 21. Retrait de la formation et suppression du parcours
+            $formation = $parcours->getFormation();
+            if ($formation !== null) {
+                $formation->getParcours()->removeElement($parcours);
+                $formation->suspendreRecalculRemplissage();
+            }
+            $parcours->suspendreRecalculRemplissage();
+
+            $this->entityManager->remove($parcours);
+
+            $smIds = array_values(array_unique($removedSmIds));
+            $umIds = array_values(array_unique($removedUmIds));
+            if ($smIds !== [] || $umIds !== []) {
+                $this->entityManager->wrapInTransaction(function () use ($smIds, $umIds): void {
+                    $conn = $this->entityManager->getConnection();
+                    if ($smIds !== []) {
+                        $conn->executeStatement(
+                            'UPDATE semestre SET semestre_raccroche_id = NULL WHERE semestre_raccroche_id IN (?)',
+                            [$smIds],
+                            [ArrayParameterType::INTEGER]
+                        );
+                    }
+                    if ($umIds !== []) {
+                        $conn->executeStatement(
+                            'UPDATE ue SET ue_raccrochee_id = NULL WHERE ue_raccrochee_id IN (?)',
+                            [$umIds],
+                            [ArrayParameterType::INTEGER]
+                        );
+                    }
+                    $this->entityManager->flush();
+                });
+            } else {
+                $this->entityManager->flush();
+            }
+        });
 
         $this->logger->info(
             'Parcours ID {id} ({libelle}) supprimé définitivement avec succès.',
@@ -499,7 +594,10 @@ final class ParcoursDeleteService
         );
     }
 
-    private function detachSemestreReferences(Semestre $semestre): void
+    /**
+     * @param list<int> $removedSmIds
+     */
+    private function detachSemestreReferences(Semestre $semestre, array &$removedSmIds = []): void
     {
         $semestreRepo = $this->entityManager->getRepository(Semestre::class);
         $semestre->setSemestreOrigineCopie(null);
@@ -514,14 +612,23 @@ final class ParcoursDeleteService
         }
 
         foreach ($semestre->getSemestreMutualisables() as $sm) {
+            foreach ($semestreRepo->findBy(['semestreRaccroche' => $sm]) as $hookedSem) {
+                $hookedSem->setSemestreRaccroche(null);
+            }
             foreach ($sm->getSemestres() as $hookedSem) {
                 $hookedSem->setSemestreRaccroche(null);
+            }
+            if ($sm->getId() !== null) {
+                $removedSmIds[] = $sm->getId();
             }
             $this->entityManager->remove($sm);
         }
     }
 
-    private function detachUeReferences(Ue $ue): void
+    /**
+     * @param list<int> $removedUmIds
+     */
+    private function detachUeReferences(Ue $ue, array &$removedUmIds = []): void
     {
         $ueRepo = $this->entityManager->getRepository(Ue::class);
         $ue->setUeOrigineCopie(null);
@@ -532,14 +639,20 @@ final class ParcoursDeleteService
         }
 
         foreach ($ue->getUeMutualisables() as $um) {
+            foreach ($ueRepo->findBy(['ueRaccrochee' => $um]) as $hookedUe) {
+                $hookedUe->setUeRaccrochee(null);
+            }
             foreach ($um->getUes() as $hookedUe) {
                 $hookedUe->setUeRaccrochee(null);
+            }
+            if ($um->getId() !== null) {
+                $removedUmIds[] = $um->getId();
             }
             $this->entityManager->remove($um);
         }
 
         foreach ($ue->getUeEnfants() as $ueEnfant) {
-            $this->detachUeReferences($ueEnfant);
+            $this->detachUeReferences($ueEnfant, $removedUmIds);
         }
     }
 

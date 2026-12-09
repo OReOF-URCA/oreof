@@ -98,6 +98,13 @@
                         <p class="mt-1 text-secondary-700 dark:text-secondary-300 leading-snug">
                             {{ dep.description }}
                         </p>
+                        {% if dep.details is defined and dep.details is not empty %}
+                            <ul class="mt-1.5 list-disc list-inside space-y-0.5 text-[11px] text-secondary-700 dark:text-secondary-300">
+                                {% for detail in dep.details %}
+                                    <li>{{ detail }}</li>
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
                     </div>
                 {% endfor %}
             </div>

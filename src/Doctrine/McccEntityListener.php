@@ -10,6 +10,7 @@ use App\Entity\FicheMatiere;
 use App\Entity\Mccc;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsEntityListener;
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Events;
 use Doctrine\ORM\Event\PostPersistEventArgs;
 use Doctrine\ORM\Event\PostRemoveEventArgs;
@@ -71,7 +72,11 @@ final class McccEntityListener
     public function preRemove(Mccc $mccc, PreRemoveEventArgs $args): void
     {
         // Capture l'owner avant suppression: postRemove peut perdre l'association selon le mapping.
+        $em = $args->getObjectManager();
         if ($owner = $mccc->getOwner()) {
+            if ($em instanceof EntityManagerInterface && $em->getUnitOfWork()->isScheduledForDelete($owner)) {
+                return;
+            }
             $this->scheduleOwnerUpdate($owner);
         }
     }
@@ -79,7 +84,11 @@ final class McccEntityListener
     public function postRemove(Mccc $mccc, PostRemoveEventArgs $args): void
     {
         // Fallback si l'owner est encore disponible à ce stade.
+        $em = $args->getObjectManager();
         if ($owner = $mccc->getOwner()) {
+            if ($em instanceof EntityManagerInterface && (!$em->contains($owner) || $em->getUnitOfWork()->isScheduledForDelete($owner))) {
+                return;
+            }
             $this->scheduleOwnerUpdate($owner);
         }
     }
@@ -97,11 +106,31 @@ final class McccEntityListener
 
         try {
             foreach ($owners as $owner) {
-                $owner->setEtatMccc($this->checker->isCompletedForOwner($owner) ? 'Complet' : 'A saisir');
-                $em->persist($owner);
-            }
+                if (!$em->contains($owner) || $owner->getId() === null) {
+                    continue;
+                }
+                if ($em instanceof EntityManagerInterface && $em->getUnitOfWork()->isScheduledForDelete($owner)) {
+                    continue;
+                }
 
-            $em->flush();
+                $newEtat = $this->checker->isCompletedForOwner($owner) ? 'Complet' : 'A saisir';
+                $owner->setEtatMccc($newEtat);
+
+                if ($em instanceof EntityManagerInterface) {
+                    $metadata = $em->getClassMetadata($owner::class);
+                    $columnName = $metadata->getColumnName('etatMccc');
+                    $em->getConnection()->update(
+                        $metadata->getTableName(),
+                        [$columnName => $newEtat],
+                        ['id' => $owner->getId()]
+                    );
+                    $em->getUnitOfWork()->setOriginalEntityProperty(
+                        spl_object_id($owner),
+                        'etatMccc',
+                        $newEtat
+                    );
+                }
+            }
         } finally {
             $this->isFlushing = false;
         }

@@ -20,6 +20,7 @@ use App\Navigation\Breadcrumb\Attribute\Breadcrumb;
 use App\Navigation\Breadcrumb\Breadcrumb as BreadcrumbService;
 use App\Repository\FormationTabStateRepository;
 use App\Repository\ParcoursTabStateRepository;
+use App\Service\DeleteExceptionFormatter;
 use App\Service\Formation\FormationDeleteService;
 use App\Service\LheoXML;
 use App\Service\VersioningFormation;
@@ -27,12 +28,14 @@ use App\Service\VersioningParcours;
 use App\TypeDiplome\TypeDiplomeResolver;
 use App\Utils\TurboStreamResponseFactory;
 use Jfcherng\Diff\DiffHelper;
+use Psr\Log\LoggerInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use App\Utils\Access;
+use Throwable;
 
 #[Route('/formation/v2', name: 'formation_v2_')]
 class FormationController extends BaseController
@@ -455,6 +458,7 @@ class FormationController extends BaseController
         Request $request,
         FormationDeleteService $deleteService,
         TurboStreamResponseFactory $turboStream,
+        LoggerInterface $logger,
     ): Response {
         $this->denyAccessUnlessGranted('ROLE_ADMIN');
 
@@ -529,7 +533,26 @@ class FormationController extends BaseController
         $libelle = $formation->getDisplay();
         $formationId = $formation->getId();
 
-        $deleteService->delete($formation, $force);
+        try {
+            $deleteService->delete($formation, $force);
+        } catch (Throwable $e) {
+            $logger->error(
+                'Échec de la suppression de la formation ID {id} ({libelle}) : {error}',
+                [
+                    'id' => $formationId,
+                    'libelle' => $libelle,
+                    'error' => $e->getMessage(),
+                    'exception' => $e,
+                ]
+            );
+            $errorMsg = DeleteExceptionFormatter::format($libelle ?: ('Formation #' . $formationId), $e);
+            if ($isTurbo) {
+                return $turboStream->streamToastError($errorMsg);
+            }
+            $this->addFlash('danger', $errorMsg);
+
+            return $this->redirectToRoute('formation_v2_supprimer', ['formation' => $formationId]);
+        }
 
         $flashMsg = sprintf('La formation « %s » a été définitivement supprimée.', $libelle);
         $this->addFlash('success', $flashMsg);

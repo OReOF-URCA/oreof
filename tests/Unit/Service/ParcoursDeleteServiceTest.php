@@ -15,13 +15,17 @@ use App\Entity\Semestre;
 use App\Entity\SemestreMutualisable;
 use App\Entity\SemestreParcours;
 use App\Entity\Ue;
+use App\Entity\UeMutualisable;
 use App\Entity\ValidationIssue;
 use App\Service\Parcours\ParcoursDeleteService;
+use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use LogicException;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
+use ReflectionProperty;
 use Symfony\Bundle\SecurityBundle\Security;
 
 final class ParcoursDeleteServiceTest extends TestCase
@@ -310,5 +314,146 @@ final class ParcoursDeleteServiceTest extends TestCase
         $this->assertNull($ficheCopieN1->getFicheMatiereOrigineCopie());
         $this->assertContains($issue, $removed);
         $this->assertContains($semestre, $removed);
+    }
+
+    public function testAnalyzePopulatesConcreteTargetParcoursInDetails(): void
+    {
+        $em = $this->createMock(EntityManagerInterface::class);
+        $security = $this->createMock(Security::class);
+
+        $smRepo = $this->createMock(EntityRepository::class);
+        $umRepo = $this->createMock(EntityRepository::class);
+        $fmRepo = $this->createMock(EntityRepository::class);
+        $generalRepo = $this->createMock(EntityRepository::class);
+
+        $formation = new Formation(null);
+        $parcoursSource = new Parcours($formation);
+        $parcoursSource->setLibelle('Parcours Source');
+
+        $parcoursCible = new Parcours($formation);
+        $parcoursCible->setLibelle('Parcours Cible A');
+
+        $semSource = (new Semestre())->setOrdre(1);
+        $sm = new SemestreMutualisable();
+        $sm->setParcours($parcoursSource);
+        $sm->setSemestre($semSource);
+
+        $semHooked = (new Semestre())->setOrdre(1);
+        $spHooked = new SemestreParcours($semHooked, $parcoursCible);
+        $semHooked->addSemestreParcour($spHooked);
+        $sm->getSemestres()->add($semHooked);
+
+        $ueSource = (new Ue())->setOrdre(1)->setLibelle('UE Source')->setSemestre($semSource);
+        $um = new UeMutualisable();
+        $um->setParcours($parcoursSource);
+        $um->setUe($ueSource);
+
+        $ueHooked = (new Ue())->setOrdre(1)->setSemestre($semHooked);
+        $um->getUes()->add($ueHooked);
+
+        $fiche = (new FicheMatiere())->setLibelle('Cours Partagé')->setParcours($parcoursSource);
+        $ecHooked = (new ElementConstitutif())->setParcours($parcoursCible)->setFicheMatiere($fiche);
+        $fiche->addElementConstitutif($ecHooked);
+
+        $em->method('getRepository')->willReturnCallback(function (string $class) use ($smRepo, $umRepo, $fmRepo, $generalRepo) {
+            return match ($class) {
+                SemestreMutualisable::class => $smRepo,
+                UeMutualisable::class => $umRepo,
+                FicheMatiere::class => $fmRepo,
+                default => $generalRepo,
+            };
+        });
+        $smRepo->method('findBy')->willReturn([$sm]);
+        $umRepo->method('findBy')->willReturn([$um]);
+        $fmRepo->method('findBy')->willReturn([$fiche]);
+        $generalRepo->method('findBy')->willReturn([]);
+        $generalRepo->method('count')->willReturn(0);
+
+        $service = new ParcoursDeleteService($em, new NullLogger(), $security);
+        $analysis = $service->analyze($parcoursSource);
+
+        $this->assertCount(3, $analysis->sharedDependencies);
+        $this->assertStringContainsString('Parcours Cible A', $analysis->sharedDependencies[0]['details'][0] ?? '');
+        $this->assertStringContainsString('Parcours Cible A', $analysis->sharedDependencies[1]['details'][0] ?? '');
+        $this->assertStringContainsString('Parcours Cible A', $analysis->sharedDependencies[2]['details'][0] ?? '');
+    }
+
+    public function testDeleteClearsCyclicRaccrocheReferencesViaDbalWhenIdsPresent(): void
+    {
+        $em = $this->createMock(EntityManagerInterface::class);
+        $security = $this->createMock(Security::class);
+        $conn = $this->createMock(Connection::class);
+
+        $formation = new Formation(null);
+        $parcours = new Parcours($formation);
+        $parcours->setLibelle('Parcours Cycle');
+
+        $sm = new SemestreMutualisable();
+        $sm->setParcours($parcours);
+        (new ReflectionProperty($sm, 'id'))->setValue($sm, 101);
+
+        $hookedSem = new Semestre();
+        $hookedSem->setSemestreRaccroche($sm);
+
+        $um = new UeMutualisable();
+        $um->setParcours($parcours);
+        (new ReflectionProperty($um, 'id'))->setValue($um, 202);
+
+        $hookedUe = new Ue();
+        $hookedUe->setUeRaccrochee($um);
+
+        $smRepo = $this->createMock(EntityRepository::class);
+        $semestreRepo = $this->createMock(EntityRepository::class);
+        $umRepo = $this->createMock(EntityRepository::class);
+        $ueRepo = $this->createMock(EntityRepository::class);
+        $generalRepo = $this->createMock(EntityRepository::class);
+
+        $em->method('getRepository')->willReturnCallback(function (string $class) use ($smRepo, $semestreRepo, $umRepo, $ueRepo, $generalRepo) {
+            return match ($class) {
+                SemestreMutualisable::class => $smRepo,
+                Semestre::class => $semestreRepo,
+                UeMutualisable::class => $umRepo,
+                Ue::class => $ueRepo,
+                default => $generalRepo,
+            };
+        });
+
+        $smRepo->method('findBy')->willReturn([$sm]);
+        $semestreRepo->method('findBy')->willReturnCallback(
+            static fn(array $c): array => isset($c['semestreRaccroche']) ? [$hookedSem] : []
+        );
+        $umRepo->method('findBy')->willReturn([$um]);
+        $ueRepo->method('findBy')->willReturnCallback(
+            static fn(array $c): array => isset($c['ueRaccrochee']) ? [$hookedUe] : []
+        );
+        $generalRepo->method('findBy')->willReturn([]);
+        $generalRepo->method('count')->willReturn(0);
+
+        $em->method('getConnection')->willReturn($conn);
+        $em->expects($this->once())
+            ->method('wrapInTransaction')
+            ->willReturnCallback(static function (callable $fn) use ($em) {
+                return $fn($em);
+            });
+
+        $executedQueries = [];
+        $conn->expects($this->exactly(2))
+            ->method('executeStatement')
+            ->willReturnCallback(function (string $sql, array $params, array $types) use (&$executedQueries): int {
+                $executedQueries[] = [$sql, $params, $types];
+
+                return 1;
+            });
+        $em->expects($this->once())->method('flush');
+
+        $service = new ParcoursDeleteService($em, new NullLogger(), $security);
+        $service->delete($parcours, force: true);
+
+        $this->assertNull($hookedSem->getSemestreRaccroche());
+        $this->assertNull($hookedUe->getUeRaccrochee());
+        $this->assertSame([[101]], $executedQueries[0][1]);
+        $this->assertSame([ArrayParameterType::INTEGER], $executedQueries[0][2]);
+        $this->assertSame([[202]], $executedQueries[1][1]);
+        $this->assertSame([ArrayParameterType::INTEGER], $executedQueries[1][2]);
     }
 }
