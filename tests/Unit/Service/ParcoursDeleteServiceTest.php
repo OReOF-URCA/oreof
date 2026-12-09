@@ -7,10 +7,15 @@ namespace App\Tests\Unit\Service;
 use App\DTO\ParcoursDeleteAnalysis;
 use App\Entity\Adresse;
 use App\Entity\Contact;
+use App\Entity\ElementConstitutif;
+use App\Entity\FicheMatiere;
 use App\Entity\Formation;
 use App\Entity\Parcours;
 use App\Entity\Semestre;
 use App\Entity\SemestreMutualisable;
+use App\Entity\SemestreParcours;
+use App\Entity\Ue;
+use App\Entity\ValidationIssue;
 use App\Service\Parcours\ParcoursDeleteService;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
@@ -196,5 +201,114 @@ final class ParcoursDeleteServiceTest extends TestCase
         // Assert that links were broken/detached
         $this->assertNull($clonedAdresse->getAdresseOrigineCopie());
         $this->assertNull($childClonedAdresse->getAdresseOrigineCopie());
+    }
+
+    public function testDeleteDetachesSemestreUeEcFicheOrigineCopieAndValidationIssues(): void
+    {
+        $em = $this->createMock(EntityManagerInterface::class);
+        $security = $this->createMock(Security::class);
+
+        $formation = new Formation(null);
+        $parcours = new Parcours($formation);
+        $parcours->setLibelle('Parcours N');
+
+        $semestre = new Semestre();
+        $semestre->setOrdre(1);
+        $semestreOrigine = new Semestre();
+        $semestre->setSemestreOrigineCopie($semestreOrigine);
+
+        $semestreCopieN1 = new Semestre();
+        $semestreCopieN1->setSemestreOrigineCopie($semestre);
+
+        $issue = new ValidationIssue();
+        $semestre->addValidationIssue($issue);
+
+        $ue = new Ue();
+        $ue->setSemestre($semestre);
+        $semestre->addUe($ue);
+        $ueCopieN1 = new Ue();
+        $ueCopieN1->setUeOrigineCopie($ue);
+
+        $ec = new ElementConstitutif();
+        $ec->setParcours($parcours);
+        $ec->setUe($ue);
+        $ue->addElementConstitutif($ec);
+        $ecCopieN1 = new ElementConstitutif();
+        $ecCopieN1->setEcOrigineCopie($ec);
+
+        $fiche = new FicheMatiere();
+        $fiche->setParcours($parcours);
+        $ficheCopieN1 = new FicheMatiere();
+        $ficheCopieN1->setFicheMatiereOrigineCopie($fiche);
+
+        $sp = new SemestreParcours($semestre, $parcours);
+        $parcours->addSemestreParcour($sp);
+        $semestre->addSemestreParcour($sp);
+
+        $semestreRepo = $this->createMock(EntityRepository::class);
+        $ueRepo = $this->createMock(EntityRepository::class);
+        $ecRepo = $this->createMock(EntityRepository::class);
+        $fmRepo = $this->createMock(EntityRepository::class);
+        $generalRepo = $this->createMock(EntityRepository::class);
+
+        $em->method('getRepository')->willReturnCallback(function (string $class) use (
+            $semestreRepo,
+            $ueRepo,
+            $ecRepo,
+            $fmRepo,
+            $generalRepo
+        ) {
+            return match ($class) {
+                Semestre::class => $semestreRepo,
+                Ue::class => $ueRepo,
+                ElementConstitutif::class => $ecRepo,
+                FicheMatiere::class => $fmRepo,
+                default => $generalRepo,
+            };
+        });
+
+        $semestreRepo->method('findBy')->willReturnCallback(
+            fn(array $criteria) => isset($criteria['semestreOrigineCopie']) ? [$semestreCopieN1] : []
+        );
+        $ueRepo->method('findBy')->willReturnCallback(
+            fn(array $criteria) => isset($criteria['ueOrigineCopie']) ? [$ueCopieN1] : []
+        );
+        $ecRepo->method('findBy')->willReturnCallback(function (array $criteria) use ($ec, $ecCopieN1) {
+            if (isset($criteria['parcours'])) {
+                return [$ec];
+            }
+            if (isset($criteria['ecOrigineCopie'])) {
+                return [$ecCopieN1];
+            }
+            return [];
+        });
+        $fmRepo->method('findBy')->willReturnCallback(function (array $criteria) use ($fiche, $ficheCopieN1) {
+            if (isset($criteria['parcours'])) {
+                return [$fiche];
+            }
+            if (isset($criteria['ficheMatiereOrigineCopie'])) {
+                return [$ficheCopieN1];
+            }
+            return [];
+        });
+        $generalRepo->method('findBy')->willReturn([]);
+        $generalRepo->method('count')->willReturn(0);
+
+        $removed = [];
+        $em->expects($this->atLeastOnce())->method('remove')->willReturnCallback(function (object $entity) use (&$removed): void {
+            $removed[] = $entity;
+        });
+        $em->expects($this->once())->method('flush');
+
+        $service = new ParcoursDeleteService($em, new NullLogger(), $security);
+        $service->delete($parcours, force: true);
+
+        $this->assertNull($semestre->getSemestreOrigineCopie());
+        $this->assertNull($semestreCopieN1->getSemestreOrigineCopie());
+        $this->assertNull($ueCopieN1->getUeOrigineCopie());
+        $this->assertNull($ecCopieN1->getEcOrigineCopie());
+        $this->assertNull($ficheCopieN1->getFicheMatiereOrigineCopie());
+        $this->assertContains($issue, $removed);
+        $this->assertContains($semestre, $removed);
     }
 }

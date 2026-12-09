@@ -13,6 +13,7 @@ use App\Classes\GetDpeParcours;
 use App\Classes\JsonReponse;
 use App\Classes\SemestreOrdre;
 use App\Controller\BaseController;
+use App\Entity\ElementConstitutif;
 use App\Entity\FicheMatiereMutualisable;
 use App\Entity\Parcours;
 use App\Entity\Semestre;
@@ -237,6 +238,7 @@ class SemestreController extends BaseController
                 if ($sem !== null) {
                     if ($sem->getSemestreParcours()->count() === 1) {
                         //donc uniquement mon parcours, on peut supprimer le semestre et sa structure
+                        $this->detachSemestreReferences($entityManager, $sem);
                         $entityManager->remove($sem);
                         $entityManager->flush();
                     }
@@ -326,6 +328,7 @@ class SemestreController extends BaseController
                 $sem = $semestreDest->getSemestre();
                 if ($sem !== null) {
                     if ($sem->getSemestreParcours()->count() === 1) {
+                        $this->detachSemestreReferences($entityManager, $sem);
                         foreach ($sem->getUes() as $ue) {
                             foreach ($ue->getElementConstitutifs() as $ec) {
                                 $entityManager->remove($ec);
@@ -752,6 +755,7 @@ class SemestreController extends BaseController
             return JsonReponse::error('Le semestre est mutualisé');
         }
 
+        $this->detachSemestreReferences($entityManager, $semestre);
         foreach ($semestre->getUes() as $ue) {
             foreach ($ue->getElementConstitutifs() as $ec) {
                 foreach ($ec->getEcEnfants() as $ecEnfant) {
@@ -803,6 +807,38 @@ class SemestreController extends BaseController
             $semestreMutualise->setParcours($parcours);
             $entityManager->persist($semestreMutualise);
             $entityManager->flush();
+        }
+    }
+
+    private function detachSemestreReferences(EntityManagerInterface $entityManager, Semestre $semestre): void
+    {
+        $semestre->setSemestreOrigineCopie(null);
+        foreach ($entityManager->getRepository(Semestre::class)->findBy(['semestreOrigineCopie' => $semestre]) as $copieSemestre) {
+            $copieSemestre->setSemestreOrigineCopie(null);
+        }
+        foreach ($semestre->getValidationIssues() as $issue) {
+            $entityManager->remove($issue);
+        }
+
+        $ueRepo = $entityManager->getRepository(Ue::class);
+        $ecRepo = $entityManager->getRepository(ElementConstitutif::class);
+        foreach ($semestre->getUes() as $ue) {
+            $ue->setUeOrigineCopie(null);
+            foreach ($ueRepo->findBy(['ueOrigineCopie' => $ue]) as $copieUe) {
+                $copieUe->setUeOrigineCopie(null);
+            }
+            foreach ($ue->getElementConstitutifs() as $ec) {
+                $ec->setEcOrigineCopie(null);
+                foreach ($ecRepo->findBy(['ecOrigineCopie' => $ec]) as $copieEc) {
+                    $copieEc->setEcOrigineCopie(null);
+                }
+                foreach ($ec->getEcEnfants() as $ecEnfant) {
+                    $ecEnfant->setEcOrigineCopie(null);
+                    foreach ($ecRepo->findBy(['ecOrigineCopie' => $ecEnfant]) as $copieEcEnfant) {
+                        $copieEcEnfant->setEcOrigineCopie(null);
+                    }
+                }
+            }
         }
     }
 }

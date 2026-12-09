@@ -6,9 +6,13 @@ namespace App\Service\Formation;
 
 use App\DTO\FormationDeleteAnalysis;
 use App\Entity\BlocCompetence;
+use App\Entity\ButApprentissageCritique;
+use App\Entity\ButCompetence;
+use App\Entity\ButNiveau;
 use App\Entity\ChangeParcours;
 use App\Entity\ChangeRf;
 use App\Entity\CommentaireFormation;
+use App\Entity\Competence;
 use App\Entity\DpeDemande;
 use App\Entity\DpeFormation;
 use App\Entity\DpeParcours;
@@ -254,8 +258,35 @@ final class FormationDeleteService
         }
 
         // 13. ButCompetence
+        $butCompRepo = $this->entityManager->getRepository(ButCompetence::class);
+        $butNiveauRepo = $this->entityManager->getRepository(ButNiveau::class);
+        $butAcRepo = $this->entityManager->getRepository(ButApprentissageCritique::class);
         foreach ($formation->getButCompetences() as $butComp) {
+            $butComp->setButCompetenceOrigineCopie(null);
+            /** @var list<ButCompetence> $copiesButComp */
+            $copiesButComp = $butCompRepo->findBy(['butCompetenceOrigineCopie' => $butComp]);
+            foreach ($copiesButComp as $copieButComp) {
+                $copieButComp->setButCompetenceOrigineCopie(null);
+            }
             foreach ($butComp->getButNiveaux() as $niveau) {
+                $niveau->setButNiveauOrigineCopie(null);
+                /** @var list<ButNiveau> $copiesNiveau */
+                $copiesNiveau = $butNiveauRepo->findBy(['butNiveauOrigineCopie' => $niveau]);
+                foreach ($copiesNiveau as $copieNiveau) {
+                    $copieNiveau->setButNiveauOrigineCopie(null);
+                }
+                foreach ($niveau->getButApprentissageCritiques() as $ac) {
+                    $ac->setButApprentissageCritiqueOrigineCopie(null);
+                    /** @var list<ButApprentissageCritique> $copiesAc */
+                    $copiesAc = $butAcRepo->findBy(['butApprentissageCritiqueOrigineCopie' => $ac]);
+                    foreach ($copiesAc as $copieAc) {
+                        $copieAc->setButApprentissageCritiqueOrigineCopie(null);
+                    }
+                    foreach ($ac->getFicheMatieres() as $fiche) {
+                        $fiche->removeApprentissagesCritique($ac);
+                    }
+                    $this->entityManager->remove($ac);
+                }
                 $this->entityManager->remove($niveau);
             }
             $this->entityManager->remove($butComp);
@@ -263,6 +294,7 @@ final class FormationDeleteService
 
         // 14. Blocs de compétences propres à la formation
         $bcRepo = $this->entityManager->getRepository(BlocCompetence::class);
+        $compRepo = $this->entityManager->getRepository(Competence::class);
         foreach ($formation->getBlocCompetences() as $bloc) {
             $bloc->setBlocCompetenceOrigineCopie(null);
             /** @var list<BlocCompetence> $copiesBloc */
@@ -271,6 +303,12 @@ final class FormationDeleteService
                 $copieBloc->setBlocCompetenceOrigineCopie(null);
             }
             foreach ($bloc->getCompetences() as $comp) {
+                $comp->setCompetenceOrigineCopie(null);
+                /** @var list<Competence> $copiesComp */
+                $copiesComp = $compRepo->findBy(['competenceOrigineCopie' => $comp]);
+                foreach ($copiesComp as $copieComp) {
+                    $copieComp->setCompetenceOrigineCopie(null);
+                }
                 foreach ($comp->getFicheMatieres() as $fiche) {
                     $fiche->removeCompetence($comp);
                 }
@@ -290,7 +328,15 @@ final class FormationDeleteService
         $formation->getComposantesInscription()->clear();
         $formation->getLocalisationMention()->clear();
 
-        // 16. Suppression de la formation
+        // 16. Détachement des copies et suppression de la formation
+        $formationRepo = $this->entityManager->getRepository(Formation::class);
+        $formation->setFormationOrigineCopie(null);
+        /** @var list<Formation> $copiesFormation */
+        $copiesFormation = $formationRepo->findBy(['formationOrigineCopie' => $formation]);
+        foreach ($copiesFormation as $copieFormation) {
+            $copieFormation->setFormationOrigineCopie(null);
+        }
+
         $formation->suspendreRecalculRemplissage();
         $this->entityManager->remove($formation);
         $this->entityManager->flush();

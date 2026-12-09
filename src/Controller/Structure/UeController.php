@@ -12,6 +12,7 @@ namespace App\Controller\Structure;
 use App\Classes\JsonReponse;
 use App\Classes\UeOrdre;
 use App\Controller\BaseController;
+use App\Entity\ElementConstitutif;
 use App\Entity\FicheMatiereMutualisable;
 use App\Entity\Parcours;
 use App\Entity\Semestre;
@@ -248,6 +249,7 @@ class UeController extends BaseController
     #[Route('/{ue}/{parcours}/modifier', name: 'edit', methods: ['GET', 'POST'])]
     public function edit(
         TurboStreamResponseFactory $turboStreamResponseFactory,
+        EntityManagerInterface $entityManager,
         TypeUeRepository     $typeUeRepository,
         Request              $request,
         Ue                   $ue,
@@ -295,6 +297,7 @@ class UeController extends BaseController
                     }
                 } else {
                     foreach ($ue->getUeEnfants() as $ueEnfant) {
+                        $this->detachUeReferences($entityManager, $ueEnfant);
                         $ueRepository->remove($ueEnfant, true);
                     }
                 }
@@ -340,20 +343,25 @@ class UeController extends BaseController
             foreach ($ue->getElementConstitutifs() as $ec) {
                 $ue->removeElementConstitutif($ec);
                 foreach ($ec->getEcEnfants() as $ecEnfant) {
+                    $this->detachEcReferences($entityManager, $ecEnfant);
                     $ue->removeElementConstitutif($ecEnfant);
                     $entityManager->remove($ecEnfant);
                 }
+                $this->detachEcReferences($entityManager, $ec);
                 $entityManager->remove($ec);
                 foreach ($ue->getUeEnfants() as $ueEnfant) {
                     $ueEnfant->removeElementConstitutif($ec);
                     foreach ($ec->getEcEnfants() as $ecEnfant) {
+                        $this->detachEcReferences($entityManager, $ecEnfant);
                         $ueEnfant->removeElementConstitutif($ecEnfant);
                         $entityManager->remove($ecEnfant);
                     }
+                    $this->detachEcReferences($entityManager, $ec);
                     $entityManager->remove($ec);
                 }
             }
 
+            $this->detachUeReferences($entityManager, $ue);
             $entityManager->remove($ue);
             $entityManager->flush();
 
@@ -606,8 +614,10 @@ class UeController extends BaseController
             //on supprime le semestre de la position de destination
             if (null !== $ueDest) {
                 foreach ($ueDest->getElementConstitutifs() as $ec) {
+                    $this->detachEcReferences($entityManager, $ec);
                     $entityManager->remove($ec);
                 }
+                $this->detachUeReferences($entityManager, $ueDest);
                 $entityManager->remove($ueDest);
                 $entityManager->flush();
             }
@@ -709,8 +719,10 @@ class UeController extends BaseController
             //on supprime le semestre de la position de destination
             if (null !== $ueDestination) {
                 foreach ($ueDestination->getElementConstitutifs() as $ec) {
+                    $this->detachEcReferences($entityManager, $ec);
                     $entityManager->remove($ec);
                 }
+                $this->detachUeReferences($entityManager, $ueDestination);
                 $entityManager->remove($ueDestination);
                 $entityManager->flush();
             }
@@ -900,6 +912,43 @@ class UeController extends BaseController
             $ueMutualise->setParcours($parcours);
             $entityManager->persist($ueMutualise);
             $entityManager->flush();
+        }
+    }
+
+    private function detachUeReferences(EntityManagerInterface $entityManager, Ue $ue): void
+    {
+        $ueRepo = $entityManager->getRepository(Ue::class);
+        $ue->setUeOrigineCopie(null);
+        /** @var list<Ue> $copiesUe */
+        $copiesUe = $ueRepo->findBy(['ueOrigineCopie' => $ue]);
+        foreach ($copiesUe as $copieUe) {
+            $copieUe->setUeOrigineCopie(null);
+        }
+
+        foreach ($ue->getUeMutualisables() as $um) {
+            foreach ($um->getUes() as $hookedUe) {
+                $hookedUe->setUeRaccrochee(null);
+            }
+            $entityManager->remove($um);
+        }
+
+        foreach ($ue->getUeEnfants() as $ueEnfant) {
+            $this->detachUeReferences($entityManager, $ueEnfant);
+        }
+    }
+
+    private function detachEcReferences(EntityManagerInterface $entityManager, ElementConstitutif $ec): void
+    {
+        $ecRepo = $entityManager->getRepository(ElementConstitutif::class);
+        $ec->setEcOrigineCopie(null);
+        /** @var list<ElementConstitutif> $copiesEc */
+        $copiesEc = $ecRepo->findBy(['ecOrigineCopie' => $ec]);
+        foreach ($copiesEc as $copieEc) {
+            $copieEc->setEcOrigineCopie(null);
+        }
+
+        foreach ($ec->getEcEnfants() as $ecEnfant) {
+            $this->detachEcReferences($entityManager, $ecEnfant);
         }
     }
 }

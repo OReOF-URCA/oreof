@@ -10,6 +10,7 @@ use App\Entity\Annee;
 use App\Entity\BlocCompetence;
 use App\Entity\ChangeParcours;
 use App\Entity\CommentaireParcours;
+use App\Entity\Competence;
 use App\Entity\Contact;
 use App\Entity\DpeDemande;
 use App\Entity\DpeParcours;
@@ -338,6 +339,7 @@ final class ParcoursDeleteService
 
         // 13. Blocs de compétences et compétences
         $bcRepo = $this->entityManager->getRepository(BlocCompetence::class);
+        $compRepo = $this->entityManager->getRepository(Competence::class);
         foreach ($parcours->getBlocCompetences() as $bloc) {
             $bloc->setBlocCompetenceOrigineCopie(null);
             /** @var list<BlocCompetence> $copiesBloc */
@@ -346,6 +348,12 @@ final class ParcoursDeleteService
                 $copieBloc->setBlocCompetenceOrigineCopie(null);
             }
             foreach ($bloc->getCompetences() as $comp) {
+                $comp->setCompetenceOrigineCopie(null);
+                /** @var list<Competence> $copiesComp */
+                $copiesComp = $compRepo->findBy(['competenceOrigineCopie' => $comp]);
+                foreach ($copiesComp as $copieComp) {
+                    $copieComp->setCompetenceOrigineCopie(null);
+                }
                 foreach ($comp->getFicheMatieres() as $fiche) {
                     $fiche->removeCompetence($comp);
                 }
@@ -392,6 +400,7 @@ final class ParcoursDeleteService
         /** @var list<ElementConstitutif> $ecs */
         $ecs = $ecRepo->findBy(['parcours' => $parcours]);
         foreach ($ecs as $ec) {
+            $this->detachEcReferences($ec);
             foreach ($ec->getEcEnfants() as $ecEnfant) {
                 $this->entityManager->remove($ecEnfant);
             }
@@ -414,6 +423,7 @@ final class ParcoursDeleteService
                 // Détacher le parcours propriétaire pour préserver la fiche matière utilisée ailleurs
                 $fiche->setParcours(null);
             } else {
+                $this->detachFicheMatiereReferences($fiche);
                 foreach ($fiche->getFicheMatiereParcours() as $fmm) {
                     $this->entityManager->remove($fmm);
                 }
@@ -436,8 +446,14 @@ final class ParcoursDeleteService
                 }
                 // Si le semestre n'appartient qu'à ce parcours, on supprime aussi ses UEs et le semestre
                 if ($otherSpCount === 0) {
+                    $this->detachSemestreReferences($semestre);
                     foreach ($semestre->getUes() as $ue) {
+                        $this->detachUeReferences($ue);
                         foreach ($ue->getElementConstitutifs() as $ueEc) {
+                            $this->detachEcReferences($ueEc);
+                            foreach ($ueEc->getEcEnfants() as $ecEnfant) {
+                                $this->entityManager->remove($ecEnfant);
+                            }
                             $this->entityManager->remove($ueEc);
                         }
                         $this->entityManager->remove($ue);
@@ -481,5 +497,92 @@ final class ParcoursDeleteService
             'Parcours ID {id} ({libelle}) supprimé définitivement avec succès.',
             ['id' => $parcoursId, 'libelle' => $parcoursLibelle]
         );
+    }
+
+    private function detachSemestreReferences(Semestre $semestre): void
+    {
+        $semestreRepo = $this->entityManager->getRepository(Semestre::class);
+        $semestre->setSemestreOrigineCopie(null);
+        /** @var list<Semestre> $copiesSemestre */
+        $copiesSemestre = $semestreRepo->findBy(['semestreOrigineCopie' => $semestre]);
+        foreach ($copiesSemestre as $copieSemestre) {
+            $copieSemestre->setSemestreOrigineCopie(null);
+        }
+
+        foreach ($semestre->getValidationIssues() as $issue) {
+            $this->entityManager->remove($issue);
+        }
+
+        foreach ($semestre->getSemestreMutualisables() as $sm) {
+            foreach ($sm->getSemestres() as $hookedSem) {
+                $hookedSem->setSemestreRaccroche(null);
+            }
+            $this->entityManager->remove($sm);
+        }
+    }
+
+    private function detachUeReferences(Ue $ue): void
+    {
+        $ueRepo = $this->entityManager->getRepository(Ue::class);
+        $ue->setUeOrigineCopie(null);
+        /** @var list<Ue> $copiesUe */
+        $copiesUe = $ueRepo->findBy(['ueOrigineCopie' => $ue]);
+        foreach ($copiesUe as $copieUe) {
+            $copieUe->setUeOrigineCopie(null);
+        }
+
+        foreach ($ue->getUeMutualisables() as $um) {
+            foreach ($um->getUes() as $hookedUe) {
+                $hookedUe->setUeRaccrochee(null);
+            }
+            $this->entityManager->remove($um);
+        }
+
+        foreach ($ue->getUeEnfants() as $ueEnfant) {
+            $this->detachUeReferences($ueEnfant);
+        }
+    }
+
+    private function detachEcReferences(ElementConstitutif $ec): void
+    {
+        $ecRepo = $this->entityManager->getRepository(ElementConstitutif::class);
+        $ec->setEcOrigineCopie(null);
+        /** @var list<ElementConstitutif> $copiesEc */
+        $copiesEc = $ecRepo->findBy(['ecOrigineCopie' => $ec]);
+        foreach ($copiesEc as $copieEc) {
+            $copieEc->setEcOrigineCopie(null);
+        }
+
+        foreach ($ec->getEcEnfants() as $ecEnfant) {
+            $this->detachEcReferences($ecEnfant);
+        }
+    }
+
+    private function detachFicheMatiereReferences(FicheMatiere $fiche): void
+    {
+        $fmRepo = $this->entityManager->getRepository(FicheMatiere::class);
+        $fiche->setFicheMatiereOrigineCopie(null);
+        /** @var list<FicheMatiere> $copiesFiche */
+        $copiesFiche = $fmRepo->findBy(['ficheMatiereOrigineCopie' => $fiche]);
+        foreach ($copiesFiche as $copieFiche) {
+            $copieFiche->setFicheMatiereOrigineCopie(null);
+        }
+
+        foreach ($fiche->getHistoriqueFicheMatieres() as $historique) {
+            $this->entityManager->remove($historique);
+        }
+        foreach ($fiche->getCommentaires() as $commentaire) {
+            $this->entityManager->remove($commentaire);
+        }
+        foreach ($fiche->getFicheMatiereVersionings() as $versioning) {
+            $this->entityManager->remove($versioning);
+        }
+        foreach ($fiche->getElementConstitutifs() as $ec) {
+            $this->detachEcReferences($ec);
+        }
+
+        $fiche->getCompetences()->clear();
+        $fiche->getApprentissagesCritiques()->clear();
+        $fiche->getComposante()->clear();
     }
 }

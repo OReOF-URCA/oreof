@@ -166,6 +166,12 @@ class ParcoursUeController extends BaseController
                     }
                 } else {
                     foreach ($ue->getUeEnfants() as $ueEnfant) {
+                        $ueEnfant->setUeOrigineCopie(null);
+                        /** @var list<Ue> $copiesUe */
+                        $copiesUe = $ueRepository->findBy(['ueOrigineCopie' => $ueEnfant]);
+                        foreach ($copiesUe as $copieUe) {
+                            $copieUe->setUeOrigineCopie(null);
+                        }
                         $ueRepository->remove($ueEnfant, true);
                     }
                 }

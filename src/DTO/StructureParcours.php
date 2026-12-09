@@ -40,6 +40,7 @@ class StructureParcours
         private bool $withBcc = true,
     )
     {
+        $this->heuresEctsFormation = new HeuresEctsFormation();
     }
 
     public function isWithEcts(): bool
@@ -103,7 +104,7 @@ class StructureParcours
 
         if (isset($structureSemestre->heuresEctsSemestre)) {
             $this->annees[$anneeOrdre]['heuresEctsAnnee']->addSemestre($structureSemestre->heuresEctsSemestre);
-            if ($this->withEcts && isset($this->heuresEctsFormation)) {
+            if ($this->withEcts) {
                 $this->heuresEctsFormation->addSemestre($structureSemestre->heuresEctsSemestre);
             }
         }

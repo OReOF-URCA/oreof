@@ -65,7 +65,10 @@ class VersioningStructure
             }
         }
 
-        $diff['heuresEctsFormation'] = $this->compareHeuresEctsFormation($this->dtoOrigine->heuresEctsFormation, $this->dtoNouveau->heuresEctsFormation);
+        $diff['heuresEctsFormation'] = $this->compareHeuresEctsFormation(
+            $this->dtoOrigine->heuresEctsFormation ?? new HeuresEctsFormation(),
+            $this->dtoNouveau->heuresEctsFormation ?? new HeuresEctsFormation()
+        );
 
         return $diff;
     }
