@@ -159,7 +159,7 @@
                         </nav>
                     </div>
 
-                    <twig:ParcoursLheoStatus :parcours="parcours"/>
+                    {{ include('parcours_v2/_lheo_status_skeleton.html.twig', { parcours: parcours }) }}
                 </div>
             </div>
         </aside>

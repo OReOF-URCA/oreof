@@ -136,7 +136,6 @@ class ParcoursController extends BaseController
     public function voir(
         Request                $request,
         Parcours               $parcours,
-        LheoXMLv2 $lheoXML,
         VersioningParcours     $versioningParcours,
         VersioningFormation    $versioningFormation,
         BreadcrumbService      $breadcrumb,
@@ -205,7 +204,6 @@ class ParcoursController extends BaseController
             'typeDiplome' => $typeDiplome,
             'hasParcours' => $formation->isHasParcours(),
             'typeD' => $typeD,
-            'lheoXML' => $lheoXML,
             'cssDiff' => $cssDiff,
             'stringDifferencesParcours' => $textDifferencesParcours,
             'stringDifferencesParcoursCampagne' => $textDifferencesParcoursCampagne,
@@ -216,6 +214,24 @@ class ParcoursController extends BaseController
             'hasLastVersion' => $hasLastVersion,
             'displayComparaison' => $displayComparaison,
             'canSeeDifferences' => $canSeeDifferences,
+        ]);
+    }
+
+    #[Route('/{parcours}/lheo-statut', name: 'lheo_status', methods: ['GET'])]
+    public function lheoStatus(Parcours $parcours): Response
+    {
+        $canAccess = false;
+        if ($this->isGranted('SHOW', $parcours)
+            || ($parcours->getFormation()?->isClassique() === false && $this->isGranted('ROLE_SAISIE_FORM_GENERIQUE_DIRECTION'))
+        ) {
+            $canAccess = true;
+        }
+        if (!$canAccess) {
+            throw $this->createAccessDeniedException('Vous n\'avez pas accès à ce parcours.');
+        }
+
+        return $this->render('parcours_v2/_lheo_status_frame.html.twig', [
+            'parcours' => $parcours,
         ]);
     }
 

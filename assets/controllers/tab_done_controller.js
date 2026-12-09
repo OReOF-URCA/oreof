@@ -30,5 +30,6 @@ export default class extends Controller {
 
     const stream = await response.text()
     Turbo.renderStreamMessage(stream)
+      document.getElementById('parcours_lheo_status')?.reload?.()
   }
 }

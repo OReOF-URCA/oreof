@@ -60,8 +60,15 @@ export default class extends Controller {
         const targets = Array.from(this.pendingTargets)
         this.pendingTargets.clear()
 
+        let hasSaved = false
         for (const target of targets) {
-            await this.saveTarget(target)
+            if (await this.saveTarget(target)) {
+                hasSaved = true
+            }
+        }
+
+        if (hasSaved) {
+            document.getElementById('parcours_lheo_status')?.reload?.()
         }
     }
 
@@ -71,7 +78,7 @@ export default class extends Controller {
   }
 
     async saveTarget(target) {
-        if (!target?.name) return
+        if (!target?.name) return false
 
     const fd = new FormData()
         fd.append('field', target.name)
@@ -90,10 +97,13 @@ export default class extends Controller {
                 if (stream && stream.trim().startsWith('<turbo-stream')) {
                     Turbo.renderStreamMessage(stream)
                 }
+                return true
             }
         } catch (err) {
             console.error('Autosave error:', err)
         }
+
+        return false
   }
 
   fieldValue (el) {
