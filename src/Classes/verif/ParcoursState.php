@@ -141,7 +141,7 @@ class ParcoursState
     {
         $tab['error'] = [];
 
-        if ($this->parcours->getModalitesEnseignement() === null) {
+        if (!\App\Referentiel\ModaliteEnseignement::isDefined($this->parcours->getModalitesEnseignementValue())) {
             $tab['error'][] = 'Vous devez indiquer la modalité des enseignements.';
         }
 

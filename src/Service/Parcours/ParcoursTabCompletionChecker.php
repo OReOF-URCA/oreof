@@ -80,7 +80,7 @@ class ParcoursTabCompletionChecker extends AbstractChecker
         $issues = [];
         $typeDiplome = $p->getTypeDiplome();
 
-        if ($p->getModalitesEnseignement() === null) {
+        if (!\App\Referentiel\ModaliteEnseignement::isDefined($p->getModalitesEnseignementValue())) {
             $issues[] = new TabIssue('parcours_step2[modalitesEnseignement]', 'Modalités d’enseignement', 'Choisissez une modalité.');
         }
         // Stage

@@ -32,6 +32,7 @@ use App\Form\ParcoursType;
 use App\Repository\ElementConstitutifRepository;
 use App\Repository\ParcoursRepository;
 use App\Repository\ProfilRepository;
+use App\Service\LheoErrorTranslator;
 use App\Service\LheoXML;
 use App\Service\LheoXMLv2;
 use App\Service\VersioningParcours;
@@ -663,6 +664,46 @@ class ParcoursController extends BaseController
         ]);
     }
 
+    #[IsGranted('IS_AUTHENTICATED_FULLY')]
+    #[Route('/check/lheo_traduction', name: 'app_parcours_lheo_translation_guide', methods: ['GET'])]
+    public function lheoTranslationGuide(
+        Request             $request,
+        LheoErrorTranslator $errorTranslator
+    ): Response
+    {
+        $catalog = $errorTranslator->getCatalog();
+        $search = trim((string)$request->query->get('q', ''));
+        $selectedCategory = trim((string)$request->query->get('categorie', ''));
+
+        $categories = [];
+        foreach ($catalog as $entry) {
+            $categories[$entry['category']] = true;
+        }
+        $categories = array_keys($categories);
+
+        $filteredCatalog = [];
+        foreach ($catalog as $tag => $entry) {
+            if ($selectedCategory !== '' && $entry['category'] !== $selectedCategory) {
+                continue;
+            }
+            if ($search !== '') {
+                $haystack = mb_strtolower($tag . ' ' . $entry['label'] . ' ' . $entry['rule'] . ' ' . $entry['where'] . ' ' . $entry['category']);
+                if (!str_contains($haystack, mb_strtolower($search))) {
+                    continue;
+                }
+            }
+            $filteredCatalog[$tag] = $entry;
+        }
+
+        return $this->render('lheo/translation_guide.html.twig', [
+            'catalog' => $filteredCatalog,
+            'totalCount' => count($catalog),
+            'categories' => $categories,
+            'selectedCategory' => $selectedCategory,
+            'search' => $search,
+        ]);
+    }
+
     /**
      * @return list<array{
      *     id: int|null,
@@ -670,7 +711,9 @@ class ParcoursController extends BaseController
      *     etatParcours: array<string, mixed>,
      *     formation_libelle: string|null,
      *     type_formation_libelle: string|null,
-     *     xml_errors: list<string>
+     *     xml_errors: list<string>,
+     *     schema_error_details: list<array{message: string, where: ?string, tag: ?string, raw: string}>,
+     *     text_warnings: list<string>
      * }>
      */
     private function buildInvalidXmlLheoList(
@@ -692,6 +735,8 @@ class ParcoursController extends BaseController
                     'formation_libelle' => $p->getFormation()?->getMention()?->getLibelle(),
                     'type_formation_libelle' => $p->getFormation()?->getTypeDiplome()?->getLibelle(),
                     'xml_errors' => $xmlErrorArray,
+                    'schema_error_details' => $report['schema_error_details'],
+                    'text_warnings' => $report['text_warnings'],
                 ];
             }
         }

@@ -137,10 +137,45 @@ final class ParcoursStep2TypeTest extends TypeTestCase
         self::assertNull($parcours->getNbHeuresProjet());
     }
 
+    public function testModalitesEnseignementIsRequiredAndNormalizesNonDefiniToNull(): void
+    {
+        $typeDiplome = new TypeDiplome();
+        $parcours = new Parcours(); // defaults to ModaliteEnseignementEnum::NON_DEFINI (99)
+
+        $form = $this->factory->create(ParcoursStep2Type::class, $parcours, [
+            'typeDiplome' => $typeDiplome,
+        ]);
+
+        $field = $form->get('modalitesEnseignement');
+        self::assertTrue($field->getConfig()->getOption('required'));
+        self::assertNull($field->getData());
+        self::assertSame('', $field->createView()->vars['value']);
+
+        $form->submit([
+            'modalitesEnseignement' => '',
+        ]);
+        self::assertTrue($form->isSynchronized());
+        self::assertNull($parcours->getModalitesEnseignementValue());
+
+        $form2 = $this->factory->create(ParcoursStep2Type::class, $parcours, [
+            'typeDiplome' => $typeDiplome,
+        ]);
+        $form2->submit([
+            'modalitesEnseignement' => '0',
+        ]);
+        self::assertTrue($form2->isSynchronized());
+        self::assertSame('0', $parcours->getModalitesEnseignementValue());
+    }
+
     protected function getExtensions(): array
     {
         $referentielManager = $this->createStub(ReferentielManager::class);
-        $referentielManager->method('choices')->willReturn([]);
+        $referentielManager->method('choices')->willReturn([
+            '99' => 'Choisissez une modalité d\'enseignement',
+            '0' => 'Présentielle',
+            '1' => 'Hybride',
+            '2' => 'Distancielle',
+        ]);
         $referentielManager->method('label')->willReturn(null);
 
         return [

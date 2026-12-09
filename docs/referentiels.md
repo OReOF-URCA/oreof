@@ -15,12 +15,16 @@ La commande d'import est relançable : elle ajoute les valeurs absentes sans éc
 - `ReferentielManager::find('modalite_enseignement', 'presentielle')`
 - `ReferentielManager::findByLegacyValue('modalite_enseignement', 0)`
 - `LegacyEnumMapper::fromEnum('modalite_enseignement', ModaliteEnseignementEnum::PRESENTIELLE)`
-- `ModaliteEnseignementType` : ChoiceType alimenté dynamiquement par le référentiel `modalite_enseignement`, gérant les valeurs actives et la préservation des valeurs inactives existantes.
+- `ModaliteEnseignementType` : ChoiceType alimenté dynamiquement par le référentiel `modalite_enseignement`, gérant les
+  valeurs actives, un placeholder vide (« Choisissez une modalité d'enseignement »), l'exclusion des valeurs non
+  définies (`99` / `non_defini`) et la préservation des valeurs inactives existantes.
 - `DureeParcoursUniteType` : ChoiceType alimenté dynamiquement par le référentiel `duree_parcours_unite`, gérant les valeurs actives et la préservation des valeurs inactives existantes.
 - `NiveauLangueType` : ChoiceType alimenté dynamiquement par le référentiel `niveau_langue` (CECRL), gérant les valeurs actives et la préservation des valeurs inactives existantes.
 - `NiveauFormationType` : ChoiceType alimenté dynamiquement par le référentiel `niveau_formation` (entrées/sorties), gérant les valeurs actives et la préservation des valeurs inactives existantes.
 - Accesseurs entités (`Parcours`, `FicheMatiere`, `ElementConstitutif`, `Formation`) : `getModaliteEnseignementValue()`, `getDureeParcoursUniteValue()`, `getNiveauFrancaisValue()`, `getNiveauEntreeValue()`, `getNiveauSortieValue()` (les anciens getters Enum sont dépréciés et renvoient `null` pour un code personnalisé).
-- Helpers d'adaptation : `ModaliteEnseignement`, `DureeParcoursUnite`, `NiveauLangue` et `NiveauFormation` fournissent `key()` et `legacyCase()` pour convertir ou extraire en toute sécurité les valeurs canoniques.
+- Helpers d'adaptation : `ModaliteEnseignement`, `DureeParcoursUnite`, `NiveauLangue` et `NiveauFormation` fournissent
+  `key()` et `legacyCase()` pour convertir ou extraire en toute sécurité les valeurs canoniques ; `ModaliteEnseignement`
+  expose aussi `isDefined()` et `normalize()` (traitant `null`, `''`, `'99'` et `'non_defini'` comme non renseignés).
 - Twig : `referentiel_label('modalite_enseignement', entity.modaliteEnseignementValue)`, `referentiel_label('duree_parcours_unite', parcours.dureeParcoursUniteValue)`, `referentiel_label('niveau_langue', parcours.niveauFrancaisValue)`, `referentiel_label('niveau_formation', formation.niveauEntreeValue)`.
 
 ## Compatibilité

@@ -2,6 +2,15 @@
 
 {% block bouton_header %}
     <twig:Button
+            href="{{ path('app_parcours_lheo_translation_guide') }}"
+            variant="secondary"
+            size="sm"
+            icon="ph:book-open-text"
+            label="Guide des erreurs XML"
+            tooltip="Comprendre les erreurs LHEO et savoir où les corriger"
+            extraClass="font-semibold"
+    />
+    <twig:Button
             href="{{ path('app_parcours_lheo_invalid_export') }}"
             variant="info"
             size="sm"

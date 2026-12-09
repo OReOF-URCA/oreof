@@ -9,7 +9,9 @@
         <div class="{{ blockClass }}">
             <dt class="{{ dtClass }}">Modalités d'enseignement</dt>
             <dd class="mt-1">
-                {% set modaliteLabel = referentiel_label('modalite_enseignement', parcours.modalitesEnseignementValue) ?? (parcours.modalitesEnseignement ? parcours.modalitesEnseignement.libelle : null) %}
+                {% set modaliteVal = parcours.modalitesEnseignementValue %}
+                {% set isModaliteDefined = modaliteVal is not null and modaliteVal|trim not in ['', '99', 'non_defini'] %}
+                {% set modaliteLabel = isModaliteDefined ? (referentiel_label('modalite_enseignement', modaliteVal) ?? (parcours.modalitesEnseignement ? parcours.modalitesEnseignement.libelle : null)) : null %}
                 {% if modaliteLabel is not null %}
                     <span class="{{ badgeOkClass }}">
                     {{ modaliteLabel }}

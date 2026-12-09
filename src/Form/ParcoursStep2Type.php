@@ -15,6 +15,7 @@ use App\Entity\TypeDiplome;
 use App\Form\Type\ModaliteEnseignementType;
 use App\Form\Type\TextareaAutoSaveType;
 use App\Form\Type\YesNoType;
+use App\Referentiel\ModaliteEnseignement;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\NumberType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -30,9 +31,12 @@ class ParcoursStep2Type extends AbstractType
         $builder
             ->add('modalitesEnseignement', ModaliteEnseignementType::class, [
                 //http://lheo.gouv.fr/2.3/lheo/dict-modalites-enseignement.html#dict-modalites-enseignement
-                                'expanded' => false,
-                'getter' => static fn ($entity): ?string => $entity->getModalitesEnseignementValue(),
-                'setter' => static function ($entity, ?string $value): void { $entity->setModalitesEnseignementValue($value); },
+                'expanded' => false,
+                'required' => true,
+                'getter' => static fn($entity): ?string => ModaliteEnseignement::normalize($entity->getModalitesEnseignementValue()),
+                'setter' => static function ($entity, ?string $value): void {
+                    $entity->setModalitesEnseignementValue(ModaliteEnseignement::normalize($value));
+                },
             ]);
 
         //  if ($typeDiplome->isHasStage() === true) {

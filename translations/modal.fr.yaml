@@ -746,3 +746,6 @@ parcours_v2.modal_lheo_errors.intro: 'La publication LHEO est bloquée tant que 
 parcours_v2.modal_lheo_errors.schema_errors_title: 'Erreurs bloquantes LHEO (%count%)'
 parcours_v2.modal_lheo_errors.text_warnings_title: 'Points d''attention sur la rédaction (%count%)'
 parcours_v2.modal_lheo_errors.edit_cta: 'Modifier le parcours'
+parcours_v2.modal_lheo_errors.where_prefix: 'Où corriger :'
+parcours_v2.modal_lheo_errors.raw_toggle: 'Voir le détail technique XML'
+parcours_v2.modal_lheo_errors.guide_link: 'Consulter la page de traduction des erreurs LHEO'

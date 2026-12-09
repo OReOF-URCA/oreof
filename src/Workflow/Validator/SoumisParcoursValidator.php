@@ -179,7 +179,7 @@ final class SoumisParcoursValidator extends AbstractStepValidator
         }
 
         // Vérification des modalités d'enseignement
-        if ($parcours->getModalitesEnseignement() === null) {
+        if (!\App\Referentiel\ModaliteEnseignement::isDefined($parcours->getModalitesEnseignementValue())) {
             $warnings[] = $this->createWarning(
                 'parcours.modalites_enseignement.empty',
                 'Les modalités d\'enseignement ne sont pas définies.'

@@ -7,8 +7,10 @@ use App\Entity\Etablissement;
 use App\Entity\Parcours;
 use App\Entity\Ville;
 use App\Enums\CampagnePublicationTagEnum;
+use App\Enums\ModaliteEnseignementEnum;
 use App\Enums\TypeModificationDpeEnum;
 use App\Enums\TypeParcoursEnum;
+use App\Referentiel\ModaliteEnseignement;
 use App\Repository\ElementConstitutifRepository;
 use App\TypeDiplome\TypeDiplomeResolver;
 use Doctrine\ORM\EntityManagerInterface;
@@ -19,12 +21,16 @@ use Symfony\Component\Serializer\Encoder\XmlEncoder;
 class LheoXML
 {
 
+    private LheoErrorTranslator $errorTranslator;
+
     public function __construct(
         protected EntityManagerInterface       $entityManager,
         protected TypeDiplomeResolver          $typeDiplomeResolver,
         protected UrlGeneratorInterface        $router,
         protected ElementConstitutifRepository $ecRepo,
+        ?LheoErrorTranslator $errorTranslator = null,
     ) {
+        $this->errorTranslator = $errorTranslator ?? new LheoErrorTranslator();
     }
 
     /**
@@ -597,7 +603,9 @@ HTML;
                         'code-public-vise' => '00000',
                         'niveau-entree-obligatoire' => 1,
                         'modalites-alternance' => $modalitesAlternance,
-                        'modalites-enseignement' => $parcours->getModalitesEnseignement() ? $parcours->getModalitesEnseignement()->value : 1,
+                        'modalites-enseignement' => ModaliteEnseignement::isDefined($parcours->getModalitesEnseignementValue())
+                            ? (ModaliteEnseignement::legacyCase($parcours->getModalitesEnseignementValue()) ?? ModaliteEnseignementEnum::HYBRIDE)->value
+                            : ModaliteEnseignementEnum::NON_DEFINI->value,
                         'conditions-specifiques' => $prerequis,
                         'prise-en-charge-frais-possible' => 1, // A CHANGER - 1 oui | 0 non
                         'modalites-entrees-sorties' => 0,
@@ -711,204 +719,73 @@ HTML;
     }
 
     /**
-     * Permet de transformer les messages d'erreurs XML en un format plus lisible
-     * @param string $message Message d'erreur XML
-     * @return string Message transformé
+     * Permet de transformer les messages d'erreurs XML en un format plus lisible.
      */
-    public function decodeErrorMessages(string $message): string
+    public function decodeErrorMessages(string $message, ?string $xml = null, ?int $line = null): string
     {
-        $decodedMessage = $message;
-        // Problème de Code ROME
-        if (preg_match("/^Element '{http:\/\/lheo.gouv.fr\/2.3}code-ROME.+$/m", $message)) {
-            $decodedMessage = preg_replace(
-                "/^Element '{http:\/\/lheo.gouv.fr\/2.3}code-ROME.+$/m",
-                'Problème de Code(s) ROME',
-                $message
-            );
-        } // Problème d'adresse
-        elseif (preg_match("/^Element '{http:\/\/lheo.gouv.fr\/2.3}adresse': Missing.+$/m", $message)) {
-            $decodedMessage = preg_replace(
-                "/^Element '{http:\/\/lheo.gouv.fr\/2.3}adresse': Missing.+$/m",
-                "Problème d'adresse",
-                $message
-            );
-        } // composante d'inscription manquante
-        elseif (preg_match("/^Element '{http:\/\/lheo.gouv.fr\/2.3}contact-organisme': Missing.+$/m", $message)) {
-            $decodedMessage = preg_replace(
-                "/^Element '{http:\/\/lheo.gouv.fr\/2.3}contact-organisme': Missing.+$/m",
-                "Problème de contact d'organisme",
-                $message
-            );
-        } // contact-formation : référents pédagogiques non renseignés
-        elseif (preg_match("/^Element '{http:\/\/lheo.gouv.fr\/2.3}contact-formation': Missing.+$/m", $message)) {
-            $decodedMessage = preg_replace(
-                "/^Element '{http:\/\/lheo.gouv.fr\/2.3}contact-formation': Missing.+$/m",
-                "Problème de référents pédagogiques (responsable(s) du parcours)",
-                $message
-            );
-        } // contenu-formation : dépassement de la longueur autorisée
-        elseif (
-            preg_match(
-                "/^Element '{http:\/\/lheo.gouv.fr\/2.3}contenu-formation': .+length of '([0-9]+)'.+exceeds.+'([0-9]+)'.+$/m",
-                $message
-            )
-        ) {
-            $decodedMessage = preg_replace(
-                "/^Element '{http:\/\/lheo.gouv.fr\/2.3}contenu-formation': .+length of '([0-9]+)'.+exceeds.+'([0-9]+)'.+$/m",
-                "Le 'contenu du parcours' a une longueur de $1 qui est supérieure au maximum de $2",
-                $message
-            );
-        } // code de niveau d'entrée non renseigné
-        elseif (
-            preg_match(
-                "/Element '{http:\/\/lheo.gouv.fr\/2.3}code-niveau-entree': .+ The value '-1'.+$/m",
-                $message
-            )
-        ) {
-            $decodedMessage = preg_replace(
-                "/Element '{http:\/\/lheo.gouv.fr\/2.3}code-niveau-entree': .+ The value '-1'.+$/m",
-                "Problème de 'code de niveau d'entrée'",
-                $message
-            );
-        } // objectif-formation non renseigné
-        elseif (
-            preg_match(
-                "/Element '{http:\/\/lheo.gouv.fr\/2.3}objectif-formation': .+ The value has a length of '0'; this underruns.+$/m",
-                $message
-            )
-        ) {
-            $decodedMessage = preg_replace(
-                "/Element '{http:\/\/lheo.gouv.fr\/2.3}objectif-formation': .+ The value has a length of '0'; this underruns.+$/m",
-                "Les objectifs de la formation de sont pas renseignés",
-                $message
-            );
-        } // objectif-formation dépassant la longueur autorisée
-        elseif (
-            preg_match(
-                "/^Element '{http:\/\/lheo.gouv.fr\/2.3}objectif-formation': .+length of '([0-9]+)'.+exceeds.+'([0-9]+)'.+$/m",
-                $message
-            )
-        ) {
-            $decodedMessage = preg_replace(
-                "/^Element '{http:\/\/lheo.gouv.fr\/2.3}objectif-formation': .+length of '([0-9]+)'.+exceeds.+'([0-9]+)'.+$/m",
-                "Les 'objectifs du parcours' ont une longueur de $1 qui est supérieure au maximum de $2",
-                $message
-            );
-        } // Résultats attendus du parcours manquants
-        elseif (
-            preg_match(
-                "/^Element '{http:\/\/lheo.gouv.fr\/2.3}resultats-attendus': .+length of '0'.+underruns.+$/m",
-                $message
-            )
-        ) {
-            $decodedMessage = preg_replace(
-                "/^Element '{http:\/\/lheo.gouv.fr\/2.3}resultats-attendus': .+length of '0'.+underruns.+$/m",
-                "Les 'résultats attendus' du parcours ne sont pas renseignés",
-                $message
-            );
-        } // Prérequis du parcours manquants
-        elseif (
-            preg_match(
-                "/^Element '{http:\/\/lheo.gouv.fr\/2.3}conditions-specifiques': .+length of '0'.+underruns.+$/m",
-                $message
-            )
-        ) {
-            $decodedMessage = preg_replace(
-                "/^Element '{http:\/\/lheo.gouv.fr\/2.3}conditions-specifiques': .+length of '0'.+underruns.+$/m",
-                "Les prérequis du parcours ne sont pas renseignés",
-                $message
-            );
-        } // Résultats attendus du parcours dépassant la longueur maximale
-        elseif (
-            preg_match(
-                "/^Element '{http:\/\/lheo.gouv.fr\/2.3}resultats-attendus': .+length of '([0-9]+)'.+exceeds.+'([0-9]+)'.+$/m",
-                $message
-            )
-        ) {
-            $decodedMessage = preg_replace(
-                "/^Element '{http:\/\/lheo.gouv.fr\/2.3}resultats-attendus': .+length of '([0-9]+)'.+exceeds.+'([0-9]+)'.+$/m",
-                "Les 'résultats attendus' du parcours ont une longueur de $1 qui est supérieure au maximum de $2",
-                $message
-            );
-        } // conditions spécifiques dépassant la longueur maximale
-        elseif (
-            preg_match(
-                "/^Element '{http:\/\/lheo.gouv.fr\/2.3}conditions-specifiques.+length of '([0-9]+)'.+exceeds.+maximum length of '([0-9]+)'/m",
-                $message
-            )
-        ) {
-            $decodedMessage = preg_replace(
-                "/^Element '{http:\/\/lheo.gouv.fr\/2.3}conditions-specifiques.+length of '([0-9]+)'.+exceeds.+maximum length of '([0-9]+)'/m",
-                "Les 'conditions spécifiques' du parcours ont une longueur de $1 qui est supérieure au maximum de $2",
-                $message
-            );
-        } elseif (
-            preg_match(
-                "/Element '{http:\/\/lheo.gouv.fr\/2.3}ligne'.+length of '([0-9]+)'; this exceeds.+maximum length of '([0-9]+)'./m",
-                $message
-            )
-        ) {
-            $decodedMessage = preg_replace(
-                "/Element '{http:\/\/lheo.gouv.fr\/2.3}ligne'.+length of '([0-9]+)'; this exceeds.+maximum length of '([0-9]+)'./m",
-                "Une adresse postale a une longueur de $1 qui est supérieure au maximum de $2",
-                $message
-            );
-        } elseif (
-            preg_match(
-                "/Element '{http:\/\/lheo.gouv.fr\/2.3}codepostal'.+length of '([0-9]+)'; this underruns.+minimum length of '([0-9]+)'./m",
-                $message
-            )
-        ) {
-            $decodedMessage = preg_replace(
-                "/Element '{http:\/\/lheo.gouv.fr\/2.3}codepostal'.+length of '([0-9]+)'; this underruns.+minimum length of '([0-9]+)'./m",
-                "Un code postal a une longueur de $1 qui est inférieure à 5",
-                $message
-            );
-        } elseif (
-            preg_match(
-                "/Element '{http:\/\/lheo.gouv.fr\/2.3}ville'.+length of '([0-9]+)'; this underruns.+minimum length of '([0-9]+)'./m",
-                $message
-            )
-        ) {
-            $decodedMessage = preg_replace(
-                "/Element '{http:\/\/lheo.gouv.fr\/2.3}ville'.+length of '([0-9]+)'; this underruns.+minimum length of '([0-9]+)'./m",
-                "Une 'ville' (contact du parcours ou composante) a une longueur de $1 qui est inférieure au minimum de $2",
-                $message
-            );
-        }
-
-        return $decodedMessage;
+        return $this->errorTranslator->translate($message, $xml, $line);
     }
 
     /**
      * Retourne le rapport complet de conformité LHEO pour un parcours.
      *
-     * @return array{valid: bool, schema_errors: list<string>, text_warnings: list<string>}
+     * @return array{
+     *     valid: bool,
+     *     schema_errors: list<string>,
+     *     schema_error_details: list<array{message: string, where: ?string, tag: ?string, raw: string}>,
+     *     text_warnings: list<string>
+     * }
      */
     public function getValidationReport(Parcours $parcours): array
     {
         $textWarnings = $this->checkTextValuesAreLongEnough($parcours);
         $schemaErrors = [];
+        $schemaErrorDetails = [];
         $valid = false;
 
         libxml_clear_errors();
         try {
-            $valid = $this->isValidLHEO($parcours);
+            $xml = $this->generateLheoXMLFromParcours($parcours);
+            $valid = $this->validateLheoSchema($xml);
             if (!$valid) {
+                $seen = [];
                 foreach (libxml_get_errors() as $xmlError) {
-                    $decoded = trim($this->decodeErrorMessages(trim($xmlError->message)));
-                    if ($decoded !== '') {
-                        $schemaErrors[] = $decoded;
+                    $rawMessage = trim($xmlError->message);
+                    if ($rawMessage === '') {
+                        continue;
                     }
+                    $detail = $this->errorTranslator->translateDetailed($rawMessage, $xml, $xmlError->line > 0 ? $xmlError->line : null);
+                    $key = $detail['message'] . '|' . ($detail['where'] ?? '');
+                    if (isset($seen[$key])) {
+                        continue;
+                    }
+                    $seen[$key] = true;
+                    $schemaErrorDetails[] = $detail;
+                    $schemaErrors[] = $detail['where'] !== null && $detail['where'] !== ''
+                        ? $detail['message'] . ' — Où corriger : ' . $detail['where']
+                        : $detail['message'];
                 }
-                $schemaErrors = array_values(array_unique($schemaErrors));
                 if ($schemaErrors === []) {
-                    $schemaErrors[] = 'Le flux LHEO du parcours ne respecte pas le schéma XSD.';
+                    $fallback = 'Le flux LHEO du parcours ne respecte pas le schéma XSD.';
+                    $schemaErrors[] = $fallback;
+                    $schemaErrorDetails[] = [
+                        'message' => $fallback,
+                        'where' => null,
+                        'tag' => null,
+                        'raw' => '',
+                    ];
                 }
             }
         } catch (\Throwable $exception) {
             $valid = false;
-            $schemaErrors = ['Erreur lors de la vérification LHEO : ' . $exception->getMessage()];
+            $errMsg = 'Erreur lors de la vérification LHEO : ' . $exception->getMessage();
+            $schemaErrors = [$errMsg];
+            $schemaErrorDetails = [[
+                'message' => $errMsg,
+                'where' => null,
+                'tag' => null,
+                'raw' => $exception->getMessage(),
+            ]];
         } finally {
             libxml_clear_errors();
         }
@@ -916,6 +793,7 @@ HTML;
         return [
             'valid' => $valid,
             'schema_errors' => $schemaErrors,
+            'schema_error_details' => $schemaErrorDetails,
             'text_warnings' => array_values($textWarnings),
         ];
     }

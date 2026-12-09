@@ -8,8 +8,10 @@ use App\Entity\EtablissementInformation;
 use App\Entity\Parcours;
 use App\Entity\Ville;
 use App\Enums\CampagnePublicationTagEnum;
+use App\Enums\ModaliteEnseignementEnum;
 use App\Enums\TypeModificationDpeEnum;
 use App\Enums\TypeParcoursEnum;
+use App\Referentiel\ModaliteEnseignement;
 use App\Referentiel\NiveauFormation;
 use App\Repository\ElementConstitutifRepository;
 use App\TypeDiplome\TypeDiplomeResolver;
@@ -25,8 +27,9 @@ class LheoXMLv2 extends LheoXML {
         protected TypeDiplomeResolver $tdResolver,
         protected UrlGeneratorInterface $router,
         protected ElementConstitutifRepository $ecRepo,
+        ?LheoErrorTranslator $errorTranslator = null,
     ) {
-        parent::__construct($em, $tdResolver, $router, $ecRepo);
+        parent::__construct($em, $tdResolver, $router, $ecRepo, $errorTranslator);
     }
 
     #[Override]
@@ -661,7 +664,9 @@ HTML;
                         'code-public-vise' => '00000',
                         'niveau-entree-obligatoire' => 1,
                         'modalites-alternance' => $modalitesAlternance,
-                        'modalites-enseignement' => $parcours->getModalitesEnseignement() ? $parcours->getModalitesEnseignement()->value : 1,
+                        'modalites-enseignement' => ModaliteEnseignement::isDefined($parcours->getModalitesEnseignementValue())
+                            ? (ModaliteEnseignement::legacyCase($parcours->getModalitesEnseignementValue()) ?? ModaliteEnseignementEnum::HYBRIDE)->value
+                            : ModaliteEnseignementEnum::NON_DEFINI->value,
                         'conditions-specifiques' => $prerequis,
                         'prise-en-charge-frais-possible' => 1, // A CHANGER - 1 oui | 0 non
                         'modalites-entrees-sorties' => 0,

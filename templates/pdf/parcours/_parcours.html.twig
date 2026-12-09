@@ -518,15 +518,18 @@
     {% endif %}
 
     {# 4. Modalités & Descriptif pédagogique #}
-    {% if parcours.modalitesEnseignement != null or parcours.hasStage or parcours.hasProjet or parcours.hasMemoire or parcours.hasSituationPro %}
+    {% set modaliteVal = parcours.modalitesEnseignementValue %}
+    {% set isModaliteDefined = modaliteVal is not null and modaliteVal|trim not in ['', '99', 'non_defini'] %}
+    {% set modaliteLabel = isModaliteDefined ? (referentiel_label('modalite_enseignement', modaliteVal) ?? (parcours.modalitesEnseignement ? parcours.modalitesEnseignement.libelle : null)) : null %}
+    {% if modaliteLabel is not null or parcours.hasStage or parcours.hasProjet or parcours.hasMemoire or parcours.hasSituationPro %}
         <div class="pdf-section">
             <h2 class="pdf-section-title">4. Modalités & Descriptif pédagogique</h2>
             <div class="pdf-grid-2">
                 <div class="pdf-col">
                     <dl class="pdf-dl">
-                        {% if parcours.modalitesEnseignement != null %}
+                        {% if modaliteLabel is not null %}
                             <dt>Modalités d'enseignement</dt>
-                            <dd>{{ parcours.modalitesEnseignement.libelle }}</dd>
+                            <dd>{{ modaliteLabel }}</dd>
                         {% endif %}
 
                         {% if parcours.hasStage %}

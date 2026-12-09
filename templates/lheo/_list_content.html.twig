@@ -49,13 +49,54 @@
                             </div>
                         </div>
 
-                        {% if e.xml_errors|length > 0 %}
+                        {% set schemaDetails = e.schema_error_details ?? [] %}
+                        {% set textWarnings = e.text_warnings ?? [] %}
+
+                        {% if schemaDetails|length > 0 %}
+                            <div class="rounded-xl border border-danger-200 bg-danger-50 p-3 text-sm text-danger-800 dark:border-danger-800 dark:bg-danger-950 dark:text-danger-200">
+                                <p class="mb-2 text-xs font-semibold uppercase tracking-widest text-danger-600 dark:text-danger-300">
+                                    Erreurs bloquantes LHEO ({{ schemaDetails|length }})</p>
+                                <ul class="space-y-2">
+                                    {% for detail in schemaDetails %}
+                                        <li class="rounded-lg border border-danger-200 bg-white/80 p-2.5 dark:border-danger-800 dark:bg-danger-900/40">
+                                            <p class="font-medium">{{ detail.message }}</p>
+                                            {% if detail.where %}
+                                                <p class="mt-0.5 text-xs text-danger-700 dark:text-danger-300">
+                                                    <strong>Où corriger :</strong> {{ detail.where }}
+                                                </p>
+                                            {% endif %}
+                                            {% if detail.raw %}
+                                                <details
+                                                        class="mt-1 text-xs text-secondary-600 dark:text-secondary-400">
+                                                    <summary class="cursor-pointer hover:underline">
+                                                        Détail XML{% if detail.tag %} ({{ detail.tag }}){% endif %}
+                                                    </summary>
+                                                    <code class="mt-1 block break-all rounded bg-secondary-100 px-2 py-1 font-mono text-[11px] text-secondary-800 dark:bg-secondary-800 dark:text-secondary-200">{{ detail.raw }}</code>
+                                                </details>
+                                            {% endif %}
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        {% elseif e.xml_errors|length > 0 %}
                             <div class="rounded-xl border border-danger-200 bg-danger-50 p-3 text-sm text-danger-800 dark:border-danger-800 dark:bg-danger-950 dark:text-danger-200">
                                 <p class="mb-2 text-xs font-semibold uppercase tracking-widest text-danger-600 dark:text-danger-300">
                                     Erreurs XML</p>
                                 <ul class="list-disc space-y-1 pl-5">
                                     {% for xmlErrorMessage in e.xml_errors %}
                                         <li>{{ xmlErrorMessage }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        {% endif %}
+
+                        {% if textWarnings|length > 0 %}
+                            <div class="rounded-xl border border-warning-200 bg-warning-50 p-3 text-sm text-warning-800 dark:border-warning-800 dark:bg-warning-950 dark:text-warning-200">
+                                <p class="mb-2 text-xs font-semibold uppercase tracking-widest text-warning-700 dark:text-warning-300">
+                                    Points d'attention rédactionnels ({{ textWarnings|length }})</p>
+                                <ul class="list-disc space-y-1 pl-5">
+                                    {% for warningMessage in textWarnings %}
+                                        <li>{{ warningMessage }}</li>
                                     {% endfor %}
                                 </ul>
                             </div>

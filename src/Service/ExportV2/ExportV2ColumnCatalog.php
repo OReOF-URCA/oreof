@@ -982,7 +982,7 @@ final readonly class ExportV2ColumnCatalog
         if (!$parcours instanceof Parcours) {
             return '';
         }
-        $key = $parcours->getModalitesEnseignementValue();
+        $key = \App\Referentiel\ModaliteEnseignement::normalize($parcours->getModalitesEnseignementValue());
 
         return $key !== null
             ? ($context->modalitesLabels[$key] ?? $parcours->getModalitesEnseignement()?->libelle() ?? $key)

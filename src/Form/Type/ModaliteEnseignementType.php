@@ -32,7 +32,7 @@ final class ModaliteEnseignementType extends AbstractType
         // When an entity already has an inactive value assigned, ensure it remains in choices.
         $builder->addEventListener(FormEvents::PRE_SET_DATA, function (FormEvent $event): void {
             $data = $event->getData();
-            if ($data === null || $data === '') {
+            if (!ModaliteEnseignement::isDefined($data)) {
                 return;
             }
 
@@ -66,9 +66,11 @@ final class ModaliteEnseignementType extends AbstractType
                     }
                 }
 
+                unset($values[ModaliteEnseignement::NON_DEFINI], $values['non_defini']);
+
                 // Inactive values already assigned to this record must remain selectable.
                 $data = $options['data'] ?? null;
-                if ($data !== null && $data !== '') {
+                if (ModaliteEnseignement::isDefined($data)) {
                     $key = ModaliteEnseignement::key($data);
                     $values[$key] ??= $this->referentiels->label('modalite_enseignement', $key) ?? $key;
                 }
@@ -86,7 +88,7 @@ final class ModaliteEnseignementType extends AbstractType
             },
             'choice_translation_domain' => false,
             'required' => false,
-            'placeholder' => false,
+            'placeholder' => 'Choisissez une modalité d\'enseignement',
         ]);
     }
 }

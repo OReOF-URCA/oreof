@@ -1,8 +1,11 @@
 {% set caches = masques.descriptifParcours|default([]) %}
 <div class="row">
     <div class="col-sm-12">
-        {% if 'modalites' not in caches and parcours.modalitesEnseignement is not null %}
-            <p class="text-justify"><strong>Modalités d'enseignement</strong> : {{ parcours.modalitesEnseignement.libelle }}</p>
+        {% set modaliteVal = parcours.modalitesEnseignementValue %}
+        {% set isModaliteDefined = modaliteVal is not null and modaliteVal|trim not in ['', '99', 'non_defini'] %}
+        {% set modaliteLabel = isModaliteDefined ? (referentiel_label('modalite_enseignement', modaliteVal) ?? (parcours.modalitesEnseignement ? parcours.modalitesEnseignement.libelle : null)) : null %}
+        {% if 'modalites' not in caches and modaliteLabel is not null %}
+            <p class="text-justify"><strong>Modalités d'enseignement</strong> : {{ modaliteLabel }}</p>
         {% endif %}
         {% if 'stages' not in caches and typeDiplome.hasStage and parcours.hasStage is not null %}
             <p><strong>Stage(s)</strong> : {% if parcours.hasStage %}
