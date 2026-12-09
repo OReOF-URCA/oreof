@@ -11,8 +11,18 @@ export default class extends Controller {
     this.updatePreview()
   }
 
+  disconnect() {
+    clearTimeout(this.refreshTimeout)
+  }
+
   change() {
     this.updatePreview()
+  }
+
+  // Regroupe les réglages cliqués à la suite en une seule génération du PDF
+  refreshLater() {
+    clearTimeout(this.refreshTimeout)
+    this.refreshTimeout = setTimeout(() => this.updatePreview(), 800)
   }
 
   updatePreview() {
@@ -20,6 +30,7 @@ export default class extends Controller {
 
     const option = this.selectTarget.selectedOptions[0]
     if (!option || !option.value) {
+      if (this.hasLoaderTarget) this.loaderTarget.classList.add('hidden')
       if (this.hasPlaceholderTarget) this.placeholderTarget.classList.remove('hidden')
       if (this.hasIframeTarget) this.iframeTarget.classList.add('hidden')
       if (this.hasDownloadBtnTarget) this.downloadBtnTarget.classList.add('hidden')
@@ -34,7 +45,8 @@ export default class extends Controller {
     if (this.hasLoaderTarget) this.loaderTarget.classList.remove('hidden')
 
     if (this.hasIframeTarget && this.hasUrlPreviewValue) {
-      const src = this.urlPreviewValue.replace('__ID__', id)
+      // Paramètre horodaté : force le rechargement après un changement de réglage
+      const src = `${this.urlPreviewValue.replace('__ID__', id)}?t=${Date.now()}`
       this.iframeTarget.src = src
     }
 

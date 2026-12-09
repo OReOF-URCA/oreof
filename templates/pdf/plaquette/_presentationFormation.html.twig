@@ -1,17 +1,22 @@
-{% if formation.hasParcours == false %}
-    <div class="row">
-        {# todo: ne doit pas être là? #}
-        <div class="col-sm-12">
-            <p  class="text-justify"><strong>Contenu de la formation</strong> : {{ formation.contenuFormation|raw }}</p>
-            <p  class="text-justify"><strong>Résultats attendus de la formation</strong> : {{ formation.resultatsAttendus|raw }}</p>
-            <p  class="text-justify"><strong>Rythme de formation</strong> : {{ formation.rythmeFormation != null ? formation.rythmeFormation.libelle : 'Non précisé' }}</p>
-            <p class="text-justify"><strong>Précisions sur le rythme de formation</strong> : {{ formation.rythmeFormationTexte|raw }}</p>
-        </div>
-    </div>
-{% else %}
-    <div class="row">
-        <div class="col-sm-12">
+{% set caches = masques.presentationFormation|default([]) %}
+<div class="row">
+    <div class="col-sm-12">
+        {% if formation.hasParcours == false %}
+            {# todo: ne doit pas être là? #}
+            {% if 'contenu' not in caches and formation.contenuFormation|texte_renseigne %}
+                <p class="text-justify"><strong>Contenu de la formation</strong> : {{ formation.contenuFormation|raw }}</p>
+            {% endif %}
+            {% if 'resultats' not in caches and formation.resultatsAttendus|texte_renseigne %}
+                <p class="text-justify"><strong>Résultats attendus de la formation</strong> : {{ formation.resultatsAttendus|raw }}</p>
+            {% endif %}
+            {% if 'rythme' not in caches and formation.rythmeFormation is not null %}
+                <p class="text-justify"><strong>Rythme de formation</strong> : {{ formation.rythmeFormation.libelle }}</p>
+            {% endif %}
+            {% if 'precisionsRythme' not in caches and formation.rythmeFormationTexte|texte_renseigne %}
+                <p class="text-justify"><strong>Précisions sur le rythme de formation</strong> : {{ formation.rythmeFormationTexte|raw }}</p>
+            {% endif %}
+        {% elseif 'objectifs' not in caches and formation.objectifsFormation|texte_renseigne %}
             <p class="text-justify"><strong>Organisation et objectifs de la formation</strong> : {{ formation.objectifsFormation|raw }}</p>
-        </div>
+        {% endif %}
     </div>
-{% endif %}
+</div>
