@@ -1,0 +1,43 @@
+<div class="space-y-4">
+    {% if report.valid %}
+        <twig:alerte
+                type="success"
+                message="{{ 'parcours_v2.modal_lheo_errors.valid'|trans({}, 'modal') }}"
+        />
+    {% else %}
+        <twig:alerte
+                type="danger"
+                message="{{ 'parcours_v2.modal_lheo_errors.intro'|trans({}, 'modal') }}"
+        />
+
+        {% if report.schema_errors|length > 0 %}
+            <section
+                    class="rounded-xl border border-danger-200 bg-danger-50 p-4 dark:border-danger-800 dark:bg-danger-950">
+                <h3 class="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-danger-800 dark:text-danger-200">
+                    <twig:UX:Icon name="icon:danger:bold" class="h-4 w-4 shrink-0"/>
+                    <span>{{ 'parcours_v2.modal_lheo_errors.schema_errors_title'|trans({'%count%': report.schema_errors|length}, 'modal') }}</span>
+                </h3>
+                <ul class="list-disc space-y-1.5 pl-5 text-sm text-danger-800 dark:text-danger-200">
+                    {% for errorMessage in report.schema_errors %}
+                        <li>{{ errorMessage }}</li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% endif %}
+    {% endif %}
+
+    {% if report.text_warnings|length > 0 %}
+        <section
+                class="rounded-xl border border-warning-200 bg-warning-50 p-4 dark:border-warning-800 dark:bg-warning-950">
+            <h3 class="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-warning-800 dark:text-warning-200">
+                <twig:UX:Icon name="icon:warning:bold" class="h-4 w-4 shrink-0"/>
+                <span>{{ 'parcours_v2.modal_lheo_errors.text_warnings_title'|trans({'%count%': report.text_warnings|length}, 'modal') }}</span>
+            </h3>
+            <ul class="list-disc space-y-1.5 pl-5 text-sm text-warning-800 dark:text-warning-200">
+                {% for warningMessage in report.text_warnings %}
+                    <li>{{ warningMessage }}</li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
+</div>

@@ -6,7 +6,7 @@ namespace App\Tests\Unit\Twig\Components;
 
 use App\DTO\Remplissage;
 use App\Entity\Parcours;
-use App\Service\LheoXML;
+use App\Service\LheoXMLv2;
 use App\Twig\Components\ParcoursLheoStatus;
 use PHPUnit\Framework\TestCase;
 
@@ -21,7 +21,7 @@ final class ParcoursLheoStatusTest extends TestCase
         $parcours = new Parcours();
         $parcours->setRemplissage($remplissage);
 
-        $lheoXml = $this->createMock(LheoXML::class);
+        $lheoXml = $this->createMock(LheoXMLv2::class);
         $lheoXml->expects(self::once())
             ->method('isValidLHEO')
             ->with($parcours)
@@ -44,7 +44,7 @@ final class ParcoursLheoStatusTest extends TestCase
         $parcours = new Parcours();
         $parcours->setRemplissage($remplissage);
 
-        $lheoXml = $this->createMock(LheoXML::class);
+        $lheoXml = $this->createMock(LheoXMLv2::class);
         $lheoXml->expects(self::once())
             ->method('isValidLHEO')
             ->with($parcours)
@@ -67,7 +67,7 @@ final class ParcoursLheoStatusTest extends TestCase
         $parcours = new Parcours();
         $parcours->setRemplissage($remplissage);
 
-        $lheoXml = $this->createMock(LheoXML::class);
+        $lheoXml = $this->createMock(LheoXMLv2::class);
         $lheoXml->expects(self::once())
             ->method('isValidLHEO')
             ->with($parcours)

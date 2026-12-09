@@ -35,8 +35,8 @@
                                 <twig:Badge
                                 variant="secondary"
                                 label="ID {{ e.id }}" />
-                                
-                                {{ include('communs/_badge_collection.html.twig', { badges: e.etatParcours|badgeDpeDto }) }}
+
+                                {{ include('communs/_badge_collection.html.twig', { badges: (e.etatParcours ?? [])|badgeDpeDto }) }}
                             </div>
 
                             <div class="flex flex-wrap gap-2 lg:justify-end">
@@ -61,8 +61,8 @@
                         </div>
 
                         {% if e.xml_errors|length > 0 %}
-                            <div class="rounded-xl border border-rose-200 bg-rose-50/70 p-3 text-sm text-rose-800 dark:border-rose-800 dark:bg-rose-950/30 dark:text-rose-200">
-                                <p class="mb-2 text-xs font-semibold uppercase tracking-widest text-rose-600 dark:text-rose-300">
+                            <div class="rounded-xl border border-danger-200 bg-danger-50 p-3 text-sm text-danger-800 dark:border-danger-800 dark:bg-danger-950 dark:text-danger-200">
+                                <p class="mb-2 text-xs font-semibold uppercase tracking-widest text-danger-600 dark:text-danger-300">
                                     Erreurs XML</p>
                                 <ul class="list-disc space-y-1 pl-5">
                                     {% for xmlErrorMessage in e.xml_errors %}
@@ -74,7 +74,7 @@
                     </div>
                 </article>
             {% else %}
-                <twig:Alert
+                <twig:alerte
                     type="success"
                     message="Tous les parcours sont valides !"
                 />

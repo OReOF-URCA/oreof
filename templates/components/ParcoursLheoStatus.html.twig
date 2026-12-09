@@ -18,4 +18,17 @@
          aria-valuemax="100">
         <div class="h-full bg-white" style="width: {{ clampedPercent }}%;"></div>
     </div>
+    {% if not valideLheo %}
+        <div class="mt-4">
+            <twig:Button
+                    label="Voir les erreurs LHEO"
+                    variant="secondary"
+                    size="sm"
+                    icon="icon:warning"
+                    :fullWidth="true"
+                    href="{{ path('parcours_v2_lheo_errors', { parcours: parcours.id }) }}"
+                    dataAction="click->modalturbo#open"
+            />
+        </div>
+    {% endif %}
 </div>

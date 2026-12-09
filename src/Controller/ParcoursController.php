@@ -555,35 +555,24 @@ class ParcoursController extends BaseController
     #[IsGranted('ROLE_ADMIN')]
     #[Route('/check/lheo_invalid_list', name: 'app_parcours_lheo_invalid_list')]
     public function getInvalidXmlLheoList(
-        LheoXML            $lheoXML,
+        LheoXMLv2 $lheoXML,
         ParcoursRepository $parcoursRepo
     ): Response {
-//        $parcoursList = [
-//            ...$parcoursRepo->findByTypeValidation($this->getCampagneCollecte(), 'valide_pour_publication'),
-//            ...$parcoursRepo->findByTypeValidation($this->getCampagneCollecte(), 'publie'),
-//            ...$parcoursRepo->findByTypeValidation($this->getCampagneCollecte(), 'valide_a_publier')
-//        ];
-
         $parcoursList = $parcoursRepo->findAllByCampagneCollecte($this->getCampagneCollecte());
 
         $errorArray = [];
         foreach ($parcoursList as $p) {
-            $erreursChampsParcours = $lheoXML->checkTextValuesAreLongEnough($p);
-            if ($lheoXML->isValidLHEO($p) === false || count($erreursChampsParcours) > 0) {
-                $xmlErrorArray = [];
-                foreach (libxml_get_errors() as $xmlError) {
-                    $xmlErrorArray[] = $lheoXML->decodeErrorMessages($xmlError->message);
-                }
-                $xmlErrorArray = array_merge($xmlErrorArray, $erreursChampsParcours);
+            $report = $lheoXML->getValidationReport($p);
+            $xmlErrorArray = array_merge($report['schema_errors'], $report['text_warnings']);
+            if (!$report['valid'] || count($xmlErrorArray) > 0) {
                 $errorArray[] = [
                     'id' => $p->getId(),
                     'parcours_libelle' => $p->getLibelle(),
-                    'etatParcours' => GetDpeParcours::getFromParcours($p)?->getEtatValidation(),
+                    'etatParcours' => GetDpeParcours::getFromParcours($p)?->getEtatValidation() ?? [],
                     'formation_libelle' => $p->getFormation()?->getMention()?->getLibelle(),
                     'type_formation_libelle' => $p->getFormation()?->getTypeDiplome()?->getLibelle(),
-                    'xml_errors' => $xmlErrorArray
+                    'xml_errors' => $xmlErrorArray,
                 ];
-                libxml_clear_errors();
             }
         }
 
@@ -595,7 +584,7 @@ class ParcoursController extends BaseController
     #[IsGranted('ROLE_ADMIN')]
     #[Route('/check/lheo_invalid_export', name: 'app_parcours_lheo_invalid_export')]
     public function exportInvalidXmlLheoList(
-        LheoXML            $lheoXML,
+        LheoXMLv2 $lheoXML,
         ParcoursRepository $parcoursRepo
     ): Response {
         //todo: a basculer avec HtmlSpreadsheetBundle
@@ -603,22 +592,17 @@ class ParcoursController extends BaseController
 
         $errorArray = [];
         foreach ($parcoursList as $p) {
-            $erreursChampsParcours = $lheoXML->checkTextValuesAreLongEnough($p);
-            if ($lheoXML->isValidLHEO($p) === false || count($erreursChampsParcours) > 0) {
-                $xmlErrorArray = [];
-                foreach (libxml_get_errors() as $xmlError) {
-                    $xmlErrorArray[] = $lheoXML->decodeErrorMessages($xmlError->message);
-                }
-                $xmlErrorArray = array_merge($xmlErrorArray, $erreursChampsParcours);
+            $report = $lheoXML->getValidationReport($p);
+            $xmlErrorArray = array_merge($report['schema_errors'], $report['text_warnings']);
+            if (!$report['valid'] || count($xmlErrorArray) > 0) {
                 $errorArray[] = [
                     'id' => $p->getId(),
                     'parcours_libelle' => $p->getLibelle(),
-                    'etatParcours' => GetDpeParcours::getFromParcours($p)?->getEtatValidation(),
+                    'etatParcours' => GetDpeParcours::getFromParcours($p)?->getEtatValidation() ?? [],
                     'formation_libelle' => $p->getFormation()?->getMention()?->getLibelle(),
                     'type_formation_libelle' => $p->getFormation()?->getTypeDiplome()?->getLibelle(),
-                    'xml_errors' => $xmlErrorArray
+                    'xml_errors' => $xmlErrorArray,
                 ];
-                libxml_clear_errors();
             }
         }
 

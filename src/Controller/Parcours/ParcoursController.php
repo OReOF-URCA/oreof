@@ -15,6 +15,7 @@ use App\Entity\Annee;
 use App\Entity\Parcours;
 use App\Entity\SemestreParcours;
 use App\DTO\ParcoursDuplicationConfig;
+use App\DTO\TranslatableKey;
 use App\Enums\ValidationStatusEnum;
 use App\Form\ParcoursDuplicationType;
 use App\Form\ParcoursStep1Type;
@@ -28,7 +29,7 @@ use App\Navigation\Breadcrumb\Breadcrumb as BreadcrumbService;
 use App\Repository\ParcoursTabStateRepository;
 use App\Repository\ValidationIssueRepository;
 use App\Service\DeleteExceptionFormatter;
-use App\Service\LheoXML;
+use App\Service\LheoXMLv2;
 use App\Service\Parcours\ParcoursAccessExplainer;
 use App\Service\Parcours\ParcoursDeleteService;
 use App\Service\Parcours\ParcoursDuplicationService;
@@ -135,7 +136,7 @@ class ParcoursController extends BaseController
     public function voir(
         Request                $request,
         Parcours               $parcours,
-        LheoXML                $lheoXML,
+        LheoXMLv2 $lheoXML,
         VersioningParcours     $versioningParcours,
         VersioningFormation    $versioningFormation,
         BreadcrumbService      $breadcrumb,
@@ -216,6 +217,36 @@ class ParcoursController extends BaseController
             'displayComparaison' => $displayComparaison,
             'canSeeDifferences' => $canSeeDifferences,
         ]);
+    }
+
+    #[Route('/{parcours}/lheo-erreurs', name: 'lheo_errors', methods: ['GET'])]
+    public function lheoErrors(
+        Parcours                   $parcours,
+        LheoXMLv2                  $lheoXML,
+        TurboStreamResponseFactory $turboStream,
+    ): Response
+    {
+        $canAccess = false;
+        if ($this->isGranted('SHOW', $parcours)
+            || ($parcours->getFormation()?->isClassique() === false && $this->isGranted('ROLE_SAISIE_FORM_GENERIQUE_DIRECTION'))
+        ) {
+            $canAccess = true;
+        }
+        if (!$canAccess) {
+            throw $this->createAccessDeniedException('Vous n\'avez pas accès à ce parcours.');
+        }
+
+        $report = $lheoXML->getValidationReport($parcours);
+
+        return $turboStream->streamOpenModalFromTemplates(
+            new TranslatableKey('parcours_v2.modal_lheo_errors.title', ['%libelle%' => $parcours->getDisplay()], 'modal'),
+            new TranslatableKey('parcours_v2.modal_lheo_errors.subtitle', ['%formation%' => $parcours->getFormation()?->getDisplay() ?? ''], 'modal'),
+            'parcours_v2/_modal_lheo_errors.html.twig',
+            [
+                'parcours' => $parcours,
+                'report' => $report,
+            ]
+        );
     }
 
     #[Route('/{parcours}/modifier/annee/{annee}', name: 'annee')]

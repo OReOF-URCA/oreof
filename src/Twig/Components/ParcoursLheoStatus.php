@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Twig\Components;
 
 use App\Entity\Parcours;
-use App\Service\LheoXML;
+use App\Service\LheoXMLv2;
 use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 use Symfony\UX\TwigComponent\Attribute\PostMount;
 
@@ -19,7 +19,7 @@ final class ParcoursLheoStatus
     public float $percent = 0.0;
 
     public function __construct(
-        private readonly LheoXML $lheoXML,
+        private readonly LheoXMLv2 $lheoXML,
     )
     {
     }
