@@ -55,6 +55,7 @@ class AppExtension extends AbstractExtension
             new TwigFilter('displayOrBadge', $this->displayOrBadge(...), ['is_safe' => ['html']]),
             new TwigFilter('etatRemplissage', $this->etatRemplissage(...), ['is_safe' => ['html']]),
             new TwigFilter('printTexte', $this->printTexte(...), ['is_safe' => ['html']]),
+            new TwigFilter('texte_renseigne', $this->texteRenseigne(...)),
             new TwigFilter('filtreHeures', $this->filtreHeures(...), ['is_safe' => ['html']]),
             new TwigFilter('badgeEnumDto', $this->badgeEnumDto(...)),
             new TwigFilter('badgeStatusDto', $this->badgeStatusDto(...)),
@@ -106,6 +107,21 @@ class AppExtension extends AbstractExtension
         }
 
         return Tools::filtreHeures($heures);
+    }
+
+    /**
+     * Vrai s'il reste quelque chose à voir : du texte hors balises et espaces, ou une image.
+     */
+    public function texteRenseigne(string|\Stringable|null $html): bool
+    {
+        $html = (string)$html;
+        if (stripos($html, '<img') !== false) {
+            return true;
+        }
+
+        $texte = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        return preg_replace('/[\s\x{00A0}\x{200B}]+/u', '', $texte) !== '';
     }
 
     public function printTexte(?string $texte): string

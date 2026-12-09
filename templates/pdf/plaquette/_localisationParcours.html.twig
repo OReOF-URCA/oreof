@@ -1,29 +1,28 @@
-<p><strong>Localisation du parcours</strong>
-    : {{ parcours.localisation != null ? parcours.localisation.libelle : 'Erreur' }}
-</p>
-<div><strong>Régime(s) d'inscription</strong> :
-    <ul>
-        {% for regime in parcours.regimeInscription %}
-            <li>{{ regime.value }}</li>
-        {% endfor %}
-    </ul>
-</div>
+{% set caches = masques.localisationParcours|default([]) %}
+{% if 'localisation' not in caches and parcours.localisation is not null %}
+    <p><strong>Localisation du parcours</strong> : {{ parcours.localisation.libelle }}</p>
+{% endif %}
 
-<p><strong>Modalités de l'alternance</strong>
-    : {{ (parcours.displayModalitesAlternance|default(parcours.modalitesAlternance))|raw }}</p>
+{% if 'regimes' not in caches and parcours.regimeInscription|length > 0 %}
+    <div><strong>Régime(s) d'inscription</strong> :
+        <ul>
+            {% for regime in parcours.regimeInscription %}
+                <li>{{ regime.value }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+{% endif %}
 
-<div><strong>Inscription</strong> :
-    {% if parcours.composanteInscription != null %}
+{% set alternance = parcours.displayModalitesAlternance|default(parcours.modalitesAlternance) %}
+{% if 'alternance' not in caches and alternance|texte_renseigne %}
+    <p><strong>Modalités de l'alternance</strong> : {{ alternance|raw }}</p>
+{% endif %}
+
+{% if 'inscription' not in caches and parcours.composanteInscription is not null %}
+    <div><strong>Inscription</strong> :
         <dl>
             <dt>Composante {{ parcours.composanteInscription.libelle }} :</dt>
-            <dd>{{ parcours.composanteInscription.adresse != null ? parcours.composanteInscription.adresse.display|raw : 'Erreur' }}
-                <br>
-                Téléphone
-                : {{ parcours.composanteInscription.telStandard|tel_format }} {% if parcours.composanteInscription.telComplementaire != null %}ou {{ parcours.composanteInscription.telComplementaire|tel_format }}{% endif %}
-                <br>
-                Email : {{ parcours.composanteInscription.mailContact|mailto }}<br>
-                Site web :{{ parcours.composanteInscription.urlSite|open_url }}</dd>
+            <dd>{{ include('pdf/plaquette/_coordonneesComposante.html.twig', {c: parcours.composanteInscription}) }}</dd>
         </dl>
-    {% endif %}
-</div>
-
+    </div>
+{% endif %}

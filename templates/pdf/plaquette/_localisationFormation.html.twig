@@ -1,29 +1,34 @@
+{% set caches = masques.localisationFormation|default([]) %}
 <div class="row">
-    <p><strong> Localisation(s) de la mention/spécialité</strong>
-        : {% for ville in formation.localisationMention %}{{ ville.libelle }}{% if not loop.last %}, {% endif %}{% endfor %}
-    </p>
+    {% if 'localisation' not in caches and formation.localisationMention|length > 0 %}
+        <p><strong>Localisation(s) de la mention/spécialité</strong>
+            : {% for ville in formation.localisationMention %}{{ ville.libelle }}{% if not loop.last %}, {% endif %}{% endfor %}
+        </p>
+    {% endif %}
 
-    <div><strong>Régime(s) d'inscription</strong> :
-        <ul>
-            {% for regime in formation.regimeInscription %}
-                <li>{{ regime.value }}</li>
+    {% if 'regimes' not in caches and (formation.regimeInscription|length > 0 or formation.regimeInscriptionTexte|texte_renseigne) %}
+        <div><strong>Régime(s) d'inscription</strong> :
+            <ul>
+                {% for regime in formation.regimeInscription %}
+                    <li>{{ regime.value }}</li>
+                {% endfor %}
+            </ul>
+            {{ formation.regimeInscriptionTexte }}
+        </div>
+    {% endif %}
+
+    {% if 'alternance' not in caches and formation.modalitesAlternance|texte_renseigne %}
+        <p><strong>Modalités de l'alternance</strong> : {{ formation.modalitesAlternance|raw }}</p>
+    {% endif %}
+
+    {% if 'composantesInscription' not in caches and formation.composantesInscription|length > 0 %}
+        <div><strong>Composante(s) d'inscription</strong> :
+            {% for c in formation.composantesInscription %}
+                <dl>
+                    <dt>Composante {{ c.libelle }} :</dt>
+                    <dd>{{ include('pdf/plaquette/_coordonneesComposante.html.twig', {c: c}) }}</dd>
+                </dl>
             {% endfor %}
-        </ul>
-        {{ formation.regimeInscriptionTexte }}
-    </div>
-    <p><strong>Modalités de l'alternance</strong> : {{ formation.modalitesAlternance|raw }}</p>
-
-    <div><strong>Composante(s) d'inscription</strong> :
-        {% for composante in formation.composantesInscription %}
-            <dl>
-                <dt>Composante {{ composante.libelle }} :</dt>
-                <dd>{{ composante.adresse != null ? composante.adresse.display|raw : 'Erreur' }}<br>
-                    Téléphone
-                    : {{ composante.telStandard|tel_format }} {% if composante.telComplementaire != null %}ou {{ composante
-                    .telComplementaire|tel_format }}{% endif %}<br>
-                    Email : {{ composante.mailContact|mailto }}<br>
-                    Site web :{{ composante.urlSite|open_url }}</dd>
-            </dl>
-        {% endfor %}
-    </div>
+        </div>
+    {% endif %}
 </div>

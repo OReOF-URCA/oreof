@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [2.11.0](https://github.com/OReOF-URCA/oreof/compare/v2.10.0...v2.11.0) (2026-12-09)
+
+
+### Features
+
+* **plaquette:** choisir la couleur principale de la plaquette par composante ([249fce4](https://github.com/OReOF-URCA/oreof/commit/249fce44d184e30de8a94fae704361758a7982cf))
+* **plaquette:** configurer la plaquette par composante, avec aperçu et contrôle des droits ([7dc9eb1](https://github.com/OReOF-URCA/oreof/commit/7dc9eb1eca6958802f039c64ee30c28761e04293))
+* **publication:** add filter for formation type and update data table columns ([4180205](https://github.com/OReOF-URCA/oreof/commit/418020510106dc68c7ded79898e8d41475bed554))
+* **remplissage:** implement global suspension for filling updates during workflow transitions ([0493801](https://github.com/OReOF-URCA/oreof/commit/0493801eb2e0b416934c7a9d3c2eaa311a4b38bb))
+
 ## [2.10.0](https://github.com/OReOF-URCA/oreof/compare/v2.9.0...v2.10.0) (2026-12-08)
 
 

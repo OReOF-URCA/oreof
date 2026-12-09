@@ -1,15 +1,24 @@
+{% set caches = masques.identiteFormation|default([]) %}
 <div class="row">
     <div class="col-sm-12">
-        {% if formation.accreditation != null %}
+        {% if 'accreditation' not in caches and formation.accreditation is not null %}
             <p><strong>Période d'accréditation</strong> : {{ formation.accreditation.libelle }}</p>
         {% endif %}
-        <p><strong>Composante porteuse</strong> : {{ formation.composantePorteuse != null ? formation.composantePorteuse.libelle : 'erreur' }}</p>
-        <p><strong>Inscription au RNCP</strong> : {{ formation.inRncp == true ? formation.codeRncp : 'Non inscrit' }}</p>
+        {% if 'composantePorteuse' not in caches and formation.composantePorteuse is not null %}
+            <p><strong>Composante porteuse</strong> : {{ formation.composantePorteuse.libelle }}</p>
+        {% endif %}
+        {% if 'rncp' not in caches and formation.inRncp and formation.codeRncp %}
+            <p><strong>Inscription au RNCP</strong> : {{ formation.codeRncp }}</p>
+        {% endif %}
     </div>
     <div class="col-12">
-        <p><strong>Responsable de la formation</strong> : {{ formation.responsableMention != null ? formation.responsableMention.display : 'erreur' }}</p>
-        <p><strong>Email</strong> : {{ formation.responsableMention != null ? formation.responsableMention.email : 'erreur' }}</p>
+        {% if formation.responsableMention is not null %}
+            {% if 'responsable' not in caches %}
+                <p><strong>Responsable de la formation</strong> : {{ formation.responsableMention.display }}</p>
+            {% endif %}
+            {% if 'email' not in caches and formation.responsableMention.email %}
+                <p><strong>Email</strong> : {{ formation.responsableMention.email }}</p>
+            {% endif %}
+        {% endif %}
     </div>
 </div>
-
-

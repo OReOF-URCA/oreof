@@ -117,6 +117,21 @@ Dans les templates de contenu héritant de `pdf/base-pdf.html.twig`, utiliser le
 `--oreof-accent`, etc.) et le partiel `pdf/_partials/_doc_banner.html.twig` (`kicker`, `title`, `subtitle`, `meta`,
 `badge_label`, `badge_tone`). Ne jamais toucher au style composante de `templates/pdf/formation_plaquette.html.twig`.
 
+## Réglages de la plaquette
+
+Réglés par composante sur `/communication/plaquette/{composante}`, enregistrés dans `Composante::plaquette_rubriques` :
+
+- `formation` / `parcours` : position de chaque rubrique, `null` si masquée ;
+- `champsMasques` : champs masqués par rubrique (liste dans `Composante::CHAMPS_PLAQUETTE`, libellés
+  `champ.<rubrique>.<champ>` du domaine `communication`). Tout champ absent de cette liste est visible ;
+- `couleur` : couleur principale du PDF (`#rrggbb`, défaut `Composante::COULEUR_PLAQUETTE_DEFAUT`). Refusée sous
+  un contraste de 4,5 avec le blanc. Le gabarit la lit via la variable CSS `--plaquette-couleur` : ne pas réécrire
+  de couleur en dur dans `templates/pdf/plaquette/`.
+
+Règles de rendu : un champ vide (filtre `texte_renseigne`) n'affiche ni libellé ni valeur de remplacement ; une
+rubrique sans contenu n'affiche pas son titre ; les rubriques formation d'une formation à parcours s'impriment une
+seule fois. Le PDF applique les réglages de la composante **porteuse**.
+
 ## Exports configurables V2 (`src/Service/ExportV2/`)
 
 Remplace progressivement les exports tabulaires redondants de `src/Controller/ExportController.php`
