@@ -319,8 +319,8 @@ HTML;
         $rythmeFormationTexte = "";
         if ($parcours->isParcoursDefaut() === false && !empty($parcours->getRythmeFormationTexte())) {
             $rythmeFormationTexte .= $parcours->getRythmeFormationTexte();
-            }
-        elseif ($parcours->isParcoursDefaut() === true && !empty($parcours->getFormation()->getRythmeFormationTexte())) {
+        }
+        elseif ($parcours->isParcoursDefaut() === true && !empty($parcours->getFormation()?->getRythmeFormationTexte())) {
             $rythmeFormationTexte .= $parcours->getFormation()->getRythmeFormationTexte();
         }
                 
@@ -751,13 +751,6 @@ HTML;
             'savoir_plus_relations_internationales' => $infoEtabV2?->getRelationsInternationales() ?? "",
             'associations_etudiantes' => $infoEtabV2?->getAssociationsEtudiantes() ?? "",
         ];
-    }
-
-    private function updateHeadingLevel(string $content) {
-        $result = preg_replace("/<h1>/m", "<h3>", $content);
-        $result = preg_replace("/<\/h1>/m", "</h3>", $result);
-
-        return $result;
     }
 
     private function updateHeadingLevel(string $content) {
