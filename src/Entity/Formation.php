@@ -16,6 +16,7 @@ use App\Enums\NiveauFormationEnum;
 use App\Enums\RegimeInscriptionEnum;
 use App\Enums\TypeModificationDpeEnum;
 use App\Repository\FormationRepository;
+use App\Service\Offre\RemplissageSuspension;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -1559,7 +1560,7 @@ class Formation
     #[ORM\PreFlush]
     public function updateRemplissage(PreFlushEventArgs $args): void
     {
-        if ($this->recalculRemplissageSuspendu) {
+        if ($this->recalculRemplissageSuspendu || RemplissageSuspension::estSuspenduGlobalement()) {
             return;
         }
 

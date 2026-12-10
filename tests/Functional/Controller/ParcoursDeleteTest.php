@@ -263,5 +263,49 @@ final class ParcoursDeleteTest extends WebTestCase
         $this->assertStringContainsString('target="flash_toasts"', $content);
         $this->assertStringContainsString('a été définitivement supprimé', $content);
     }
+
+    public function testSupprimerDisplaysConcreteSharedDependencyDetails(): void
+    {
+        $client = static::createClient();
+        $em = static::getContainer()->get('doctrine.orm.entity_manager');
+        $admin = $this->getOrCreateAdmin($em);
+
+        $parcoursSource = $this->getOrCreateParcoursTest($em);
+        $parcoursCible = new Parcours($parcoursSource->getFormation());
+        $parcoursCible->setLibelle('Parcours Cible Mutualisé ' . uniqid());
+        $em->persist($parcoursCible);
+
+        $fiche = new \App\Entity\FicheMatiere();
+        $fiche->setLibelle('Matière Partagée Test ' . uniqid());
+        $fiche->setSlug('matiere-partagee-test-' . uniqid());
+        $fiche->setParcours($parcoursSource);
+        $em->persist($fiche);
+
+        $ec = new \App\Entity\ElementConstitutif();
+        $ec->setParcours($parcoursCible);
+        $ec->setFicheMatiere($fiche);
+        $ec->setCode('EC_TEST');
+        $ec->setOrdre(1);
+        $fiche->addElementConstitutif($ec);
+        $em->persist($ec);
+
+        $em->flush();
+
+        $client->loginUser($admin);
+        $crawler = $client->request('GET', '/parcours/v2/' . $parcoursSource->getId() . '/supprimer');
+
+        $this->assertResponseIsSuccessful();
+        $content = html_entity_decode((string)$client->getResponse()->getContent(), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $this->assertStringContainsString('Fiches matières partagées avec d\'autres parcours', $content);
+        $this->assertStringContainsString((string)$fiche->getLibelle(), $content);
+        $this->assertStringContainsString((string)$parcoursCible->getLibelle(), $content);
+
+        // Nettoyage
+        $em->remove($ec);
+        $em->remove($fiche);
+        $em->remove($parcoursCible);
+        $em->remove($parcoursSource);
+        $em->flush();
+    }
 }
 

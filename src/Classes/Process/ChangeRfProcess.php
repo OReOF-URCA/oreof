@@ -10,6 +10,7 @@ use App\Events\AddCentreFormationEvent;
 use App\Events\HistoriqueChangeRfEvent;
 use App\Repository\FormationRepository;
 use App\Repository\ProfilRepository;
+use App\Service\Offre\RemplissageSuspension;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Workflow\WorkflowInterface;
@@ -48,20 +49,31 @@ class ChangeRfProcess extends AbstractProcess
         ?string $fileName = null,
         ?string $originalFileName = null,
     ): void {
-        $newPlace = array_key_first($this->changeRfWorkflow->getMarking($changeRf)->getPlaces());
-        if ('soumis_cfvu' === $newPlace) {
-            $this->updateChangeRf($changeRf);
-        }
-
-        $this->completeChangeRf(
+        RemplissageSuspension::sansRecalcul(function () use (
             $changeRf,
             $user,
             $previousPlace,
             $input,
-            'valide',
             $fileName,
             $originalFileName,
-        );
+        ): void {
+            $changeRf->getFormation()?->suspendreRecalculRemplissage();
+
+            $newPlace = array_key_first($this->changeRfWorkflow->getMarking($changeRf)->getPlaces());
+            if ('soumis_cfvu' === $newPlace) {
+                $this->updateChangeRf($changeRf);
+            }
+
+            $this->completeChangeRf(
+                $changeRf,
+                $user,
+                $previousPlace,
+                $input,
+                'valide',
+                $fileName,
+                $originalFileName,
+            );
+        });
     }
 
     /** @param array<string, mixed> $input */
@@ -71,7 +83,10 @@ class ChangeRfProcess extends AbstractProcess
         string $previousPlace,
         array $input = [],
     ): void {
-        $this->completeChangeRf($changeRf, $user, $previousPlace, $input, 'reserve');
+        RemplissageSuspension::sansRecalcul(function () use ($changeRf, $user, $previousPlace, $input): void {
+            $changeRf->getFormation()?->suspendreRecalculRemplissage();
+            $this->completeChangeRf($changeRf, $user, $previousPlace, $input, 'reserve');
+        });
     }
 
     /** @param array<string, mixed> $input */
@@ -119,6 +134,7 @@ class ChangeRfProcess extends AbstractProcess
             }
             $anneeParent = $parent->getDpe()?->getAnneeUniversitaire()?->getAnnee();
             if ($anneeMin !== null && $anneeParent !== null && $anneeParent < $anneeMin) {
+                $parent->suspendreRecalculRemplissage();
                 break;
             }
             $formations[$parent->getId()] = $parent;
@@ -178,8 +194,6 @@ class ChangeRfProcess extends AbstractProcess
             return;
         }
 
-        $formation->$setter(null);
-
         $campagne = $formation->getDpe() ?? $demande->getCampagneCollecte();
 
         if ($ancien = $demande->getAncienResponsable()) {
@@ -187,12 +201,15 @@ class ChangeRfProcess extends AbstractProcess
             $this->eventDispatcher->dispatch($event, AddCentreFormationEvent::REMOVE_CENTRE_FORMATION);
         }
 
+        // On applique le nouveau responsable avant ADD_CENTRE_FORMATION pour éviter
+        // qu'un flush() intermédiaire ne laisse la formation sans responsable en base.
+        $nouveau = $demande->getNouveauResponsable();
+        $formation->$setter($nouveau);
+
         // On ajoute le nouveau responsable
-        if ($nouveau = $demande->getNouveauResponsable()) {
+        if (null !== $nouveau) {
             $event = new AddCentreFormationEvent($formation, $nouveau, $profil, $campagne);
             $this->eventDispatcher->dispatch($event, AddCentreFormationEvent::ADD_CENTRE_FORMATION);
-
-            $formation->$setter($nouveau);
         }
     }
 }

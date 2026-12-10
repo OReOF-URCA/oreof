@@ -603,6 +603,13 @@ final class OffreParcoursController extends BaseController
             $annee->removeParcoursSemestre($sp);
             $em->remove($sp);
             if ($semestre !== null && $semestre->getSemestreParcours()->count() <= 1) {
+                $semestre->setSemestreOrigineCopie(null);
+                foreach ($em->getRepository(Semestre::class)->findBy(['semestreOrigineCopie' => $semestre]) as $copieSemestre) {
+                    $copieSemestre->setSemestreOrigineCopie(null);
+                }
+                foreach ($semestre->getValidationIssues() as $issue) {
+                    $em->remove($issue);
+                }
                 $em->remove($semestre);
             }
         }

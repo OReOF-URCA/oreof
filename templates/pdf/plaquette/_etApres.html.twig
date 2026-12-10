@@ -1,17 +1,11 @@
+{% set caches = masques.etApres|default([]) %}
 <div class="row">
     <div class="col-12">
-        <p  class="text-justify">
-            <strong>Poursuites d'études envisageables</strong> :
-            {{ parcours.poursuitesEtudes|raw }}
-        </p>
-
-        <p  class="text-justify"><strong>Débouchés</strong> : {{ parcours.debouches|raw }}</p>
-
-{#        <strong>Code ROME</strong>#}
-{#        <p>#}
-{#            {% for code in parcours.codesRome %}#}
-{#                {{ code.code }}{% if not loop.last %}, {% endif %}#}
-{#            {% endfor %}#}
-{#        </p>#}
+        {% if 'poursuites' not in caches and parcours.poursuitesEtudes|texte_renseigne %}
+            <p class="text-justify"><strong>Poursuites d'études envisageables</strong> : {{ parcours.poursuitesEtudes|raw }}</p>
+        {% endif %}
+        {% if 'debouches' not in caches and parcours.debouches|texte_renseigne %}
+            <p class="text-justify"><strong>Débouchés</strong> : {{ parcours.debouches|raw }}</p>
+        {% endif %}
     </div>
 </div>

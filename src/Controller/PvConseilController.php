@@ -13,6 +13,7 @@ use App\Entity\HistoriqueFormation;
 use App\Entity\HistoriqueParcours;
 use App\Entity\Parcours;
 use App\Exception\FileUploadException;
+use App\Service\Offre\RemplissageSuspension;
 use App\Service\SecureUploadService;
 use App\Utils\TurboStreamResponseFactory;
 use DateTime;
@@ -172,8 +173,10 @@ class PvConseilController extends BaseController
             ];
 
             $histo->setComplements($tab);
-            $entityManager->persist($histo);
-            $entityManager->flush();
+            RemplissageSuspension::sansRecalcul(static function () use ($entityManager, $histo): void {
+                $entityManager->persist($histo);
+                $entityManager->flush();
+            });
 
             //si déjà validé CFVU "sous réserve" de PV appliquer le changement
 //                if (true) {

@@ -4,6 +4,7 @@ namespace App\Service;
 
 use App\Entity\ElementConstitutif;
 use App\Entity\FicheMatiere;
+use App\Entity\TypeDiplome;
 use App\TypeDiplome\TypeDiplomeResolver;
 
 final class McccCompletionChecker
@@ -32,8 +33,45 @@ final class McccCompletionChecker
             throw new \InvalidArgumentException('Invalid owner type');
         }
 
-        $typeD = $this->typeDiplomeResolver->fromParcours($parcours);
+        if ($parcours !== null && $parcours->getFormation()?->getTypeDiplome() !== null) {
+            $typeD = $this->typeDiplomeResolver->fromParcours($parcours);
+
+            return $typeD->checkIfMcccValide($owner);
+        }
+
+        $typeDiplome = $this->resolveTypeDiplomeFallback($owner);
+        if ($typeDiplome === null) {
+            return false;
+        }
+
+        $typeD = $this->typeDiplomeResolver->fromTypeDiplome($typeDiplome);
 
         return $typeD->checkIfMcccValide($owner);
+    }
+
+    private function resolveTypeDiplomeFallback(FicheMatiere|ElementConstitutif $owner): ?TypeDiplome
+    {
+        if ($owner instanceof FicheMatiere) {
+            if ($owner->getTypeDiplome() !== null) {
+                return $owner->getTypeDiplome();
+            }
+
+            foreach ($owner->getElementConstitutifs() as $ec) {
+                $ecTypeDiplome = $ec->getParcours()?->getFormation()?->getTypeDiplome();
+                if ($ecTypeDiplome !== null) {
+                    return $ecTypeDiplome;
+                }
+            }
+
+            return null;
+        }
+
+        $ficheMatiere = $owner->getFicheMatiere();
+        if ($ficheMatiere !== null) {
+            return $ficheMatiere->getTypeDiplome()
+                ?? $ficheMatiere->getParcours()?->getFormation()?->getTypeDiplome();
+        }
+
+        return null;
     }
 }

@@ -1,0 +1,5 @@
+{# c : composante d'inscription #}
+{% if c.adresse is not null and c.adresse.display|texte_renseigne %}{{ c.adresse.display|raw }}<br>{% endif %}
+{% if c.telStandard %}Téléphone : {{ c.telStandard|tel_format }}{% if c.telComplementaire %} ou {{ c.telComplementaire|tel_format }}{% endif %}<br>{% endif %}
+{% if c.mailContact %}Email : {{ c.mailContact|mailto }}<br>{% endif %}
+{% if c.urlSite %}Site web : {{ c.urlSite|open_url }}{% endif %}

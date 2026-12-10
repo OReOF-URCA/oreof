@@ -44,26 +44,39 @@ final class UserValidationAttenteDataTable extends AbstractAppDataTable
             ->setParameter('isEnable', false)
             ->setParameter('isDeleted', false);
 
+        if ($this->security->isGranted('ROLE_ADMIN')) {
+            $qb->andWhere(sprintf('%s.isValideAdministration = :isValideAdmin', $rootAlias))
+                ->setParameter('isValideAdmin', false);
+
+            return $qb;
+        }
+
         $user = $this->security->getUser();
         $isDpe = false;
-        $composanteId = null;
+        $composanteIds = [];
 
-        if ($this->security->isGranted('MANAGE', [
-            'route' => 'app_composante',
-            'subject' => $user instanceof User ? $user->getComposanteResponsableDpe()->first() : null,
-        ]) && $user instanceof User) {
-            $isDpe = true;
-            foreach ($user->getUserProfils() as $userProfil) {
-                if ($userProfil->getComposante() !== null) {
-                    $composanteId = $userProfil->getComposante()->getId();
-                    break;
+        if ($user instanceof User) {
+            $composanteResponsableDpe = $user->getComposanteResponsableDpe()->first();
+            if ($this->security->isGranted('MANAGE', [
+                'route' => 'app_composante',
+                'subject' => $composanteResponsableDpe !== false ? $composanteResponsableDpe : 'composante',
+            ])) {
+                $isDpe = true;
+                foreach ($user->getUserProfils() as $userProfil) {
+                    if ($userProfil->getComposante() !== null) {
+                        $composanteIds[] = $userProfil->getComposante()->getId();
+                    }
                 }
+                foreach ($user->getComposanteResponsableDpe() as $composante) {
+                    $composanteIds[] = $composante->getId();
+                }
+                $composanteIds = array_values(array_unique(array_filter($composanteIds)));
             }
         }
 
-        if ($isDpe && $composanteId !== null) {
-            $qb->andWhere(sprintf('IDENTITY(%s.composanteDemande) = :composanteId', $rootAlias))
-                ->setParameter('composanteId', $composanteId);
+        if ($isDpe && $composanteIds !== []) {
+            $qb->andWhere(sprintf('IDENTITY(%s.composanteDemande) IN (:composanteIds)', $rootAlias))
+                ->setParameter('composanteIds', $composanteIds);
         } elseif ($isDpe) {
             $qb->andWhere('1 = 0');
         } else {

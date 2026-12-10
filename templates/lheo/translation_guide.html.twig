@@ -1,0 +1,132 @@
+{% extends 'base.html.twig' %}
+
+{% set header_title = 'Guide de traduction des erreurs XML LHEO' %}
+{% set header_description = 'Correspondance entre les balises du schéma LHEO 2.3 et les champs à compléter dans ORéOF' %}
+
+{% block bouton_header %}
+    {% if is_granted('ROLE_ADMIN') %}
+        <twig:Button
+                href="{{ path('app_parcours_lheo_invalid_list') }}"
+                variant="secondary"
+                size="sm"
+                icon="icon:arrow-left"
+                label="Contrôle LHEO"
+                tooltip="Retour à la liste des parcours invalides LHEO"
+        />
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    <div class="space-y-6">
+        <twig:alerte
+                type="info"
+                message="La conformité LHEO est vérifiée automatiquement à l'ouverture d'un parcours (Voir / Modifier), après chaque modification enregistrée automatiquement, ainsi que dans l'outil d'administration « Contrôle LHEO ». Ce tableau explique chaque erreur XML et indique exactement où la corriger."
+        />
+
+        <div class="rounded-2xl border border-secondary-200 bg-surface p-4 shadow-sm dark:border-secondary-700 dark:bg-secondary-900">
+            <form method="get"
+                  action="{{ path('app_parcours_lheo_translation_guide') }}"
+                  class="flex flex-col gap-3 sm:flex-row sm:items-end">
+                <div class="flex-1">
+                    <label for="lheo-guide-search"
+                           class="mb-1 block text-xs font-semibold uppercase tracking-wider text-secondary-500 dark:text-secondary-400">
+                        Rechercher une balise ou un libellé
+                    </label>
+                    <input id="lheo-guide-search"
+                           type="search"
+                           name="q"
+                           value="{{ search }}"
+                           placeholder="Ex. courriel, modalites-enseignement, ROME, codepostal…"
+                           class="w-full rounded-xl border border-secondary-300 bg-white px-3 py-2 text-sm text-secondary-900 placeholder-secondary-400 focus:border-primary-500 focus:outline-none dark:border-secondary-600 dark:bg-secondary-800 dark:text-secondary-100"/>
+                </div>
+
+                <div class="sm:w-64">
+                    <label for="lheo-guide-category"
+                           class="mb-1 block text-xs font-semibold uppercase tracking-wider text-secondary-500 dark:text-secondary-400">
+                        Catégorie
+                    </label>
+                    <select id="lheo-guide-category"
+                            name="categorie"
+                            class="w-full rounded-xl border border-secondary-300 bg-white px-3 py-2 text-sm text-secondary-900 focus:border-primary-500 focus:outline-none dark:border-secondary-600 dark:bg-secondary-800 dark:text-secondary-100">
+                        <option value="">Toutes les catégories ({{ totalCount }})</option>
+                        {% for cat in categories %}
+                            <option value="{{ cat }}" {{ selectedCategory == cat ? 'selected' : '' }}>{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <twig:Button
+                            type="submit"
+                            variant="primary"
+                            size="sm"
+                            icon="icon:search"
+                            label="Filtrer"
+                    />
+                    {% if search != '' or selectedCategory != '' %}
+                        <twig:Button
+                                href="{{ path('app_parcours_lheo_translation_guide') }}"
+                                variant="secondary"
+                                size="sm"
+                                label="Réinitialiser"
+                        />
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+
+        {% if catalog|length == 0 %}
+            <twig:alerte
+                    type="warning"
+                    message="Aucune règle LHEO ne correspond à votre recherche."
+            />
+        {% else %}
+            <div class="overflow-hidden rounded-2xl border border-secondary-200 bg-surface shadow-sm dark:border-secondary-700 dark:bg-secondary-900">
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-secondary-200 text-left text-sm dark:divide-secondary-700">
+                        <thead class="bg-secondary-50 text-xs font-bold uppercase tracking-wider text-secondary-600 dark:bg-secondary-800 dark:text-secondary-300">
+                        <tr>
+                            <th class="px-4 py-3">Balise XML LHEO</th>
+                            <th class="px-4 py-3">Catégorie</th>
+                            <th class="px-4 py-3">Signification &amp; règle attendue</th>
+                            <th class="px-4 py-3">Où corriger dans ORéOF</th>
+                        </tr>
+                        </thead>
+                        <tbody class="divide-y divide-secondary-200 dark:divide-secondary-800">
+                        {% for tag, entry in catalog %}
+                            <tr class="align-top hover:bg-secondary-50 dark:hover:bg-secondary-800/50">
+                                <td class="whitespace-nowrap px-4 py-3.5">
+                                    <code class="rounded-md bg-secondary-100 px-2 py-1 font-mono text-xs font-semibold text-primary-700 dark:bg-secondary-800 dark:text-primary-300">
+                                        &lt;{{ tag }}&gt;
+                                    </code>
+                                    <div class="mt-1 text-xs font-semibold text-secondary-800 dark:text-secondary-200">
+                                        {{ entry.label }}
+                                    </div>
+                                </td>
+                                <td class="whitespace-nowrap px-4 py-3.5">
+                                    <twig:Badge variant="secondary" label="{{ entry.category }}"/>
+                                </td>
+                                <td class="px-4 py-3.5 text-secondary-700 dark:text-secondary-200">
+                                    <p>{{ entry.rule }}</p>
+                                    {% if entry.examples|length > 0 %}
+                                        <details class="mt-1.5 text-xs text-secondary-500 dark:text-secondary-400">
+                                            <summary class="cursor-pointer hover:underline">Exemple d'erreur XML brute
+                                            </summary>
+                                            {% for ex in entry.examples %}
+                                                <code class="mt-1 block break-all rounded bg-secondary-100 px-2 py-1 font-mono text-[11px] text-secondary-700 dark:bg-secondary-800 dark:text-secondary-300">{{ ex }}</code>
+                                            {% endfor %}
+                                        </details>
+                                    {% endif %}
+                                </td>
+                                <td class="px-4 py-3.5 text-secondary-800 dark:text-secondary-100">
+                                    {{ entry.where }}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

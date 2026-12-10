@@ -1,0 +1,12 @@
+<turbo-frame id="parcours_lheo_status"
+             src="{{ path('parcours_v2_lheo_status', { parcours: parcours.id }) }}"
+             class="block">
+    <div class="rounded-md p-6 bg-secondary-200 text-secondary-700 shadow-sm dark:bg-secondary-800 dark:text-secondary-200 animate-pulse"
+         aria-busy="true">
+        <p class="text-[10px] font-black uppercase opacity-80 mb-2">Statut Global</p>
+        <p class="text-sm font-bold leading-tight">Vérification LHEO en cours…</p>
+        <div class="mt-4 w-full bg-secondary-300 dark:bg-secondary-700 h-1.5 rounded-full overflow-hidden">
+            <div class="h-full w-1/2 bg-secondary-400 dark:bg-secondary-500"></div>
+        </div>
+    </div>
+</turbo-frame>

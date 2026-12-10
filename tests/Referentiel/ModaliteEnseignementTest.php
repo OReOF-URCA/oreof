@@ -30,6 +30,39 @@ final class ModaliteEnseignementTest extends TestCase
         self::assertNull(ModaliteEnseignement::legacyCase(null));
     }
 
+    public function testIsDefinedAndNormalizeRejectEmptyAndNonDefiniValues(): void
+    {
+        self::assertFalse(ModaliteEnseignement::isDefined(null));
+        self::assertFalse(ModaliteEnseignement::isDefined(''));
+        self::assertFalse(ModaliteEnseignement::isDefined('   '));
+        self::assertFalse(ModaliteEnseignement::isDefined('99'));
+        self::assertFalse(ModaliteEnseignement::isDefined(99));
+        self::assertFalse(ModaliteEnseignement::isDefined(ModaliteEnseignementEnum::NON_DEFINI));
+        self::assertFalse(ModaliteEnseignement::isDefined('non_defini'));
+
+        self::assertNull(ModaliteEnseignement::normalize(null));
+        self::assertNull(ModaliteEnseignement::normalize(''));
+        self::assertNull(ModaliteEnseignement::normalize('   '));
+        self::assertNull(ModaliteEnseignement::normalize('99'));
+        self::assertNull(ModaliteEnseignement::normalize(99));
+        self::assertNull(ModaliteEnseignement::normalize(ModaliteEnseignementEnum::NON_DEFINI));
+        self::assertNull(ModaliteEnseignement::normalize('non_defini'));
+
+        self::assertTrue(ModaliteEnseignement::isDefined('0'));
+        self::assertTrue(ModaliteEnseignement::isDefined(0));
+        self::assertTrue(ModaliteEnseignement::isDefined(ModaliteEnseignementEnum::PRESENTIELLE));
+        self::assertTrue(ModaliteEnseignement::isDefined('1'));
+        self::assertTrue(ModaliteEnseignement::isDefined('2'));
+        self::assertTrue(ModaliteEnseignement::isDefined('classe_virtuelle'));
+
+        self::assertSame('0', ModaliteEnseignement::normalize('0'));
+        self::assertSame('0', ModaliteEnseignement::normalize(0));
+        self::assertSame('0', ModaliteEnseignement::normalize(ModaliteEnseignementEnum::PRESENTIELLE));
+        self::assertSame('1', ModaliteEnseignement::normalize('1'));
+        self::assertSame('2', ModaliteEnseignement::normalize('2'));
+        self::assertSame('classe_virtuelle', ModaliteEnseignement::normalize(' classe_virtuelle '));
+    }
+
     public function testParcoursLegacyAndCustomModaliteHandling(): void
     {
         $parcours = new Parcours();

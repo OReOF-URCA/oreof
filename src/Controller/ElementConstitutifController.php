@@ -47,6 +47,7 @@ class ElementConstitutifController extends BaseController
     /** @deprecated */
     #[Route('/type-ec/{ue}/{parcours}', name: 'app_element_constitutif_type_ec', methods: ['GET'])]
     public function typeEc(
+        EntityManagerInterface $entityManager,
         ElementConstitutifRepository $elementConstitutifRepository,
         Request                      $request,
         FicheMatiereRepository       $ficheMatiereRepository,
@@ -60,7 +61,10 @@ class ElementConstitutifController extends BaseController
 
         if ($request->query->has('delete')) {
             $ec = $elementConstitutifRepository->find($request->query->get('delete'));
-            $elementConstitutifRepository->remove($ec, true);
+            if ($ec !== null) {
+                $this->detachEcReferences($entityManager, $ec);
+                $elementConstitutifRepository->remove($ec, true);
+            }
             return $this->json(true);
         }
 
@@ -360,6 +364,7 @@ class ElementConstitutifController extends BaseController
                 if ($changeSet['natureUeEc'][0]->isChoix() === true) {
                     // c'était une EC à choix, on supprime les choix.
                     foreach ($elementConstitutif->getEcEnfants() as $ecEnfant) {
+                        $this->detachEcReferences($entityManager, $ecEnfant);
                         $elementConstitutif->removeEcEnfant($ecEnfant);
                         $entityManager->remove($ecEnfant);
                     }
@@ -686,8 +691,10 @@ class ElementConstitutifController extends BaseController
             }
 
             foreach ($elementConstitutif->getEcEnfants() as $enfant) {
+                $this->detachEcReferences($entityManager, $enfant);
                 $entityManager->remove($enfant);
             }
+            $this->detachEcReferences($entityManager, $elementConstitutif);
             if ($elementConstitutif->getEcParent() === null) {
                 $ecOrdre->removeElementConstitutif($elementConstitutif);
             } else {
@@ -706,6 +713,21 @@ class ElementConstitutifController extends BaseController
     private function heuresToTexte(ElementConstitutif|FicheMatiere $elt): string
     {
         return $elt->getVolumeCmPresentiel().$elt->getVolumeTdPresentiel().$elt->getVolumeTpPresentiel().$elt->getVolumeCmDistanciel().$elt->getVolumeTdDistanciel().$elt->getVolumeTpDistanciel().$elt->getVolumeTe();
+    }
+
+    private function detachEcReferences(EntityManagerInterface $entityManager, ElementConstitutif $ec): void
+    {
+        $ecRepo = $entityManager->getRepository(ElementConstitutif::class);
+        $ec->setEcOrigineCopie(null);
+        /** @var list<ElementConstitutif> $copiesEc */
+        $copiesEc = $ecRepo->findBy(['ecOrigineCopie' => $ec]);
+        foreach ($copiesEc as $copieEc) {
+            $copieEc->setEcOrigineCopie(null);
+        }
+
+        foreach ($ec->getEcEnfants() as $ecEnfant) {
+            $this->detachEcReferences($entityManager, $ecEnfant);
+        }
     }
 
 }

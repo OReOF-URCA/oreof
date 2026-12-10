@@ -383,7 +383,7 @@ class UserController extends BaseController
         ProfilRepository $profilRepository,
         User           $user
     ): Response {
-        $dpe = (bool)$request->query->get('dpe', false);
+        $dpe = !$this->isGranted('ROLE_ADMIN') && (bool)$request->query->get('dpe', false);
         if ($dpe) {
             $profils = $profilRepository->findByDpe();
         } else {

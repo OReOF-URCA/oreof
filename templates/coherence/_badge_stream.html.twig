@@ -7,3 +7,13 @@
         />
     </template>
 </turbo-stream>
+<turbo-stream action="replace" targets="{{ targets }}-static">
+    <template>
+        <twig:CoherenceBadge
+                :parcours="parcours"
+                :ficheMatiere="ficheMatiere"
+                :result="result"
+                :clickable="false"
+        />
+    </template>
+</turbo-stream>

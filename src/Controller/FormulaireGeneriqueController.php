@@ -452,7 +452,7 @@ final class FormulaireGeneriqueController extends BaseController
                 default => null,
             },
             'modalitesEnseignement' => $parcours->setModalitesEnseignementValue(
-                $value === '' || $value === null ? null : (string) $value
+                \App\Referentiel\ModaliteEnseignement::normalize(is_scalar($value) ? (string)$value : null)
             ),
             'niveauFrancais' => $parcours->setNiveauFrancaisValue(
                 $value !== '' ? $value : null

@@ -1,35 +1,39 @@
+{% set caches = masques.descriptifParcours|default([]) %}
 <div class="row">
     <div class="col-sm-12">
-        <p  class="text-justify"><strong>Modalités d'enseignement</strong>
-            : {{ parcours.modalitesEnseignement != null ? parcours.modalitesEnseignement.libelle : 'Erreur' }}</p>
-
-        {% if typeDiplome.hasStage %}
-            <p><strong>Stage(s)</strong> : {% if parcours.hasStage == true %}
-                    Oui ({{ parcours.nbHeuresStages }} heures). {{ parcours.stageText|printTexte }}
+        {% set modaliteVal = parcours.modalitesEnseignementValue %}
+        {% set isModaliteDefined = modaliteVal is not null and modaliteVal|trim not in ['', '99', 'non_defini'] %}
+        {% set modaliteLabel = isModaliteDefined ? (referentiel_label('modalite_enseignement', modaliteVal) ?? (parcours.modalitesEnseignement ? parcours.modalitesEnseignement.libelle : null)) : null %}
+        {% if 'modalites' not in caches and modaliteLabel is not null %}
+            <p class="text-justify"><strong>Modalités d'enseignement</strong> : {{ modaliteLabel }}</p>
+        {% endif %}
+        {% if 'stages' not in caches and typeDiplome.hasStage and parcours.hasStage is not null %}
+            <p><strong>Stage(s)</strong> : {% if parcours.hasStage %}
+                    Oui{% if parcours.nbHeuresStages %} ({{ parcours.nbHeuresStages }} heures){% endif %}. {{ parcours.stageText|printTexte }}
                 {% else %}
                     Non
                 {% endif %}
             </p>
         {% endif %}
-        {% if typeDiplome.hasProjet %}
-            <p><strong>Projet(s) tutoré(s)</strong> : {% if parcours.hasProjet == true %}
-                    Oui ({{ parcours.nbHeuresProjet }} heures). {{ parcours.projetText|printTexte }}
+        {% if 'projets' not in caches and typeDiplome.hasProjet and parcours.hasProjet is not null %}
+            <p><strong>Projet(s) tutoré(s)</strong> : {% if parcours.hasProjet %}
+                    Oui{% if parcours.nbHeuresProjet %} ({{ parcours.nbHeuresProjet }} heures){% endif %}. {{ parcours.projetText|printTexte }}
                 {% else %}
                     Non
                 {% endif %}
             </p>
         {% endif %}
-        {% if typeDiplome.hasMemoire %}
-            <p><strong>TER/Mémoire</strong> : {% if parcours.hasMemoire == true %}
+        {% if 'memoire' not in caches and typeDiplome.hasMemoire and parcours.hasMemoire is not null %}
+            <p><strong>TER/Mémoire</strong> : {% if parcours.hasMemoire %}
                     Oui. {{ parcours.memoireText|printTexte }}
                 {% else %}
                     Non
                 {% endif %}
             </p>
         {% endif %}
-        {% if typeDiplome.hasSituationPro %}
-            <p><strong>Situation professionnelle</strong> : {% if parcours.hasSituationPro == true %}
-                    Oui ({{ parcours.nbHeuresSituationPro }} heures).
+        {% if 'situationPro' not in caches and typeDiplome.hasSituationPro and parcours.hasSituationPro is not null %}
+            <p><strong>Situation professionnelle</strong> : {% if parcours.hasSituationPro %}
+                    Oui{% if parcours.nbHeuresSituationPro %} ({{ parcours.nbHeuresSituationPro }} heures){% endif %}.
                 {% else %}
                     Non
                 {% endif %}

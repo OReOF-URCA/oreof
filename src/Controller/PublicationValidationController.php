@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Classes\ValidationPublicationProcess;
-use App\Entity\DpeParcours;
+use App\DataTable\PublicationDpeParcoursDataTable;
 use App\Navigation\Breadcrumb\Attribute\Breadcrumb;
 use App\Repository\ComposanteRepository;
 use App\Repository\DpeParcoursRepository;
-use App\Service\DataTableBuilder;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -93,13 +92,13 @@ final class PublicationValidationController extends BaseController
 
     #[Route('dpe/liste', name: 'dpe_liste')]
     public function liste(
-        ComposanteRepository         $composanteRepository,
-        ValidationPublicationProcess $validationPublicationProcess,
+        ComposanteRepository            $composanteRepository,
+        ValidationPublicationProcess    $validationPublicationProcess,
         #[Target('dpeParcoursPublication')]
-        WorkflowInterface            $dpeParcoursPublicationWorkflow,
-        DpeParcoursRepository        $dpeParcoursRepository,
-        DataTableBuilder             $builder,
-        Request                      $request,
+        WorkflowInterface               $dpeParcoursPublicationWorkflow,
+        DpeParcoursRepository           $dpeParcoursRepository,
+        PublicationDpeParcoursDataTable $publicationDataTable,
+        Request                         $request,
     ): Response
     {
         $typePublication = $request->query->get('typePublication', $request->query->get('value'));
@@ -136,71 +135,6 @@ final class PublicationValidationController extends BaseController
         }
         $nbFormations = count(array_unique($tFormations));
 
-        $campagneCollecte = $this->getCampagneCollecte();
-        $builder
-            ->addBaseWhere('IDENTITY(e.campagneCollecte) = :campagneCollecteId')
-            ->addBaseParameter('campagneCollecteId', $campagneCollecte->getId())
-            ->addBaseWhere('JSON_CONTAINS(e.etatPublication, :etatPub) = 1')
-            ->addBaseParameter('etatPub', json_encode([$typePublication => 1]));
-
-        if ($composante !== null) {
-            $builder
-                ->addBaseWhere('IDENTITY(formation_0.composantePorteuse) = :composanteId')
-                ->addBaseParameter('composanteId', $composante->getId());
-        }
-
-        $table = $builder
-            ->setEntity(DpeParcours::class)
-            ->setPerPage(20)
-            ->setDefaultSort('formation.composantePorteuse.libelle')
-            ->enableCheckboxSelection([
-                'name' => 'parcours[]',
-                'valueField' => 'id',
-                'inputClass' => 'validation-dpe-item',
-                'allId' => 'validation-dpe-all',
-            ])
-            ->addColumn('formation.composantePorteuse.libelle', [
-                'label' => 'Composante',
-                'sortable' => true,
-                'filterable' => true,
-                'sort_expression' => 'composantePorteuse_1.libelle',
-                'filter_expression' => 'composantePorteuse_1.libelle',
-                'class' => 'min-w-[12rem]',
-            ])
-            ->addColumn('parcours.libelle', [
-                'label' => 'Formation / Parcours',
-                'sortable' => true,
-                'filterable' => true,
-                'searchable' => true,
-                'template' => 'validation/datatable/_formation_compact.html.twig',
-                'class' => 'min-w-[20rem]',
-            ])
-            ->addColumn('etatValidation', [
-                'label' => 'Validation administrative',
-                'sortable' => false,
-                'filterable' => true,
-                'searchable' => false,
-                'template' => 'validation/datatable/_suivi_compact.html.twig',
-                'class' => 'min-w-[15rem]',
-            ])
-            ->addColumn('etatPublication', [
-                'label' => 'Publication & éligibilité',
-                'sortable' => false,
-                'filterable' => false,
-                'searchable' => false,
-                'template' => 'publication/datatable/_publication_status.html.twig',
-                'class' => 'min-w-[16rem]',
-            ])
-            ->addColumn('id', [
-                'label' => 'Actions',
-                'sortable' => false,
-                'filterable' => false,
-                'searchable' => false,
-                'template' => 'publication/datatable/_actions.html.twig',
-                'class' => 'text-right min-w-[14rem]',
-            ])
-            ->build();
-
         $bulkTransitions = [];
         foreach ($allParcours as $dpeParcours) {
             foreach ($dpeParcoursPublicationWorkflow->getEnabledTransitions($dpeParcours) as $transition) {
@@ -222,7 +156,7 @@ final class PublicationValidationController extends BaseController
         }
 
         return $this->render('publication/_liste_datatable.html.twig', [
-            'table' => $table,
+            'table' => $publicationDataTable,
             'nbFormations' => $nbFormations,
             'nbParcours' => $nbParcours,
             'process' => $process,

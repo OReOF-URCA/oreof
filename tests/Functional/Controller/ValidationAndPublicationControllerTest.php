@@ -79,9 +79,46 @@ final class ValidationAndPublicationControllerTest extends WebTestCase
         $html = (string)$client->getResponse()->getContent();
         self::assertStringContainsString('Étapes du workflow de publication', $html);
         self::assertStringContainsString('/validation/administration/dpe', $html);
+        self::assertStringNotContainsString('id="publication-workflow-step"', $html);
 
-        $client->request('GET', '/publication/administration/dpe/liste?typePublication=non_publie&composante=all');
+        $crawler = $client->request('GET', '/publication/administration/dpe/liste?typePublication=non_publie&composante=all');
         self::assertResponseIsSuccessful();
+        $listeHtml = (string)$client->getResponse()->getContent();
+        self::assertStringContainsString('id="publication-dpe-non_publie"', $listeHtml);
+        self::assertStringContainsString('validation--bulk-actions', $listeHtml);
+        self::assertStringContainsString('datatables:connect->validation--bulk-actions#onDataTableConnect', $listeHtml);
+        self::assertStringContainsString('datatables:reconnect->validation--bulk-actions#onDataTableConnect', $listeHtml);
+
+        $view = \Pentiminax\UX\DataTables\Test\DataTableView::fromCrawler($crawler);
+        self::assertSame(
+            ['select', 'composante', 'formationParcours', 'typeFormation', 'etatValidation', 'etatPublication', 'actions'],
+            $view->columns(),
+        );
+        self::assertSame('non_publie', $view->option('forwardedQuery')['typePublication'] ?? null);
+        self::assertSame('all', $view->option('forwardedQuery')['composante'] ?? null);
+
+        $filters = $view->option('filters') ?? [];
+        $filterNames = array_map(static fn(array $filter): string => (string)($filter['name'] ?? ''), $filters);
+        self::assertSame(['composante', 'formationParcours', 'classique', 'etatValidation', 'eligibilitePublication'], $filterNames);
+
+        $ajax = $view->option('ajax');
+        self::assertIsArray($ajax);
+        self::assertIsString($ajax['url'] ?? null);
+
+        $client->request('GET', $ajax['url'], array_merge($ajax['data'] ?? [], [
+            'draw' => 1,
+            'start' => 0,
+            'length' => 10,
+            'filters' => [
+                'eligibilitePublication' => 'offre',
+            ],
+        ]));
+        self::assertResponseIsSuccessful();
+        $payload = json_decode((string)$client->getResponse()->getContent(), true);
+        self::assertIsArray($payload);
+        self::assertArrayHasKey('data', $payload);
+        self::assertArrayHasKey('recordsTotal', $payload);
+        self::assertArrayHasKey('recordsFiltered', $payload);
     }
 
     public function testTimelineVisibilityInListsBulkAndParcoursHeader(): void
@@ -344,13 +381,55 @@ final class ValidationAndPublicationControllerTest extends WebTestCase
 
             // Seul un parcours en tacite_reconduction est dans non_publie :
             // les transitions offre doivent être proposées en lot, mais PAS publier_maquettes
-            $client->request('GET', '/publication/administration/dpe/liste?typePublication=non_publie&composante=all');
+            $pubListCrawler = $client->request('GET', '/publication/administration/dpe/liste?typePublication=non_publie&composante=all');
             self::assertResponseIsSuccessful();
             $pubListHtml = (string)$client->getResponse()->getContent();
             self::assertStringContainsString('/workflow/bulk/dpeParcoursPublication/publier_offre', $pubListHtml);
             self::assertStringContainsString('/workflow/bulk/dpeParcoursPublication/programmer_publication_offre', $pubListHtml);
             self::assertStringNotContainsString('/workflow/bulk/dpeParcoursPublication/publier_maquettes', $pubListHtml);
             self::assertStringNotContainsString('/workflow/bulk/dpeParcoursPublication/programmer_publication_maquettes', $pubListHtml);
+
+            $pubView = \Pentiminax\UX\DataTables\Test\DataTableView::fromCrawler($pubListCrawler);
+            $pubAjax = $pubView->option('ajax');
+            self::assertIsArray($pubAjax);
+            $client->request('GET', $pubAjax['url'], array_merge($pubAjax['data'] ?? [], [
+                'draw' => 1,
+                'start' => 0,
+                'length' => 10,
+                'order' => [
+                    ['column' => 3, 'dir' => 'desc'],
+                ],
+                'filters' => [
+                    'classique' => '1',
+                    'etatValidation' => 'tacite_reconduction',
+                    'eligibilitePublication' => 'offre',
+                    'formationParcours' => 'Closed Timeline',
+                ],
+            ]));
+            self::assertResponseIsSuccessful();
+            $filteredPayload = json_decode((string)$client->getResponse()->getContent(), true);
+            self::assertSame(1, $filteredPayload['recordsFiltered'] ?? null);
+            $firstRow = $filteredPayload['data'][0] ?? [];
+            self::assertStringContainsString('validation-dpe-item', (string)($firstRow['select'] ?? ''));
+            self::assertDoesNotMatchRegularExpression('/\sdisabled(?:\s|>|=)/', (string)($firstRow['select'] ?? ''));
+            self::assertStringContainsString('Diplôme national', (string)($firstRow['typeFormation'] ?? ''));
+            self::assertStringContainsString('data-controller="dropdown"', (string)($firstRow['actions'] ?? ''));
+            self::assertStringContainsString('publier_offre', (string)($firstRow['actions'] ?? ''));
+            self::assertStringContainsString('Offre éligible', (string)($firstRow['etatPublication'] ?? ''));
+
+            // Avec classique = 0 sur une formation classique, aucun résultat ne doit correspondre
+            $client->request('GET', $pubAjax['url'], array_merge($pubAjax['data'] ?? [], [
+                'draw' => 1,
+                'start' => 0,
+                'length' => 10,
+                'filters' => [
+                    'classique' => '0',
+                    'formationParcours' => 'Closed Timeline',
+                ],
+            ]));
+            self::assertResponseIsSuccessful();
+            $nonClassiquePayload = json_decode((string)$client->getResponse()->getContent(), true);
+            self::assertSame(0, $nonClassiquePayload['recordsFiltered'] ?? null);
 
             $histoIds = [];
             /** @var EntityManagerInterface $em */
@@ -453,6 +532,42 @@ final class ValidationAndPublicationControllerTest extends WebTestCase
             self::assertStringContainsString(
                 "Aucune étape de la timeline n'autorise d'action actuellement.",
                 html_entity_decode($renderedHeader, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+            );
+
+            // Un parcours en cours de rédaction dans non_publie a une case désactivée et renvoie un message français lisible en lot
+            $dpeClosedHeader->setEtatValidation(['en_cours_redaction' => 1]);
+            $em->flush();
+
+            $client->request('GET', $pubAjax['url'], array_merge($pubAjax['data'] ?? [], [
+                'draw' => 2,
+                'start' => 0,
+                'length' => 10,
+                'filters' => [
+                    'formationParcours' => 'Closed Timeline',
+                ],
+            ]));
+            self::assertResponseIsSuccessful();
+            $ineligiblePayload = json_decode((string)$client->getResponse()->getContent(), true);
+            $ineligibleRow = $ineligiblePayload['data'][0] ?? [];
+            self::assertMatchesRegularExpression('/\sdisabled(?:\s|>|=)/', (string)($ineligibleRow['select'] ?? ''));
+
+            /** @var \App\Workflow\Bulk\BulkWorkflowManager $bulkManager */
+            $bulkManager = static::getContainer()->get(\App\Workflow\Bulk\BulkWorkflowManager::class);
+            $adminUser = $em->getRepository(User::class)->findOneBy(['username' => 'admin-test-validation-pub']);
+            self::assertInstanceOf(User::class, $adminUser);
+            $bulkResult = $bulkManager->execute(
+                \App\Workflow\Bulk\BulkWorkflowManager::DPE_PARCOURS_PUBLICATION,
+                'programmer_publication_offre',
+                [$dpeClosedHeaderId],
+                ['datePublication' => new \DateTime('+1 day')],
+                $adminUser,
+                \Symfony\Component\HttpFoundation\Request::create('/'),
+            );
+            self::assertSame(0, $bulkResult->processedCount());
+            self::assertSame(1, $bulkResult->rejectedCount());
+            self::assertStringContainsString(
+                'Parcours non éligible à la publication de l’offre dans son état de validation actuel (en_cours_redaction).',
+                $bulkResult->rejected[0]['message'] ?? '',
             );
         } finally {
             $em->clear();

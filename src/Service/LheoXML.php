@@ -7,8 +7,10 @@ use App\Entity\Etablissement;
 use App\Entity\Parcours;
 use App\Entity\Ville;
 use App\Enums\CampagnePublicationTagEnum;
+use App\Enums\ModaliteEnseignementEnum;
 use App\Enums\TypeModificationDpeEnum;
 use App\Enums\TypeParcoursEnum;
+use App\Referentiel\ModaliteEnseignement;
 use App\Repository\ElementConstitutifRepository;
 use App\TypeDiplome\TypeDiplomeResolver;
 use Doctrine\ORM\EntityManagerInterface;
@@ -19,12 +21,16 @@ use Symfony\Component\Serializer\Encoder\XmlEncoder;
 class LheoXML
 {
 
+    private LheoErrorTranslator $errorTranslator;
+
     public function __construct(
         protected EntityManagerInterface       $entityManager,
         protected TypeDiplomeResolver          $typeDiplomeResolver,
         protected UrlGeneratorInterface        $router,
         protected ElementConstitutifRepository $ecRepo,
+        ?LheoErrorTranslator $errorTranslator = null,
     ) {
+        $this->errorTranslator = $errorTranslator ?? new LheoErrorTranslator();
     }
 
     /**
@@ -46,7 +52,7 @@ class LheoXML
         // Codes ROME
         $codesRome = [];
         foreach ($parcours->getCodesRome() as $code) {
-            $codeRomeData = $code['code'];
+            $codeRomeData = (string)($code['code'] ?? '');
             // Si la saisie comporte des tabulations
             if (preg_match_all('/\\t/m', $codeRomeData)) {
                 $codeRomeData = preg_replace('/\\t/m', '', $codeRomeData);
@@ -234,8 +240,10 @@ HTML;
         }
         // Si le Parcours EST un BUT
         if ($parcours->getTypeDiplome()?->getLibelleCourt() === "BUT") {
-            $typeD = $this->typeDiplomeResolver->fromTypeDiplome($parcours->getFormation()->getTypeDiplome());
-            $competences = $typeD->getStructureCompetences($parcours);
+            $typeDiplomeBut = $parcours->getFormation()?->getTypeDiplome();
+            $competences = $typeDiplomeBut !== null
+                ? $this->typeDiplomeResolver->fromTypeDiplome($typeDiplomeBut)->getStructureCompetences($parcours)
+                : null;
             if ($competences) {
                 $competencesAcquisesExtra = $competencesAcquisesExtraTitre . "<ul>";
                 foreach ($competences as $comp) {
@@ -257,7 +265,7 @@ HTML;
         }
 
         $etablissementInformation = $this->entityManager->getRepository(Etablissement::class)
-            ->findOneById(1)->getEtablissementInformation();
+            ->find(1)?->getEtablissementInformation();
 
         // Élément Maquette Iframe
         //         $UrlMaquetteIframe = $this->router->generate('app_parcours_maquette_iframe', ['parcours' => $parcours->getId()], UrlGeneratorInterface::ABSOLUTE_URL);
@@ -277,7 +285,7 @@ HTML;
         $projetTuteure = "Non concerné";
         $situationsPros = "Non concerné";
         $terMemoire = "Non concerné";
-        $calendrierUniversitaire = $etablissementInformation->getCalendrierUniversitaire() ?? "";
+        $calendrierUniversitaire = $etablissementInformation?->getCalendrierUniversitaire() ?? "";
         if ($parcours->isHasStage() && $parcours->isAlternance() === false) {
             $stage = $parcours->getStageText();
         }
@@ -339,11 +347,12 @@ HTML;
 
         // Informations pratiques
         $informationsPratiques = "";
-        if ($parcours->getFormation()->getTypeDiplome()->getPresentationFormation()) {
+        $presentationFormation = $parcours->getFormation()?->getTypeDiplome()?->getPresentationFormation();
+        if ($presentationFormation) {
             $informationsPratiques .= "<h3>Pour en savoir plus sur ce type de formation :</h3>";
-            $informationsPratiques .= $parcours->getFormation()->getTypeDiplome()->getPresentationFormation();
+            $informationsPratiques .= $presentationFormation;
         }
-        if ($etablissementInformation->getInformationsPratiques()) {
+        if ($etablissementInformation?->getInformationsPratiques()) {
             $informationsPratiques .= "<br>" . $etablissementInformation->getInformationsPratiques();
         }
         $informationsPratiques = preg_replace("/<h1>/m", "<h3>", $informationsPratiques);
@@ -357,7 +366,7 @@ HTML;
         $admissionParcours = "<h3>Modalités d'admission</h3><br>";
         $admissionParcours .= $admissionTypeDiplome;
         $admissionParcours .= "<h3>Calendrier d'inscription</h3>";
-        $admissionParcours .= $etablissementInformation->getCalendrierInscription() ?? "";
+        $admissionParcours .= $etablissementInformation?->getCalendrierInscription() ?? "";
 
         // Poursuite d'études
         $poursuiteEtudes = $parcours->getPoursuitesEtudes() ?? '';
@@ -370,42 +379,44 @@ HTML;
         }
         $poursuiteEtudes .= "</ul>";
         $poursuiteEtudes .= "<br><p>Le ROME est le répertoire des métiers et d'emplois de Pôle Emploi.</p>";
-        if ($parcours->getTypeDiplome()?->getInsertionProfessionnelle()) {
+        $insertionProfessionnelle = $parcours->getTypeDiplome()?->getInsertionProfessionnelle();
+        if ($insertionProfessionnelle) {
             $poursuiteEtudes .= "<br><h2>Devenir des étudiants</h2>";
-            $poursuiteEtudes .= $parcours->getTypeDiplome()->getInsertionProfessionnelle();
+            $poursuiteEtudes .= $insertionProfessionnelle;
         }
         // Poursuite d'études L.As (Licence Accès Santé)
         // Si LAS 1
-        if ($parcours->getTypeParcours()->name === "TYPE_PARCOURS_LAS1") {
+        if ($parcours->getTypeParcours()?->name === "TYPE_PARCOURS_LAS1") {
             $poursuiteEtudes .= "<br><h2>Accès Santé</h2>";
             $poursuiteEtudes .=
                 "<h3>Après la 1ère année de licence \"Sciences pour la Santé\" - Accès santé </h3>"
-                . $etablissementInformation->getTextLas1()
+                . $etablissementInformation?->getTextLas1()
                 . "<h3>Licence - Accès santé 2ème année (L.As 2)</h3>"
-                . "<br>" . $etablissementInformation->getTextLas2()
+                . "<br>" . $etablissementInformation?->getTextLas2()
                 . "<h3>Licence - Accès santé 3ème année (L.As 3)</h3>"
-                . $etablissementInformation->getTextLas3()
+                . $etablissementInformation?->getTextLas3()
                 . "<h3>Droit à la 2nde chance</h3>"
-                . $etablissementInformation->getSecondeChance();
+                . $etablissementInformation?->getSecondeChance();
         }
         // Si LAS 2 ou 3
-        if ($parcours->getTypeParcours()->name === "TYPE_PARCOURS_LAS23") {
+        if ($parcours->getTypeParcours()?->name === "TYPE_PARCOURS_LAS23") {
             $poursuiteEtudes .= "<br><h2>Accès Santé</h2>";
             $poursuiteEtudes .=
                 "<h3>Licence - Accès santé 2ème année (L.As 2)</h3>"
-                . $etablissementInformation->getTextLas2()
+                . $etablissementInformation?->getTextLas2()
                 . "<h3>Licence - Accès santé 3ème année (L.As 3)</h3>"
-                . $etablissementInformation->getTextLas3()
+                . $etablissementInformation?->getTextLas3()
                 . "<h3>Droit à la 2nde chance</h3>"
-                . $etablissementInformation->getSecondeChance();
+                . $etablissementInformation?->getSecondeChance();
         }
 
 
         // Prérequis
         $prerequis = "";
-        if ($parcours->getTypeDiplome()?->getPrerequisObligatoires()) {
+        $prerequisObligatoires = $parcours->getTypeDiplome()?->getPrerequisObligatoires();
+        if ($prerequisObligatoires) {
             $prerequis .= '<strong>Prérequis obligatoires :</strong><br>';
-            $prerequis .= $this->cleanString($parcours->getTypeDiplome()->getPrerequisObligatoires());
+            $prerequis .= $this->cleanString($prerequisObligatoires);
         }
         $prerequis .= '<br><strong>Niveau de français requis :</strong><br>';
         $prerequis .= $parcours->getNiveauFrancais()?->libelle() ?? 'Aucune condition spécifique.';
@@ -421,10 +432,12 @@ HTML;
         $modalitesAlternance = "La formation n'est pas dispensée en alternance";
 
         $referentsPedagogiques = [];
+        $formation = $parcours->getFormation();
+        $localisation = null;
         if ($parcours->isParcoursDefaut()) { // si par défaut ou parcours uniquement alors RF et CO-RF
             // Contact de la formation
-            if ($parcours->getFormation()->getResponsableMention()) {
-                $resp = $parcours->getFormation()->getResponsableMention();
+            if ($formation?->getResponsableMention()) {
+                $resp = $formation->getResponsableMention();
                 $referentPedagogique = [
                     // Référent pédagogique
                     'type-contact' => 3,
@@ -436,8 +449,8 @@ HTML;
                 ];
                 $referentsPedagogiques[] = $referentPedagogique;
             }
-            if ($parcours->getFormation()->getCoResponsable()) {
-                $coResp = $parcours->getFormation()->getCoResponsable();
+            if ($formation?->getCoResponsable()) {
+                $coResp = $formation->getCoResponsable();
                 $coReferentPedagogique = [
                     // Référent pédagogique
                     'type-contact' => 3,
@@ -450,20 +463,20 @@ HTML;
                 $referentsPedagogiques[] = $coReferentPedagogique;
             }
             //gestion du parcours par défaut, il faut reprendre les infs de la formation dans ce cas
-            $resultatsAttendus = $this->cleanString($parcours->getFormation()->getResultatsAttendus()) ?? 'Non renseigné.';
-            $contenuFormation = $this->cleanString($parcours->getFormation()->getContenuFormation()) ?? 'Non renseigné.';
-            $objectifFormation = $this->cleanString($parcours->getFormation()->getObjectifsFormation()) ?? 'Non renseigné.';
-            if ($parcours->getFormation()->getRythmeFormation() !== null && $parcours->getFormation()->getRythmeFormation()->getLibelle() !== null) {
-                $rythmeFormation = $parcours->getFormation()->getRythmeFormation()->getLibelle();
+            $resultatsAttendus = $this->cleanString($formation?->getResultatsAttendus()) ?? 'Non renseigné.';
+            $contenuFormation = $this->cleanString($formation?->getContenuFormation()) ?? 'Non renseigné.';
+            $objectifFormation = $this->cleanString($formation?->getObjectifsFormation()) ?? 'Non renseigné.';
+            if ($formation?->getRythmeFormation() !== null && $formation->getRythmeFormation()->getLibelle() !== null) {
+                $rythmeFormation = $formation->getRythmeFormation()->getLibelle();
             }
-            $localisation = $parcours->getFormation()->getLocalisationMention()->first();
-            if (!empty($parcours->getFormation()->getModalitesAlternance())) {
-                $modalitesAlternance = $this->cleanString($parcours->getFormation()->getModalitesAlternance());
+            $localisation = $formation?->getLocalisationMention()->first();
+            if (!empty($formation?->getModalitesAlternance())) {
+                $modalitesAlternance = $this->cleanString($formation->getModalitesAlternance());
             }
         } else {
             // Contact de la formation
-            if ($parcours->getFormation()->getResponsableMention()) {
-                $resp = $parcours->getFormation()->getResponsableMention();
+            if ($formation?->getResponsableMention()) {
+                $resp = $formation->getResponsableMention();
                 $referentPedagogique = [
                     // Référent pédagogique
                     'type-contact' => 3,
@@ -475,8 +488,8 @@ HTML;
                 ];
                 $referentsPedagogiques[$resp->getId()] = $referentPedagogique;
             }
-            if ($parcours->getFormation()->getCoResponsable()) {
-                $coResp = $parcours->getFormation()->getCoResponsable();
+            if ($formation?->getCoResponsable()) {
+                $coResp = $formation->getCoResponsable();
                 $coReferentPedagogique = [
                     // Référent pédagogique
                     'type-contact' => 3,
@@ -531,13 +544,13 @@ HTML;
             }
         }
 
-        $libelleMillesimeCatalogue = GetDpeParcours::getFromParcours($parcours)->getCampagneCollecte()->getLibelle();
+        $libelleMillesimeCatalogue = GetDpeParcours::getFromParcours($parcours)?->getCampagneCollecte()?->getLibelle() ?? '';
         $libelleMillesimeCatalogue = "Rentrée " . $libelleMillesimeCatalogue;
 
         // EXTRAS
         $extraArray = [
             'description-haut' => $this->cleanString($libelleMillesimeCatalogue . " " . $parcours->getDescriptifHautPageAffichage()),
-            'description-bas' => $this->cleanString($parcours->getDescriptifBasPageAffichage() ?? $etablissementInformation->getDescriptifBasPage()),
+            'description-bas' => $this->cleanString($parcours->getDescriptifBasPageAffichage() ?? $etablissementInformation?->getDescriptifBasPage()),
             'competences-acquises' => $this->cleanString($competencesAcquisesExtra),
             'organisation-pedagogique' => $this->cleanString($organisationPedagogique),
             'poursuite-etudes' => $this->cleanString($poursuiteEtudes),
@@ -556,6 +569,8 @@ HTML;
             // Utile pour les parcours en construction
             $localisation = null;
         }
+
+        $niveauSortie = $parcours->getFormation()?->getNiveauSortie();
 
         // Génération du XML
         $encoder = new XmlEncoder([
@@ -585,14 +600,16 @@ HTML;
                     'certification' => [
                         'code-RNCP' => $rncp
                     ],
-                    'code-niveau-sortie' => $parcours->getFormation()?->getNiveauSortie()->value ?? 0, // A CHANGER
+                    'code-niveau-sortie' => $niveauSortie !== null ? $niveauSortie->value : 0, // A CHANGER
                     'action' => [
 
                         'rythme-formation' => $rythmeFormation,
                         'code-public-vise' => '00000',
                         'niveau-entree-obligatoire' => 1,
                         'modalites-alternance' => $modalitesAlternance,
-                        'modalites-enseignement' => $parcours->getModalitesEnseignement() ? $parcours->getModalitesEnseignement()->value : 1,
+                        'modalites-enseignement' => ModaliteEnseignement::isDefined($parcours->getModalitesEnseignementValue())
+                            ? (ModaliteEnseignement::legacyCase($parcours->getModalitesEnseignementValue()) ?? ModaliteEnseignementEnum::HYBRIDE)->value
+                            : ModaliteEnseignementEnum::NON_DEFINI->value,
                         'conditions-specifiques' => $prerequis,
                         'prise-en-charge-frais-possible' => 1, // A CHANGER - 1 oui | 0 non
                         'modalites-entrees-sorties' => 0,
@@ -651,11 +668,17 @@ HTML;
     public function validateLheoSchema(string $xml): bool
     {
         libxml_use_internal_errors(true);
-        $xmlValidator = new DOMDocument('1.0', 'UTF-8');
-        $xmlValidator->loadXML($xml);
-        $isValid = $xmlValidator->schemaValidate(__DIR__ . '/../../lheo.xsd');
+        libxml_clear_errors();
+        if (trim($xml) === '') {
+            return false;
+        }
 
-        return $isValid;
+        $xmlValidator = new DOMDocument('1.0', 'UTF-8');
+        if (!$xmlValidator->loadXML($xml)) {
+            return false;
+        }
+
+        return $xmlValidator->schemaValidate(__DIR__ . '/../../lheo.xsd');
     }
 
     public function isValidLHEO(Parcours $parcours): bool
@@ -700,201 +723,114 @@ HTML;
     }
 
     /**
-     * Permet de transformer les messages d'erreurs XML en un format plus lisible
-     * @param string $message Message d'erreur XML
-     * @return string Message transformé
+     * Permet de transformer les messages d'erreurs XML en un format plus lisible.
      */
-    public function decodeErrorMessages(string $message): string
+    public function decodeErrorMessages(string $message, ?string $xml = null, ?int $line = null): string
     {
-        $decodedMessage = $message;
-        // Problème de Code ROME
-        if (preg_match("/^Element '{http:\/\/lheo.gouv.fr\/2.3}code-ROME.+$/m", $message)) {
-            $decodedMessage = preg_replace(
-                "/^Element '{http:\/\/lheo.gouv.fr\/2.3}code-ROME.+$/m",
-                'Problème de Code(s) ROME',
-                $message
-            );
-        } // Problème d'adresse
-        elseif (preg_match("/^Element '{http:\/\/lheo.gouv.fr\/2.3}adresse': Missing.+$/m", $message)) {
-            $decodedMessage = preg_replace(
-                "/^Element '{http:\/\/lheo.gouv.fr\/2.3}adresse': Missing.+$/m",
-                "Problème d'adresse",
-                $message
-            );
-        } // composante d'inscription manquante
-        elseif (preg_match("/^Element '{http:\/\/lheo.gouv.fr\/2.3}contact-organisme': Missing.+$/m", $message)) {
-            $decodedMessage = preg_replace(
-                "/^Element '{http:\/\/lheo.gouv.fr\/2.3}contact-organisme': Missing.+$/m",
-                "Problème de contact d'organisme",
-                $message
-            );
-        } // contact-formation : référents pédagogiques non renseignés
-        elseif (preg_match("/^Element '{http:\/\/lheo.gouv.fr\/2.3}contact-formation': Missing.+$/m", $message)) {
-            $decodedMessage = preg_replace(
-                "/^Element '{http:\/\/lheo.gouv.fr\/2.3}contact-formation': Missing.+$/m",
-                "Problème de référents pédagogiques (responsable(s) du parcours)",
-                $message
-            );
-        } // contenu-formation : dépassement de la longueur autorisée
-        elseif (
-            preg_match(
-                "/^Element '{http:\/\/lheo.gouv.fr\/2.3}contenu-formation': .+length of '([0-9]+)'.+exceeds.+'([0-9]+)'.+$/m",
-                $message
-            )
-        ) {
-            $decodedMessage = preg_replace(
-                "/^Element '{http:\/\/lheo.gouv.fr\/2.3}contenu-formation': .+length of '([0-9]+)'.+exceeds.+'([0-9]+)'.+$/m",
-                "Le 'contenu du parcours' a une longueur de $1 qui est supérieure au maximum de $2",
-                $message
-            );
-        } // code de niveau d'entrée non renseigné
-        elseif (
-            preg_match(
-                "/Element '{http:\/\/lheo.gouv.fr\/2.3}code-niveau-entree': .+ The value '-1'.+$/m",
-                $message
-            )
-        ) {
-            $decodedMessage = preg_replace(
-                "/Element '{http:\/\/lheo.gouv.fr\/2.3}code-niveau-entree': .+ The value '-1'.+$/m",
-                "Problème de 'code de niveau d'entrée'",
-                $message
-            );
-        } // objectif-formation non renseigné
-        elseif (
-            preg_match(
-                "/Element '{http:\/\/lheo.gouv.fr\/2.3}objectif-formation': .+ The value has a length of '0'; this underruns.+$/m",
-                $message
-            )
-        ) {
-            $decodedMessage = preg_replace(
-                "/Element '{http:\/\/lheo.gouv.fr\/2.3}objectif-formation': .+ The value has a length of '0'; this underruns.+$/m",
-                "Les objectifs de la formation de sont pas renseignés",
-                $message
-            );
-        } // objectif-formation dépassant la longueur autorisée
-        elseif (
-            preg_match(
-                "/^Element '{http:\/\/lheo.gouv.fr\/2.3}objectif-formation': .+length of '([0-9]+)'.+exceeds.+'([0-9]+)'.+$/m",
-                $message
-            )
-        ) {
-            $decodedMessage = preg_replace(
-                "/^Element '{http:\/\/lheo.gouv.fr\/2.3}objectif-formation': .+length of '([0-9]+)'.+exceeds.+'([0-9]+)'.+$/m",
-                "Les 'objectifs du parcours' ont une longueur de $1 qui est supérieure au maximum de $2",
-                $message
-            );
-        } // Résultats attendus du parcours manquants
-        elseif (
-            preg_match(
-                "/^Element '{http:\/\/lheo.gouv.fr\/2.3}resultats-attendus': .+length of '0'.+underruns.+$/m",
-                $message
-            )
-        ) {
-            $decodedMessage = preg_replace(
-                "/^Element '{http:\/\/lheo.gouv.fr\/2.3}resultats-attendus': .+length of '0'.+underruns.+$/m",
-                "Les 'résultats attendus' du parcours ne sont pas renseignés",
-                $message
-            );
-        } // Prérequis du parcours manquants
-        elseif (
-            preg_match(
-                "/^Element '{http:\/\/lheo.gouv.fr\/2.3}conditions-specifiques': .+length of '0'.+underruns.+$/m",
-                $message
-            )
-        ) {
-            $decodedMessage = preg_replace(
-                "/^Element '{http:\/\/lheo.gouv.fr\/2.3}conditions-specifiques': .+length of '0'.+underruns.+$/m",
-                "Les prérequis du parcours ne sont pas renseignés",
-                $message
-            );
-        } // Résultats attendus du parcours dépassant la longueur maximale
-        elseif (
-            preg_match(
-                "/^Element '{http:\/\/lheo.gouv.fr\/2.3}resultats-attendus': .+length of '([0-9]+)'.+exceeds.+'([0-9]+)'.+$/m",
-                $message
-            )
-        ) {
-            $decodedMessage = preg_replace(
-                "/^Element '{http:\/\/lheo.gouv.fr\/2.3}resultats-attendus': .+length of '([0-9]+)'.+exceeds.+'([0-9]+)'.+$/m",
-                "Les 'résultats attendus' du parcours ont une longueur de $1 qui est supérieure au maximum de $2",
-                $message
-            );
-        } // conditions spécifiques dépassant la longueur maximale
-        elseif (
-            preg_match(
-                "/^Element '{http:\/\/lheo.gouv.fr\/2.3}conditions-specifiques.+length of '([0-9]+)'.+exceeds.+maximum length of '([0-9]+)'/m",
-                $message
-            )
-        ) {
-            $decodedMessage = preg_replace(
-                "/^Element '{http:\/\/lheo.gouv.fr\/2.3}conditions-specifiques.+length of '([0-9]+)'.+exceeds.+maximum length of '([0-9]+)'/m",
-                "Les 'conditions spécifiques' du parcours ont une longueur de $1 qui est supérieure au maximum de $2",
-                $message
-            );
-        } elseif (
-            preg_match(
-                "/Element '{http:\/\/lheo.gouv.fr\/2.3}ligne'.+length of '([0-9]+)'; this exceeds.+maximum length of '([0-9]+)'./m",
-                $message
-            )
-        ) {
-            $decodedMessage = preg_replace(
-                "/Element '{http:\/\/lheo.gouv.fr\/2.3}ligne'.+length of '([0-9]+)'; this exceeds.+maximum length of '([0-9]+)'./m",
-                "Une adresse postale a une longueur de $1 qui est supérieure au maximum de $2",
-                $message
-            );
-        } elseif (
-            preg_match(
-                "/Element '{http:\/\/lheo.gouv.fr\/2.3}codepostal'.+length of '([0-9]+)'; this underruns.+minimum length of '([0-9]+)'./m",
-                $message
-            )
-        ) {
-            $decodedMessage = preg_replace(
-                "/Element '{http:\/\/lheo.gouv.fr\/2.3}codepostal'.+length of '([0-9]+)'; this underruns.+minimum length of '([0-9]+)'./m",
-                "Un code postal a une longueur de $1 qui est inférieure à 5",
-                $message
-            );
-        } elseif (
-            preg_match(
-                "/Element '{http:\/\/lheo.gouv.fr\/2.3}ville'.+length of '([0-9]+)'; this underruns.+minimum length of '([0-9]+)'./m",
-                $message
-            )
-        ) {
-            $decodedMessage = preg_replace(
-                "/Element '{http:\/\/lheo.gouv.fr\/2.3}ville'.+length of '([0-9]+)'; this underruns.+minimum length of '([0-9]+)'./m",
-                "Une 'ville' (contact du parcours ou composante) a une longueur de $1 qui est inférieure au minimum de $2",
-                $message
-            );
-        }
-
-        return $decodedMessage;
+        return $this->errorTranslator->translate($message, $xml, $line);
     }
 
+    /**
+     * Retourne le rapport complet de conformité LHEO pour un parcours.
+     *
+     * @return array{
+     *     valid: bool,
+     *     schema_errors: list<string>,
+     *     schema_error_details: list<array{message: string, where: ?string, tag: ?string, raw: string}>,
+     *     text_warnings: list<string>
+     * }
+     */
+    public function getValidationReport(Parcours $parcours): array
+    {
+        $textWarnings = $this->checkTextValuesAreLongEnough($parcours);
+        $schemaErrors = [];
+        $schemaErrorDetails = [];
+        $valid = false;
+
+        libxml_clear_errors();
+        try {
+            $xml = $this->generateLheoXMLFromParcours($parcours);
+            $valid = $this->validateLheoSchema($xml);
+            if (!$valid) {
+                $seen = [];
+                foreach (libxml_get_errors() as $xmlError) {
+                    $rawMessage = trim($xmlError->message);
+                    if ($rawMessage === '') {
+                        continue;
+                    }
+                    $detail = $this->errorTranslator->translateDetailed($rawMessage, $xml, $xmlError->line > 0 ? $xmlError->line : null);
+                    $key = $detail['message'] . '|' . ($detail['where'] ?? '');
+                    if (isset($seen[$key])) {
+                        continue;
+                    }
+                    $seen[$key] = true;
+                    $schemaErrorDetails[] = $detail;
+                    $schemaErrors[] = $detail['where'] !== null && $detail['where'] !== ''
+                        ? $detail['message'] . ' — Où corriger : ' . $detail['where']
+                        : $detail['message'];
+                }
+                if ($schemaErrors === []) {
+                    $fallback = 'Le flux LHEO du parcours ne respecte pas le schéma XSD.';
+                    $schemaErrors[] = $fallback;
+                    $schemaErrorDetails[] = [
+                        'message' => $fallback,
+                        'where' => null,
+                        'tag' => null,
+                        'raw' => '',
+                    ];
+                }
+            }
+        } catch (\Throwable $exception) {
+            $valid = false;
+            $errMsg = 'Erreur lors de la vérification LHEO : ' . $exception->getMessage();
+            $schemaErrors = [$errMsg];
+            $schemaErrorDetails = [[
+                'message' => $errMsg,
+                'where' => null,
+                'tag' => null,
+                'raw' => $exception->getMessage(),
+            ]];
+        } finally {
+            libxml_clear_errors();
+        }
+
+        return [
+            'valid' => $valid,
+            'schema_errors' => $schemaErrors,
+            'schema_error_details' => $schemaErrorDetails,
+            'text_warnings' => array_values($textWarnings),
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
     public function checkTextValuesAreLongEnough(Parcours $parcours): array
     {
         $errorMessageArray = [];
-        if (mb_strlen($parcours->getPoursuitesEtudes()) < 12) {
+        if (mb_strlen($parcours->getPoursuitesEtudes() ?? '') < 12) {
             $errorMessageArray[] = "Les poursuites d'études ne sont pas correctement renseignées. (inférieur à 12 caractères)";
         }
-        if (mb_strlen($parcours->getDebouches()) < 12) {
+        if (mb_strlen($parcours->getDebouches() ?? '') < 12) {
             $errorMessageArray[] = "Les débouchés du parcours ne sont pas correctement renseignés. (inférieur à 12 caractères)";
         }
-        if (mb_strlen($parcours->getPrerequis()) < 12) {
+        if (mb_strlen($parcours->getPrerequis() ?? '') < 12) {
             $errorMessageArray[] = "Les prérequis recommandés ne sont pas correctement renseignés. (inférieur à 12 caractères)";
         }
         if ($parcours->isHasStage()) {
-            if (mb_strlen($parcours->getStageText()) < 12) {
+            if (mb_strlen($parcours->getStageText() ?? '') < 12) {
                 $errorMessageArray[] = "La description du stage n'est pas correctement renseignée. (inférieur à 12 caractères)";
             }
         }
         if ($parcours->isHasMemoire()) {
-            if (mb_strlen($parcours->getMemoireText()) < 12) {
+            if (mb_strlen($parcours->getMemoireText() ?? '') < 12) {
                 $errorMessageArray[] = "La description du mémoire n'est pas correctement renseignée. (inférieur à 12 caractères)";
             }
         }
-        if (mb_strlen($parcours->getResultatsAttendus()) < 12 && $parcours->isParcoursDefaut() === false) {
+        if (mb_strlen($parcours->getResultatsAttendus() ?? '') < 12 && $parcours->isParcoursDefaut() === false) {
             $errorMessageArray[] = "Les résultats attendus du 'parcours' ne sont pas correctement renseignée. (inférieur à 12 caractères)";
         }
-        if (mb_strlen($parcours->getFormation()?->getResultatsAttendus()) < 12 && $parcours->isParcoursDefaut()) {
+        if (mb_strlen($parcours->getFormation()?->getResultatsAttendus() ?? '') < 12 && $parcours->isParcoursDefaut()) {
             $errorMessageArray[] = "Les résultats attendus de la 'formation' ne sont pas correctement renseignée. (inférieur à 12 caractères)";
         }
         return $errorMessageArray;

@@ -1,0 +1,85 @@
+<div class="space-y-4">
+    {% if report.valid %}
+        <twig:alerte
+                type="success"
+                message="{{ 'parcours_v2.modal_lheo_errors.valid'|trans({}, 'modal') }}"
+        />
+    {% else %}
+        <twig:alerte
+                type="danger"
+                message="{{ 'parcours_v2.modal_lheo_errors.intro'|trans({}, 'modal') }}"
+        />
+
+        {% set errorDetails = report.schema_error_details ?? [] %}
+        {% if errorDetails|length > 0 %}
+            <section
+                    class="rounded-xl border border-danger-200 bg-danger-50 p-4 dark:border-danger-800 dark:bg-danger-950">
+                <h3 class="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-danger-800 dark:text-danger-200">
+                    <twig:UX:Icon name="icon:danger:bold" class="h-4 w-4 shrink-0"/>
+                    <span>{{ 'parcours_v2.modal_lheo_errors.schema_errors_title'|trans({'%count%': errorDetails|length}, 'modal') }}</span>
+                </h3>
+                <ul class="space-y-2.5 text-sm text-danger-900 dark:text-danger-100">
+                    {% for detail in errorDetails %}
+                        <li class="rounded-lg border border-danger-200 bg-white/80 p-3 dark:border-danger-800 dark:bg-danger-900/40">
+                            <p class="font-medium">{{ detail.message }}</p>
+                            {% if detail.where %}
+                                <p class="mt-1 text-xs text-danger-700 dark:text-danger-300">
+                                    <strong>{{ 'parcours_v2.modal_lheo_errors.where_prefix'|trans({}, 'modal') }}</strong>
+                                    {{ detail.where }}
+                                </p>
+                            {% endif %}
+                            {% if detail.raw %}
+                                <details class="mt-1.5 text-xs text-secondary-600 dark:text-secondary-400">
+                                    <summary class="cursor-pointer hover:underline">
+                                        {{ 'parcours_v2.modal_lheo_errors.raw_toggle'|trans({}, 'modal') }}
+                                        {% if detail.tag %}({{ detail.tag }}){% endif %}
+                                    </summary>
+                                    <code class="mt-1 block break-all rounded bg-secondary-100 px-2 py-1 font-mono text-[11px] text-secondary-800 dark:bg-secondary-800 dark:text-secondary-200">{{ detail.raw }}</code>
+                                </details>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% elseif report.schema_errors|length > 0 %}
+            <section
+                    class="rounded-xl border border-danger-200 bg-danger-50 p-4 dark:border-danger-800 dark:bg-danger-950">
+                <h3 class="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-danger-800 dark:text-danger-200">
+                    <twig:UX:Icon name="icon:danger:bold" class="h-4 w-4 shrink-0"/>
+                    <span>{{ 'parcours_v2.modal_lheo_errors.schema_errors_title'|trans({'%count%': report.schema_errors|length}, 'modal') }}</span>
+                </h3>
+                <ul class="list-disc space-y-1.5 pl-5 text-sm text-danger-800 dark:text-danger-200">
+                    {% for errorMessage in report.schema_errors %}
+                        <li>{{ errorMessage }}</li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% endif %}
+    {% endif %}
+
+    {% if report.text_warnings|length > 0 %}
+        <section
+                class="rounded-xl border border-warning-200 bg-warning-50 p-4 dark:border-warning-800 dark:bg-warning-950">
+            <h3 class="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-warning-800 dark:text-warning-200">
+                <twig:UX:Icon name="icon:warning:bold" class="h-4 w-4 shrink-0"/>
+                <span>{{ 'parcours_v2.modal_lheo_errors.text_warnings_title'|trans({'%count%': report.text_warnings|length}, 'modal') }}</span>
+            </h3>
+            <ul class="list-disc space-y-1.5 pl-5 text-sm text-warning-800 dark:text-warning-200">
+                {% for warningMessage in report.text_warnings %}
+                    <li>{{ warningMessage }}</li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
+
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+        <a href="{{ path('app_parcours_lheo_translation_guide') }}"
+           target="_blank"
+           rel="noopener noreferrer"
+           class="inline-flex items-center gap-1.5 font-semibold text-primary-600 hover:underline dark:text-primary-400">
+            <twig:UX:Icon name="ph:book-open-text" class="h-4 w-4 shrink-0"/>
+            <span>{{ 'parcours_v2.modal_lheo_errors.guide_link'|trans({}, 'modal') }}</span>
+            <twig:UX:Icon name="ph:arrow-square-out-light" class="h-3.5 w-3.5 shrink-0"/>
+        </a>
+    </div>
+</div>

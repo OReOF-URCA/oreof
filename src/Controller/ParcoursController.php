@@ -32,6 +32,7 @@ use App\Form\ParcoursType;
 use App\Repository\ElementConstitutifRepository;
 use App\Repository\ParcoursRepository;
 use App\Repository\ProfilRepository;
+use App\Service\LheoErrorTranslator;
 use App\Service\LheoXML;
 use App\Service\LheoXMLv2;
 use App\Service\VersioningParcours;
@@ -553,74 +554,40 @@ class ParcoursController extends BaseController
     }
 
     #[IsGranted('ROLE_ADMIN')]
-    #[Route('/check/lheo_invalid_list', name: 'app_parcours_lheo_invalid_list')]
-    public function getInvalidXmlLheoList(
-        LheoXML            $lheoXML,
+    #[Route('/check/lheo_invalid_list', name: 'app_parcours_lheo_invalid_list', methods: ['GET'])]
+    public function getInvalidXmlLheoList(): Response
+    {
+        return $this->render('lheo/list.html.twig');
+    }
+
+    #[IsGranted('ROLE_ADMIN')]
+    #[Route('/check/lheo_invalid_list/contenu', name: 'app_parcours_lheo_invalid_list_content', methods: ['GET'])]
+    public function getInvalidXmlLheoListContent(
+        Request $request,
+        LheoXMLv2 $lheoXML,
         ParcoursRepository $parcoursRepo
     ): Response {
-//        $parcoursList = [
-//            ...$parcoursRepo->findByTypeValidation($this->getCampagneCollecte(), 'valide_pour_publication'),
-//            ...$parcoursRepo->findByTypeValidation($this->getCampagneCollecte(), 'publie'),
-//            ...$parcoursRepo->findByTypeValidation($this->getCampagneCollecte(), 'valide_a_publier')
-//        ];
+        $errorArray = $this->buildInvalidXmlLheoList($lheoXML, $parcoursRepo);
 
-        $parcoursList = $parcoursRepo->findAllByCampagneCollecte($this->getCampagneCollecte());
-
-        $errorArray = [];
-        foreach ($parcoursList as $p) {
-            $erreursChampsParcours = $lheoXML->checkTextValuesAreLongEnough($p);
-            if ($lheoXML->isValidLHEO($p) === false || count($erreursChampsParcours) > 0) {
-                $xmlErrorArray = [];
-                foreach (libxml_get_errors() as $xmlError) {
-                    $xmlErrorArray[] = $lheoXML->decodeErrorMessages($xmlError->message);
-                }
-                $xmlErrorArray = array_merge($xmlErrorArray, $erreursChampsParcours);
-                $errorArray[] = [
-                    'id' => $p->getId(),
-                    'parcours_libelle' => $p->getLibelle(),
-                    'etatParcours' => GetDpeParcours::getFromParcours($p)?->getEtatValidation(),
-                    'formation_libelle' => $p->getFormation()?->getMention()?->getLibelle(),
-                    'type_formation_libelle' => $p->getFormation()?->getTypeDiplome()?->getLibelle(),
-                    'xml_errors' => $xmlErrorArray
-                ];
-                libxml_clear_errors();
-            }
+        if ($request->headers->has('Turbo-Frame')) {
+            return $this->render('lheo/_list_content.html.twig', [
+                'errorArray' => $errorArray,
+            ]);
         }
 
         return $this->render('lheo/list.html.twig', [
-            'errorArray' => $errorArray
+            'errorArray' => $errorArray,
         ]);
     }
 
     #[IsGranted('ROLE_ADMIN')]
     #[Route('/check/lheo_invalid_export', name: 'app_parcours_lheo_invalid_export')]
     public function exportInvalidXmlLheoList(
-        LheoXML            $lheoXML,
+        LheoXMLv2 $lheoXML,
         ParcoursRepository $parcoursRepo
     ): Response {
         //todo: a basculer avec HtmlSpreadsheetBundle
-        $parcoursList = $parcoursRepo->findAllByCampagneCollecte($this->getCampagneCollecte());
-
-        $errorArray = [];
-        foreach ($parcoursList as $p) {
-            $erreursChampsParcours = $lheoXML->checkTextValuesAreLongEnough($p);
-            if ($lheoXML->isValidLHEO($p) === false || count($erreursChampsParcours) > 0) {
-                $xmlErrorArray = [];
-                foreach (libxml_get_errors() as $xmlError) {
-                    $xmlErrorArray[] = $lheoXML->decodeErrorMessages($xmlError->message);
-                }
-                $xmlErrorArray = array_merge($xmlErrorArray, $erreursChampsParcours);
-                $errorArray[] = [
-                    'id' => $p->getId(),
-                    'parcours_libelle' => $p->getLibelle(),
-                    'etatParcours' => GetDpeParcours::getFromParcours($p)?->getEtatValidation(),
-                    'formation_libelle' => $p->getFormation()?->getMention()?->getLibelle(),
-                    'type_formation_libelle' => $p->getFormation()?->getTypeDiplome()?->getLibelle(),
-                    'xml_errors' => $xmlErrorArray
-                ];
-                libxml_clear_errors();
-            }
-        }
+        $errorArray = $this->buildInvalidXmlLheoList($lheoXML, $parcoursRepo);
 
         $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
@@ -695,6 +662,86 @@ class ParcoursController extends BaseController
             'Content-Disposition' => 'attachment; filename="' . $downloadName . '"',
             'Cache-Control' => 'max-age=0',
         ]);
+    }
+
+    #[IsGranted('IS_AUTHENTICATED_FULLY')]
+    #[Route('/check/lheo_traduction', name: 'app_parcours_lheo_translation_guide', methods: ['GET'])]
+    public function lheoTranslationGuide(
+        Request             $request,
+        LheoErrorTranslator $errorTranslator
+    ): Response
+    {
+        $catalog = $errorTranslator->getCatalog();
+        $search = trim((string)$request->query->get('q', ''));
+        $selectedCategory = trim((string)$request->query->get('categorie', ''));
+
+        $categories = [];
+        foreach ($catalog as $entry) {
+            $categories[$entry['category']] = true;
+        }
+        $categories = array_keys($categories);
+
+        $filteredCatalog = [];
+        foreach ($catalog as $tag => $entry) {
+            if ($selectedCategory !== '' && $entry['category'] !== $selectedCategory) {
+                continue;
+            }
+            if ($search !== '') {
+                $haystack = mb_strtolower($tag . ' ' . $entry['label'] . ' ' . $entry['rule'] . ' ' . $entry['where'] . ' ' . $entry['category']);
+                if (!str_contains($haystack, mb_strtolower($search))) {
+                    continue;
+                }
+            }
+            $filteredCatalog[$tag] = $entry;
+        }
+
+        return $this->render('lheo/translation_guide.html.twig', [
+            'catalog' => $filteredCatalog,
+            'totalCount' => count($catalog),
+            'categories' => $categories,
+            'selectedCategory' => $selectedCategory,
+            'search' => $search,
+        ]);
+    }
+
+    /**
+     * @return list<array{
+     *     id: int|null,
+     *     parcours_libelle: string|null,
+     *     etatParcours: array<string, mixed>,
+     *     formation_libelle: string|null,
+     *     type_formation_libelle: string|null,
+     *     xml_errors: list<string>,
+     *     schema_error_details: list<array{message: string, where: ?string, tag: ?string, raw: string}>,
+     *     text_warnings: list<string>
+     * }>
+     */
+    private function buildInvalidXmlLheoList(
+        LheoXMLv2          $lheoXML,
+        ParcoursRepository $parcoursRepo
+    ): array
+    {
+        $parcoursList = $parcoursRepo->findAllByCampagneCollecte($this->getCampagneCollecte());
+
+        $errorArray = [];
+        foreach ($parcoursList as $p) {
+            $report = $lheoXML->getValidationReport($p);
+            $xmlErrorArray = array_merge($report['schema_errors'], $report['text_warnings']);
+            if (!$report['valid'] || count($xmlErrorArray) > 0) {
+                $errorArray[] = [
+                    'id' => $p->getId(),
+                    'parcours_libelle' => $p->getLibelle(),
+                    'etatParcours' => GetDpeParcours::getFromParcours($p)?->getEtatValidation() ?? [],
+                    'formation_libelle' => $p->getFormation()?->getMention()?->getLibelle(),
+                    'type_formation_libelle' => $p->getFormation()?->getTypeDiplome()?->getLibelle(),
+                    'xml_errors' => $xmlErrorArray,
+                    'schema_error_details' => $report['schema_error_details'],
+                    'text_warnings' => $report['text_warnings'],
+                ];
+            }
+        }
+
+        return $errorArray;
     }
 
     #[IsGranted("ROLE_ADMIN")]

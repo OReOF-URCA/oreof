@@ -82,12 +82,14 @@ final class CoherenceBadge
 
     public function getStreamMarkerClass(): string
     {
+        $suffix = $this->clickable ? '' : '-static';
+
         if ($this->parcours !== null && $this->parcours->getId() !== null) {
-            return 'js-coherence-badge-parcours-' . $this->parcours->getId();
+            return 'js-coherence-badge-parcours-' . $this->parcours->getId() . $suffix;
         }
 
         if ($this->ficheMatiere !== null && $this->ficheMatiere->getId() !== null) {
-            return 'js-coherence-badge-fiche-' . $this->ficheMatiere->getId();
+            return 'js-coherence-badge-fiche-' . $this->ficheMatiere->getId() . $suffix;
         }
 
         return '';

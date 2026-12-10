@@ -17,11 +17,41 @@ export default class extends Controller {
     },
   }
 
-  static targets = ['counter', 'actions', 'trigger', 'recap']
+    static targets = ['counter', 'actions', 'trigger', 'recap', 'selectAll']
 
   currentActionLabel = 'Action en lot'
+    _boundTables = new WeakSet()
 
   connect () {
+      this.element.querySelectorAll('table').forEach((tableEl) => {
+          if (tableEl._uxDataTable) {
+              this._bindTable(tableEl._uxDataTable)
+          }
+      })
+      this.refresh()
+  }
+
+    onDataTableConnect(event) {
+        this._bindTable(event?.detail?.table)
+        this.refresh()
+    }
+
+    _bindTable(table) {
+        if (!table || typeof table.on !== 'function' || this._boundTables.has(table)) {
+            return
+        }
+
+        this._boundTables.add(table)
+        table.on('draw.dt', () => this.refresh())
+    }
+
+    toggleAll(event) {
+        const checked = Boolean(event?.target?.checked)
+        this.element.querySelectorAll(this.selectionClassValue).forEach((checkbox) => {
+            if (!checkbox.disabled) {
+                checkbox.checked = checked
+            }
+        })
     this.refresh()
   }
 
@@ -32,6 +62,14 @@ export default class extends Controller {
     if (this.hasCounterTarget) {
       this.counterTarget.innerText = `${selectedCount} élément${selectedCount > 1 ? 's' : ''} selectionné${selectedCount > 1 ? 's' : ''}`
     }
+
+      if (this.hasSelectAllTarget) {
+          const items = Array.from(this.element.querySelectorAll(this.selectionClassValue)).filter((cb) => !cb.disabled)
+          const allChecked = items.length > 0 && items.every((cb) => cb.checked)
+          this.selectAllTarget.disabled = items.length === 0
+          this.selectAllTarget.checked = allChecked
+          this.selectAllTarget.indeterminate = !allChecked && selectedCount > 0
+      }
 
     if (this.hasTriggerTarget) {
       this.triggerTargets.forEach((button) => {
@@ -129,6 +167,11 @@ export default class extends Controller {
     this.element.querySelectorAll(this.selectionClassValue).forEach((checkbox) => {
       checkbox.checked = false
     })
+
+      if (this.hasSelectAllTarget) {
+          this.selectAllTarget.checked = false
+          this.selectAllTarget.indeterminate = false
+      }
 
     const allCheckbox = this.element.querySelector('#validation-dpe-all')
     if (allCheckbox) {

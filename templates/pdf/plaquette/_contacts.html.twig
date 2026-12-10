@@ -1,35 +1,35 @@
+{% set caches = masques.contacts|default([]) %}
+{% set monoParcours = formation.isHasParcours == false and formation.parcours|length == 1 %}
+{% set responsables = monoParcours
+    ? {'Responsable de formation': parcours.formation.responsableMention, 'Co-responsable de formation': parcours.formation.coResponsable}
+    : {'Responsable du parcours': parcours.respParcours, 'Co-responsable du parcours': parcours.coResponsable} %}
 <div class="col-12">
     <dl>
-        {% if formation.isHasParcours == false and formation.parcours|length == 1 %}
-            <p><strong>Responsable de formation</strong>
-                : {{ parcours.formation.responsableMention != null ? parcours.formation.responsableMention.display : 'Non concerné' }}
-            </p>
-            <p><strong>Co-responsable de formation</strong>
-                : {{ parcours.formation.coResponsable != null ? parcours.formation.coResponsable.display : 'Non concerné' }}
-            </p>
-        {% else %}
-            <p><strong>Responsable du parcours</strong>
-                : {{ parcours.respParcours != null ? parcours.respParcours.display : 'Non concerné' }}</p>
-            <p><strong>Email</strong>
-                : {{ parcours.respParcours != null ? parcours.respParcours.email : 'Non concerné' }}</p>
-            {% if parcours.coResponsable != null %}
-                <p><strong>Co-responsable du parcours</strong>
-                    : {{ parcours.coResponsable != null ? parcours.coResponsable.display : 'Non concerné' }}</p>
-                <p><strong>Email</strong>
-                    : {{ parcours.coResponsable != null ? parcours.coResponsable.email : 'Non concerné' }}</p>
+        {% for role, personne in responsables %}
+            {% if personne is not null %}
+                {% if 'responsables' not in caches %}
+                    <p><strong>{{ role }}</strong> : {{ personne.display }}</p>
+                {% endif %}
+                {% if 'emails' not in caches and personne.email %}
+                    <p><strong>Email</strong> : {{ personne.email }}</p>
+                {% endif %}
             {% endif %}
-        {% endif %}
-        <p><strong>Coordonnées secrétariat</strong> : {{ parcours.coordSecretariat|raw }}</p>
-    </dl>
-    <div class="row">
-        {% for contact in parcours.contacts %}
-            <div class="col-4">
-                <strong>{{ contact.denomination }}</strong>
-                <p>{{ contact.display }}</p>
-                <p>{{ contact.telephone|tel_format }}</p>
-                <p>{{ contact.email|mailto }}</p>
-                <p>{{ contact.adresse != null ? contact.adresse.display|raw : 'Pas d\'adresse' }}</p>
-            </div>
         {% endfor %}
-    </div>
+        {% if 'secretariat' not in caches and parcours.coordSecretariat|texte_renseigne %}
+            <p><strong>Coordonnées secrétariat</strong> : {{ parcours.coordSecretariat|raw }}</p>
+        {% endif %}
+    </dl>
+    {% if 'autresContacts' not in caches %}
+        <div class="row">
+            {% for contact in parcours.contacts %}
+                <div class="col-4">
+                    <strong>{{ contact.denomination }}</strong>
+                    <p>{{ contact.display }}</p>
+                    {% if contact.telephone %}<p>{{ contact.telephone|tel_format }}</p>{% endif %}
+                    {% if contact.email %}<p>{{ contact.email|mailto }}</p>{% endif %}
+                    {% if contact.adresse is not null %}<p>{{ contact.adresse.display|raw }}</p>{% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
 </div>

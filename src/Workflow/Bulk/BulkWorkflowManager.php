@@ -13,7 +13,10 @@ use App\Repository\ChangeRfRepository;
 use App\Repository\DpeParcoursRepository;
 use App\Repository\FicheMatiereRepository;
 use App\Service\CampagneAccessibilityService;
+use App\Service\Offre\RemplissageSuspension;
 use App\Service\SecureUploadService;
+use Dannebicque\WorkflowOperationsBundle\Exception\OperationNotExecutableException;
+use Dannebicque\WorkflowOperationsBundle\Model\OperationStatus;
 use Dannebicque\WorkflowOperationsBundle\Operation\OperationContextNormalizer;
 use Dannebicque\WorkflowOperationsBundle\Operation\WorkflowOperationExecutor;
 use Doctrine\ORM\EntityManagerInterface;
@@ -206,19 +209,33 @@ final readonly class BulkWorkflowManager
                     input: $input,
                 )->withRuntime($runtime);
 
-                $this->operationExecutor->execute($workflow, $subject, $transitionName, $context);
-                $this->dispatchHistory(
-                    $subject,
-                    $actor,
-                    $previousPlace,
-                    (string) ($metadata['type'] ?? 'valide'),
-                    $request,
-                    $input,
-                    $runtime,
-                );
-                $this->entityManager->flush();
+                $runItem = function () use ($workflow, $subject, $transitionName, $context, $actor, $previousPlace, $metadata, $request, $input, $runtime): void {
+                    $this->operationExecutor->execute($workflow, $subject, $transitionName, $context);
+                    $this->dispatchHistory(
+                        $subject,
+                        $actor,
+                        $previousPlace,
+                        (string)($metadata['type'] ?? 'valide'),
+                        $request,
+                        $input,
+                        $runtime,
+                    );
+                    $this->entityManager->flush();
+                };
+
+                if (self::CHANGE_RF === $workflowName) {
+                    RemplissageSuspension::sansRecalcul($runItem);
+                } else {
+                    $runItem();
+                }
 
                 $processed[] = ['id' => $id, 'label' => $label];
+            } catch (OperationNotExecutableException $exception) {
+                $rejected[] = [
+                    'id' => $id,
+                    'label' => $label,
+                    'message' => $this->formatNotExecutableMessage($workflowName, $transitionName, $subject, $exception),
+                ];
             } catch (\Throwable $exception) {
                 $rejected[] = [
                     'id' => $id,
@@ -229,6 +246,69 @@ final readonly class BulkWorkflowManager
         }
 
         return new BulkWorkflowResult($processed, $rejected);
+    }
+
+    private function formatNotExecutableMessage(
+        string                            $workflowName,
+        string                            $transitionName,
+        DpeParcours|FicheMatiere|ChangeRf $subject,
+        OperationNotExecutableException   $exception,
+    ): string
+    {
+        $inspection = $exception->inspection;
+
+        if (OperationStatus::Forbidden === $inspection->status) {
+            return 'Vous n’êtes pas autorisé à exécuter cette opération sur cet élément.';
+        }
+
+        if (OperationStatus::Blocked === $inspection->status) {
+            $messages = [];
+            foreach ($inspection->blockers as $blocker) {
+                if (!$blocker->isBlocking()) {
+                    continue;
+                }
+
+                $replacements = [];
+                foreach ($blocker->parameters as $key => $value) {
+                    if (is_scalar($value)) {
+                        $replacements[(string)$key] = (string)$value;
+                    }
+                }
+
+                $messages[] = [] !== $replacements
+                    ? strtr($blocker->message, $replacements)
+                    : $blocker->message;
+            }
+
+            if ([] !== $messages) {
+                return implode(' ', array_unique($messages));
+            }
+        }
+
+        if (self::DPE_PARCOURS_PUBLICATION === $workflowName && $subject instanceof DpeParcours) {
+            $validationPlace = $subject->getEtatValidationPlace() ?? 'inconnu';
+            if (
+                in_array($transitionName, ['programmer_publication_offre', 'publier_offre', 'programmer_republication_offre', 'republier_offre'], true)
+                && !$subject->isEligiblePublicationOffre()
+            ) {
+                return sprintf(
+                    'Parcours non éligible à la publication de l’offre dans son état de validation actuel (%s).',
+                    $validationPlace,
+                );
+            }
+
+            if (
+                in_array($transitionName, ['programmer_publication_maquettes', 'publier_maquettes'], true)
+                && !$subject->isEligiblePublicationMaquettes()
+            ) {
+                return sprintf(
+                    'Parcours non éligible à la publication des maquettes dans son état de validation actuel (%s).',
+                    $validationPlace,
+                );
+            }
+        }
+
+        return 'Cette action n’est pas disponible dans l’état actuel de cet élément.';
     }
 
     private function workflow(string $workflowName): WorkflowInterface

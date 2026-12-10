@@ -65,6 +65,23 @@ final class CoherenceAccessTest extends WebTestCase
         $client->request('GET', '/coherence/parcours/' . $parcours->getId());
         self::assertResponseIsSuccessful();
 
+        $frameId = 'coherence_parcours_diag_' . $parcours->getId();
+        $client->request(
+            'GET',
+            '/coherence/parcours/' . $parcours->getId() . '?frame=' . $frameId,
+            [],
+            [],
+            [
+                'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html, application/xhtml+xml',
+                'HTTP_TURBO_FRAME' => $frameId,
+            ]
+        );
+        self::assertResponseIsSuccessful();
+        $frameContent = (string)$client->getResponse()->getContent();
+        self::assertStringContainsString('<turbo-frame id="' . $frameId . '"', $frameContent);
+        self::assertStringNotContainsString('target="modal_body"', $frameContent);
+        self::assertStringContainsString('name="frame" value="' . $frameId . '"', $frameContent);
+
         $client->request('GET', '/coherence/fiche-matiere/' . $fiche->getId());
         self::assertResponseIsSuccessful();
 

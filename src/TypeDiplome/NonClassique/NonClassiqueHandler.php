@@ -139,7 +139,8 @@ final class NonClassiqueHandler extends AbstractTypeDiplomeHandler
         bool     $withBcc = true
     ): StructureParcours
     {
-        $structure = new StructureParcours();
+        $structure = new StructureParcours($withEcts, $withBcc);
+        $structure->parcours = $parcours;
         // No semester structure — just store duration info for display
         $structure->dureeParcours = $parcours->getDureeParcours();
         $structure->dureeParcoursUnite = $parcours->getDureeParcoursUnite();

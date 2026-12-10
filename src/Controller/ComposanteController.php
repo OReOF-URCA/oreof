@@ -71,6 +71,8 @@ class ComposanteController extends BaseController
         SecureUploadService $secureUploadService,
         EntityManagerInterface $em,
     ): RedirectResponse {
+        $this->denyUnlessCanModifyLogo($composante, $request);
+
         $file = $request->files->get('logo');
         if ($file instanceof UploadedFile) {
             try {
@@ -95,10 +97,13 @@ class ComposanteController extends BaseController
 
     #[Route('/composante/{composante<\d+>}/logo/supprimer', name: 'app_composante_logo_delete', methods: ['POST'])]
     public function deleteLogo(
+        Request $request,
         Composante $composante,
         EntityManagerInterface $em,
         Filesystem $filesystem,
     ): RedirectResponse {
+        $this->denyUnlessCanModifyLogo($composante, $request);
+
         if ($composante->getLogo()) {
             $filePath = $this->getParameter('kernel.project_dir') . '/public/uploads/logos/' . $composante->getLogo();
             if ($filesystem->exists($filePath)) {
@@ -113,6 +118,15 @@ class ComposanteController extends BaseController
         }
 
         return $this->redirectToRoute('app_composante', ['composante' => $composante->getId()]);
+    }
+
+    private function denyUnlessCanModifyLogo(Composante $composante, Request $request): void
+    {
+        $this->denyAccessUnlessGranted('EDIT', $composante);
+
+        if (!$this->isCsrfTokenValid('composante_logo_' . $composante->getId(), (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException('Jeton CSRF invalide.');
+        }
     }
 
 

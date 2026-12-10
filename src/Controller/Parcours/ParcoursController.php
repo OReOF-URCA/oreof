@@ -15,6 +15,7 @@ use App\Entity\Annee;
 use App\Entity\Parcours;
 use App\Entity\SemestreParcours;
 use App\DTO\ParcoursDuplicationConfig;
+use App\DTO\TranslatableKey;
 use App\Enums\ValidationStatusEnum;
 use App\Form\ParcoursDuplicationType;
 use App\Form\ParcoursStep1Type;
@@ -27,7 +28,8 @@ use App\Navigation\Breadcrumb\Attribute\Breadcrumb;
 use App\Navigation\Breadcrumb\Breadcrumb as BreadcrumbService;
 use App\Repository\ParcoursTabStateRepository;
 use App\Repository\ValidationIssueRepository;
-use App\Service\LheoXML;
+use App\Service\DeleteExceptionFormatter;
+use App\Service\LheoXMLv2;
 use App\Service\Parcours\ParcoursAccessExplainer;
 use App\Service\Parcours\ParcoursDeleteService;
 use App\Service\Parcours\ParcoursDuplicationService;
@@ -40,6 +42,7 @@ use App\Utils\Access;
 use App\Utils\TurboStreamResponseFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Jfcherng\Diff\DiffHelper;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -48,6 +51,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Throwable;
 
 #[Route('/parcours/v2', name: 'parcours_v2_')]
 class ParcoursController extends BaseController
@@ -132,7 +136,6 @@ class ParcoursController extends BaseController
     public function voir(
         Request                $request,
         Parcours               $parcours,
-        LheoXML                $lheoXML,
         VersioningParcours     $versioningParcours,
         VersioningFormation    $versioningFormation,
         BreadcrumbService      $breadcrumb,
@@ -201,7 +204,6 @@ class ParcoursController extends BaseController
             'typeDiplome' => $typeDiplome,
             'hasParcours' => $formation->isHasParcours(),
             'typeD' => $typeD,
-            'lheoXML' => $lheoXML,
             'cssDiff' => $cssDiff,
             'stringDifferencesParcours' => $textDifferencesParcours,
             'stringDifferencesParcoursCampagne' => $textDifferencesParcoursCampagne,
@@ -213,6 +215,54 @@ class ParcoursController extends BaseController
             'displayComparaison' => $displayComparaison,
             'canSeeDifferences' => $canSeeDifferences,
         ]);
+    }
+
+    #[Route('/{parcours}/lheo-statut', name: 'lheo_status', methods: ['GET'])]
+    public function lheoStatus(Parcours $parcours): Response
+    {
+        $canAccess = false;
+        if ($this->isGranted('SHOW', $parcours)
+            || ($parcours->getFormation()?->isClassique() === false && $this->isGranted('ROLE_SAISIE_FORM_GENERIQUE_DIRECTION'))
+        ) {
+            $canAccess = true;
+        }
+        if (!$canAccess) {
+            throw $this->createAccessDeniedException('Vous n\'avez pas accès à ce parcours.');
+        }
+
+        return $this->render('parcours_v2/_lheo_status_frame.html.twig', [
+            'parcours' => $parcours,
+        ]);
+    }
+
+    #[Route('/{parcours}/lheo-erreurs', name: 'lheo_errors', methods: ['GET'])]
+    public function lheoErrors(
+        Parcours                   $parcours,
+        LheoXMLv2                  $lheoXML,
+        TurboStreamResponseFactory $turboStream,
+    ): Response
+    {
+        $canAccess = false;
+        if ($this->isGranted('SHOW', $parcours)
+            || ($parcours->getFormation()?->isClassique() === false && $this->isGranted('ROLE_SAISIE_FORM_GENERIQUE_DIRECTION'))
+        ) {
+            $canAccess = true;
+        }
+        if (!$canAccess) {
+            throw $this->createAccessDeniedException('Vous n\'avez pas accès à ce parcours.');
+        }
+
+        $report = $lheoXML->getValidationReport($parcours);
+
+        return $turboStream->streamOpenModalFromTemplates(
+            new TranslatableKey('parcours_v2.modal_lheo_errors.title', ['%libelle%' => $parcours->getDisplay()], 'modal'),
+            new TranslatableKey('parcours_v2.modal_lheo_errors.subtitle', ['%formation%' => $parcours->getFormation()?->getDisplay() ?? ''], 'modal'),
+            'parcours_v2/_modal_lheo_errors.html.twig',
+            [
+                'parcours' => $parcours,
+                'report' => $report,
+            ]
+        );
     }
 
     #[Route('/{parcours}/modifier/annee/{annee}', name: 'annee')]
@@ -568,6 +618,7 @@ class ParcoursController extends BaseController
         ParcoursDeleteService $deleteService,
         TurboStreamResponseFactory $turboStream,
         EntityManagerInterface $entityManager,
+        LoggerInterface $logger,
     ): Response {
         $this->denyAccessUnlessGranted('ROLE_ADMIN');
 
@@ -612,7 +663,26 @@ class ParcoursController extends BaseController
         $libelle = $parcours->getLibelle();
         $parcoursId = $parcours->getId();
 
-        $deleteService->delete($parcours, $force);
+        try {
+            $deleteService->delete($parcours, $force);
+        } catch (Throwable $e) {
+            $logger->error(
+                'Échec de la suppression du parcours ID {id} ({libelle}) : {error}',
+                [
+                    'id' => $parcoursId,
+                    'libelle' => $libelle,
+                    'error' => $e->getMessage(),
+                    'exception' => $e,
+                ]
+            );
+            $errorMsg = DeleteExceptionFormatter::format($libelle ?? ('Parcours #' . $parcoursId), $e);
+            if ($isTurbo) {
+                return $turboStream->streamToastError($errorMsg);
+            }
+            $this->addFlash('danger', $errorMsg);
+
+            return $this->redirectToRoute('parcours_v2_supprimer', ['parcours' => $parcoursId]);
+        }
 
         $flashMsg = sprintf('Le parcours « %s » a été définitivement supprimé.', $libelle);
         $this->addFlash('success', $flashMsg);

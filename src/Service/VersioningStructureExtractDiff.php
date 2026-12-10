@@ -65,7 +65,10 @@ class VersioningStructureExtractDiff
                 $this->compareSemestre($semestre, $this->dtoNouveau->semestres[$ordreSemestre], $ordreSemestre);
             }
         }
-        $this->diff['heuresEctsFormation'] = $this->compareHeuresEctsFormation($this->dtoOrigine->heuresEctsFormation, $this->dtoNouveau->heuresEctsFormation);
+        $this->diff['heuresEctsFormation'] = $this->compareHeuresEctsFormation(
+            $this->dtoOrigine->heuresEctsFormation ?? new HeuresEctsFormation(),
+            $this->dtoNouveau->heuresEctsFormation ?? new HeuresEctsFormation()
+        );
     }
 
     private function compareSemestre(

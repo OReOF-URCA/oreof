@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Service;
 
 use App\DTO\FormationDeleteAnalysis;
+use App\Entity\ButApprentissageCritique;
+use App\Entity\ButCompetence;
+use App\Entity\ButNiveau;
 use App\Entity\Formation;
 use App\Entity\Mention;
 use App\Entity\Parcours;
@@ -150,5 +153,85 @@ final class FormationDeleteServiceTest extends TestCase
 
         $this->expectException(LogicException::class);
         $service->delete($formation);
+    }
+
+    public function testDeleteDetachesFormationAndButOrigineCopie(): void
+    {
+        $em = $this->createMock(EntityManagerInterface::class);
+        $security = $this->createMock(Security::class);
+
+        $formation = new Formation(null);
+        $formationCopieN1 = new Formation(null);
+        $formationCopieN1->setFormationOrigineCopie($formation);
+
+        $butComp = new ButCompetence();
+        $butCompCopie = new ButCompetence();
+        $butCompCopie->setButCompetenceOrigineCopie($butComp);
+
+        $butNiveau = new ButNiveau();
+        $butComp->addButNiveau($butNiveau);
+        $butNiveauCopie = new ButNiveau();
+        $butNiveauCopie->setButNiveauOrigineCopie($butNiveau);
+
+        $butAc = new ButApprentissageCritique();
+        $butNiveau->addButApprentissageCritique($butAc);
+        $butAcCopie = new ButApprentissageCritique();
+        $butAcCopie->setButApprentissageCritiqueOrigineCopie($butAc);
+
+        $formation->addButCompetence($butComp);
+
+        $formationRepo = $this->createMock(EntityRepository::class);
+        $butCompRepo = $this->createMock(EntityRepository::class);
+        $butNiveauRepo = $this->createMock(EntityRepository::class);
+        $butAcRepo = $this->createMock(EntityRepository::class);
+        $generalRepo = $this->createMock(EntityRepository::class);
+
+        $em->method('getRepository')->willReturnCallback(function (string $class) use (
+            $formationRepo,
+            $butCompRepo,
+            $butNiveauRepo,
+            $butAcRepo,
+            $generalRepo
+        ) {
+            return match ($class) {
+                Formation::class => $formationRepo,
+                ButCompetence::class => $butCompRepo,
+                ButNiveau::class => $butNiveauRepo,
+                ButApprentissageCritique::class => $butAcRepo,
+                default => $generalRepo,
+            };
+        });
+
+        $formationRepo->method('findBy')->willReturnCallback(
+            fn(array $criteria) => isset($criteria['formationOrigineCopie']) ? [$formationCopieN1] : []
+        );
+        $butCompRepo->method('findBy')->willReturnCallback(
+            fn(array $criteria) => isset($criteria['butCompetenceOrigineCopie']) ? [$butCompCopie] : []
+        );
+        $butNiveauRepo->method('findBy')->willReturnCallback(
+            fn(array $criteria) => isset($criteria['butNiveauOrigineCopie']) ? [$butNiveauCopie] : []
+        );
+        $butAcRepo->method('findBy')->willReturnCallback(
+            fn(array $criteria) => isset($criteria['butApprentissageCritiqueOrigineCopie']) ? [$butAcCopie] : []
+        );
+        $generalRepo->method('findBy')->willReturn([]);
+        $generalRepo->method('count')->willReturn(0);
+
+        $removed = [];
+        $em->expects($this->atLeastOnce())->method('remove')->willReturnCallback(function (object $entity) use (&$removed): void {
+            $removed[] = $entity;
+        });
+        $em->expects($this->once())->method('flush');
+
+        $parcoursDeleteService = new ParcoursDeleteService($em, new NullLogger(), $security);
+        $service = new FormationDeleteService($em, new NullLogger(), $security, $parcoursDeleteService);
+        $service->delete($formation, force: true);
+
+        $this->assertNull($formationCopieN1->getFormationOrigineCopie());
+        $this->assertNull($butCompCopie->getButCompetenceOrigineCopie());
+        $this->assertNull($butNiveauCopie->getButNiveauOrigineCopie());
+        $this->assertNull($butAcCopie->getButApprentissageCritiqueOrigineCopie());
+        $this->assertContains($butAc, $removed);
+        $this->assertContains($formation, $removed);
     }
 }

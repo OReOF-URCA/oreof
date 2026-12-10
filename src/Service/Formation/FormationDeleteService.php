@@ -6,9 +6,13 @@ namespace App\Service\Formation;
 
 use App\DTO\FormationDeleteAnalysis;
 use App\Entity\BlocCompetence;
+use App\Entity\ButApprentissageCritique;
+use App\Entity\ButCompetence;
+use App\Entity\ButNiveau;
 use App\Entity\ChangeParcours;
 use App\Entity\ChangeRf;
 use App\Entity\CommentaireFormation;
+use App\Entity\Competence;
 use App\Entity\DpeDemande;
 use App\Entity\DpeFormation;
 use App\Entity\DpeParcours;
@@ -18,6 +22,7 @@ use App\Entity\FormationVersioning;
 use App\Entity\HistoriqueFormation;
 use App\Entity\Parcours;
 use App\Entity\UserProfil;
+use App\Service\Offre\RemplissageSuspension;
 use App\Service\Parcours\ParcoursDeleteService;
 use Doctrine\ORM\EntityManagerInterface;
 use LogicException;
@@ -158,142 +163,186 @@ final class FormationDeleteService
             ]
         );
 
-        // 1. Si le parcours par défaut existe, on le supprime via le ParcoursDeleteService
-        if ($analysis->parcoursDefaut !== null) {
-            $this->parcoursDeleteService->delete($analysis->parcoursDefaut, $force);
-        }
-
-        // 2. DpeDemande associées à la formation
-        $demandesRepo = $this->entityManager->getRepository(DpeDemande::class);
-        /** @var list<DpeDemande> $demandes */
-        $demandes = $demandesRepo->findBy(['formation' => $formation]);
-        foreach ($demandes as $demande) {
-            if ($demande->getNiveauDemande() === 'F') {
-                $this->entityManager->remove($demande);
-            } else {
-                $demande->setFormation(null);
+        RemplissageSuspension::sansRecalcul(function () use ($formation, $analysis, $force): void {
+            // 1. Si le parcours par défaut existe, on le supprime via le ParcoursDeleteService
+            if ($analysis->parcoursDefaut !== null) {
+                $this->parcoursDeleteService->delete($analysis->parcoursDefaut, $force);
             }
-        }
 
-        // 3. DpeParcours rattachés à la formation (s'il en reste d'orphelins)
-        $dpePRepo = $this->entityManager->getRepository(DpeParcours::class);
-        /** @var list<DpeParcours> $dpePList */
-        $dpePList = $dpePRepo->findBy(['formation' => $formation]);
-        foreach ($dpePList as $dp) {
-            $this->entityManager->remove($dp);
-        }
-
-        // 4. DpeFormation
-        $dfRepo = $this->entityManager->getRepository(DpeFormation::class);
-        /** @var list<DpeFormation> $dfList */
-        $dfList = $dfRepo->findBy(['formation' => $formation]);
-        foreach ($dfList as $df) {
-            $this->entityManager->remove($df);
-        }
-
-        // 5. FormationTabState
-        foreach ($formation->getFormationTabStates() as $state) {
-            $this->entityManager->remove($state);
-        }
-
-        // 6. CommentaireFormation
-        $cfRepo = $this->entityManager->getRepository(CommentaireFormation::class);
-        /** @var list<CommentaireFormation> $cfList */
-        $cfList = $cfRepo->findBy(['formation' => $formation]);
-        foreach ($cfList as $comm) {
-            $this->entityManager->remove($comm);
-        }
-
-        // 7. ChangeRf
-        $crfRepo = $this->entityManager->getRepository(ChangeRf::class);
-        /** @var list<ChangeRf> $crfList */
-        $crfList = $crfRepo->findBy(['formation' => $formation]);
-        foreach ($crfList as $crf) {
-            $this->entityManager->remove($crf);
-        }
-
-        // 8. ChangeParcours
-        $cpRepo = $this->entityManager->getRepository(ChangeParcours::class);
-        /** @var list<ChangeParcours> $cpList */
-        $cpList = $cpRepo->findBy(['formation' => $formation]);
-        foreach ($cpList as $cp) {
-            $this->entityManager->remove($cp);
-        }
-
-        // 9. HistoriqueFormation
-        $hfRepo = $this->entityManager->getRepository(HistoriqueFormation::class);
-        /** @var list<HistoriqueFormation> $hfList */
-        $hfList = $hfRepo->findBy(['formation' => $formation]);
-        foreach ($hfList as $hf) {
-            $this->entityManager->remove($hf);
-        }
-
-        // 10. FormationVersioning
-        $fvRepo = $this->entityManager->getRepository(FormationVersioning::class);
-        /** @var list<FormationVersioning> $fvList */
-        $fvList = $fvRepo->findBy(['formation' => $formation]);
-        foreach ($fvList as $fv) {
-            $this->entityManager->remove($fv);
-        }
-
-        // 11. UserProfil
-        $upRepo = $this->entityManager->getRepository(UserProfil::class);
-        /** @var list<UserProfil> $upList */
-        $upList = $upRepo->findBy(['formation' => $formation]);
-        foreach ($upList as $up) {
-            $this->entityManager->remove($up);
-        }
-
-        // 12. TypeEc
-        foreach ($formation->getTypeEcs() as $typeEc) {
-            foreach ($typeEc->getElementConstitutifs() as $ec) {
-                $ec->setTypeEc(null);
-            }
-            $typeEc->getTypeDiplomes()->clear();
-            $this->entityManager->remove($typeEc);
-        }
-
-        // 13. ButCompetence
-        foreach ($formation->getButCompetences() as $butComp) {
-            foreach ($butComp->getButNiveaux() as $niveau) {
-                $this->entityManager->remove($niveau);
-            }
-            $this->entityManager->remove($butComp);
-        }
-
-        // 14. Blocs de compétences propres à la formation
-        $bcRepo = $this->entityManager->getRepository(BlocCompetence::class);
-        foreach ($formation->getBlocCompetences() as $bloc) {
-            $bloc->setBlocCompetenceOrigineCopie(null);
-            /** @var list<BlocCompetence> $copiesBloc */
-            $copiesBloc = $bcRepo->findBy(['blocCompetenceOrigineCopie' => $bloc]);
-            foreach ($copiesBloc as $copieBloc) {
-                $copieBloc->setBlocCompetenceOrigineCopie(null);
-            }
-            foreach ($bloc->getCompetences() as $comp) {
-                foreach ($comp->getFicheMatieres() as $fiche) {
-                    $fiche->removeCompetence($comp);
+            // 2. DpeDemande associées à la formation
+            $demandesRepo = $this->entityManager->getRepository(DpeDemande::class);
+            /** @var list<DpeDemande> $demandes */
+            $demandes = $demandesRepo->findBy(['formation' => $formation]);
+            foreach ($demandes as $demande) {
+                if ($demande->getNiveauDemande() === 'F') {
+                    $this->entityManager->remove($demande);
+                } else {
+                    $demande->setFormation(null);
                 }
-                foreach ($comp->getElementConstitutifs() as $ec) {
-                    $ec->removeCompetence($comp);
-                }
-                $this->entityManager->remove($comp);
             }
-            $this->entityManager->remove($bloc);
-        }
 
-        // 15. Détachement des ManyToMany
-        foreach ($formation->getDocumentConseils() as $doc) {
-            $doc->removeFormation($formation);
-        }
-        $formation->getDocumentConseils()->clear();
-        $formation->getComposantesInscription()->clear();
-        $formation->getLocalisationMention()->clear();
+            // 3. DpeParcours rattachés à la formation (s'il en reste d'orphelins)
+            $dpePRepo = $this->entityManager->getRepository(DpeParcours::class);
+            /** @var list<DpeParcours> $dpePList */
+            $dpePList = $dpePRepo->findBy(['formation' => $formation]);
+            foreach ($dpePList as $dp) {
+                $this->entityManager->remove($dp);
+            }
 
-        // 16. Suppression de la formation
-        $formation->suspendreRecalculRemplissage();
-        $this->entityManager->remove($formation);
-        $this->entityManager->flush();
+            // 4. DpeFormation
+            $dfRepo = $this->entityManager->getRepository(DpeFormation::class);
+            /** @var list<DpeFormation> $dfList */
+            $dfList = $dfRepo->findBy(['formation' => $formation]);
+            foreach ($dfList as $df) {
+                $this->entityManager->remove($df);
+            }
+
+            // 5. FormationTabState
+            foreach ($formation->getFormationTabStates() as $state) {
+                $this->entityManager->remove($state);
+            }
+
+            // 6. CommentaireFormation
+            $cfRepo = $this->entityManager->getRepository(CommentaireFormation::class);
+            /** @var list<CommentaireFormation> $cfList */
+            $cfList = $cfRepo->findBy(['formation' => $formation]);
+            foreach ($cfList as $comm) {
+                $this->entityManager->remove($comm);
+            }
+
+            // 7. ChangeRf
+            $crfRepo = $this->entityManager->getRepository(ChangeRf::class);
+            /** @var list<ChangeRf> $crfList */
+            $crfList = $crfRepo->findBy(['formation' => $formation]);
+            foreach ($crfList as $crf) {
+                $this->entityManager->remove($crf);
+            }
+
+            // 8. ChangeParcours
+            $cpRepo = $this->entityManager->getRepository(ChangeParcours::class);
+            /** @var list<ChangeParcours> $cpList */
+            $cpList = $cpRepo->findBy(['formation' => $formation]);
+            foreach ($cpList as $cp) {
+                $this->entityManager->remove($cp);
+            }
+
+            // 9. HistoriqueFormation
+            $hfRepo = $this->entityManager->getRepository(HistoriqueFormation::class);
+            /** @var list<HistoriqueFormation> $hfList */
+            $hfList = $hfRepo->findBy(['formation' => $formation]);
+            foreach ($hfList as $hf) {
+                $this->entityManager->remove($hf);
+            }
+
+            // 10. FormationVersioning
+            $fvRepo = $this->entityManager->getRepository(FormationVersioning::class);
+            /** @var list<FormationVersioning> $fvList */
+            $fvList = $fvRepo->findBy(['formation' => $formation]);
+            foreach ($fvList as $fv) {
+                $this->entityManager->remove($fv);
+            }
+
+            // 11. UserProfil
+            $upRepo = $this->entityManager->getRepository(UserProfil::class);
+            /** @var list<UserProfil> $upList */
+            $upList = $upRepo->findBy(['formation' => $formation]);
+            foreach ($upList as $up) {
+                $this->entityManager->remove($up);
+            }
+
+            // 12. TypeEc
+            foreach ($formation->getTypeEcs() as $typeEc) {
+                foreach ($typeEc->getElementConstitutifs() as $ec) {
+                    $ec->setTypeEc(null);
+                }
+                $typeEc->getTypeDiplomes()->clear();
+                $this->entityManager->remove($typeEc);
+            }
+
+            // 13. ButCompetence
+            $butCompRepo = $this->entityManager->getRepository(ButCompetence::class);
+            $butNiveauRepo = $this->entityManager->getRepository(ButNiveau::class);
+            $butAcRepo = $this->entityManager->getRepository(ButApprentissageCritique::class);
+            foreach ($formation->getButCompetences() as $butComp) {
+                $butComp->setButCompetenceOrigineCopie(null);
+                /** @var list<ButCompetence> $copiesButComp */
+                $copiesButComp = $butCompRepo->findBy(['butCompetenceOrigineCopie' => $butComp]);
+                foreach ($copiesButComp as $copieButComp) {
+                    $copieButComp->setButCompetenceOrigineCopie(null);
+                }
+                foreach ($butComp->getButNiveaux() as $niveau) {
+                    $niveau->setButNiveauOrigineCopie(null);
+                    /** @var list<ButNiveau> $copiesNiveau */
+                    $copiesNiveau = $butNiveauRepo->findBy(['butNiveauOrigineCopie' => $niveau]);
+                    foreach ($copiesNiveau as $copieNiveau) {
+                        $copieNiveau->setButNiveauOrigineCopie(null);
+                    }
+                    foreach ($niveau->getButApprentissageCritiques() as $ac) {
+                        $ac->setButApprentissageCritiqueOrigineCopie(null);
+                        /** @var list<ButApprentissageCritique> $copiesAc */
+                        $copiesAc = $butAcRepo->findBy(['butApprentissageCritiqueOrigineCopie' => $ac]);
+                        foreach ($copiesAc as $copieAc) {
+                            $copieAc->setButApprentissageCritiqueOrigineCopie(null);
+                        }
+                        foreach ($ac->getFicheMatieres() as $fiche) {
+                            $fiche->removeApprentissagesCritique($ac);
+                        }
+                        $this->entityManager->remove($ac);
+                    }
+                    $this->entityManager->remove($niveau);
+                }
+                $this->entityManager->remove($butComp);
+            }
+
+            // 14. Blocs de compétences propres à la formation
+            $bcRepo = $this->entityManager->getRepository(BlocCompetence::class);
+            $compRepo = $this->entityManager->getRepository(Competence::class);
+            foreach ($formation->getBlocCompetences() as $bloc) {
+                $bloc->setBlocCompetenceOrigineCopie(null);
+                /** @var list<BlocCompetence> $copiesBloc */
+                $copiesBloc = $bcRepo->findBy(['blocCompetenceOrigineCopie' => $bloc]);
+                foreach ($copiesBloc as $copieBloc) {
+                    $copieBloc->setBlocCompetenceOrigineCopie(null);
+                }
+                foreach ($bloc->getCompetences() as $comp) {
+                    $comp->setCompetenceOrigineCopie(null);
+                    /** @var list<Competence> $copiesComp */
+                    $copiesComp = $compRepo->findBy(['competenceOrigineCopie' => $comp]);
+                    foreach ($copiesComp as $copieComp) {
+                        $copieComp->setCompetenceOrigineCopie(null);
+                    }
+                    foreach ($comp->getFicheMatieres() as $fiche) {
+                        $fiche->removeCompetence($comp);
+                    }
+                    foreach ($comp->getElementConstitutifs() as $ec) {
+                        $ec->removeCompetence($comp);
+                    }
+                    $this->entityManager->remove($comp);
+                }
+                $this->entityManager->remove($bloc);
+            }
+
+            // 15. Détachement des ManyToMany
+            foreach ($formation->getDocumentConseils() as $doc) {
+                $doc->removeFormation($formation);
+            }
+            $formation->getDocumentConseils()->clear();
+            $formation->getComposantesInscription()->clear();
+            $formation->getLocalisationMention()->clear();
+
+            // 16. Détachement des copies et suppression de la formation
+            $formationRepo = $this->entityManager->getRepository(Formation::class);
+            $formation->setFormationOrigineCopie(null);
+            /** @var list<Formation> $copiesFormation */
+            $copiesFormation = $formationRepo->findBy(['formationOrigineCopie' => $formation]);
+            foreach ($copiesFormation as $copieFormation) {
+                $copieFormation->setFormationOrigineCopie(null);
+            }
+
+            $formation->suspendreRecalculRemplissage();
+            $this->entityManager->remove($formation);
+            $this->entityManager->flush();
+        });
 
         $this->logger->info(
             'Formation ID {id} ({libelle}) supprimée définitivement avec succès.',

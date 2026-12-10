@@ -1,0 +1,6 @@
+{% set composante = row.formation ? row.formation.composantePorteuse : null %}
+{% if composante %}
+    <span class="font-medium text-secondary-800 dark:text-secondary-100">{{ composante.libelle }}</span>
+{% else %}
+    <span class="text-xs italic text-secondary-400">—</span>
+{% endif %}

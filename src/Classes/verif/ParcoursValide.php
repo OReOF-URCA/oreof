@@ -42,7 +42,7 @@ class ParcoursValide extends AbstractValide
 
 
         //onglet 2
-        $this->etat['modalitesEnseignement'] = $this->parcours->getModalitesEnseignement() ? self::COMPLET : self::VIDE;
+        $this->etat['modalitesEnseignement'] = \App\Referentiel\ModaliteEnseignement::isDefined($this->parcours->getModalitesEnseignementValue()) ? self::COMPLET : self::VIDE;
         if (($this->parcours->isHasStage() === null || $this->parcours->isHasStage() === false) && $this->typeDiplome->isHasStage() === true) {
             $this->etat['stage'] = self::INCOMPLET;
             $this->etat['stageModalite'] = self::VIDE;

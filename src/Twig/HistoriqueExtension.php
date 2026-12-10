@@ -63,7 +63,13 @@ class HistoriqueExtension extends AbstractExtension
     {
         if (str_starts_with($etape, 'changeRf.')) {
             $etape = str_replace('changeRf.', '', $etape);
-            return 'changeRf.'.$this->validationProcessChangeRf->getEtapeCle($etape, 'label');
+            $label = $this->validationProcessChangeRf->getEtapeCle($etape, 'label');
+            if ($label === '') {
+                $fromAll = $this->validationProcessChangeRf->getEtapeFromAll($etape);
+                $label = (string)($fromAll['label'] ?? ('validation.' . $etape));
+            }
+
+            return 'changeRf.' . $label;
         }
 
         if ($etape === 'cloture') {

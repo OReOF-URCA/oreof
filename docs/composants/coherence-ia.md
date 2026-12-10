@@ -33,10 +33,13 @@ templates associés).
   `templates/components/FicheMatiereHeader.html.twig`, `templates/parcours_state/_index.html.twig`.
 - **Validation** : colonne « Cohérence » dans `ValidationAdminController::dpeListe`
   (`templates/validation/datatable/_coherence.html.twig`) et `templates/validation/_listeFiches.html.twig`, plus encart
-  indicatif dans `templates/parcours_v2/process/_validation_apply.html.twig`.
+  indicatif avec bloc dépliable (`<details>` + `<turbo-frame loading="lazy">`) dans
+  `templates/parcours_v2/process/_validation_apply.html.twig`.
 - **Pilotage admin** : `/administration/pilotage-coherence` (`PilotageCoherenceController`,
   `PilotageCoherenceDataTable`, menu `pilotage.coherence_ia`), avec KPIs, filtres par statut, pré-filtre batch
   déterministe et dispatch Messenger IA par lots.
-- **Modale** : `CoherenceController` (`app_coherence_parcours_modal`, `app_coherence_parcours_analyze`,
-  `app_coherence_fiche_modal`, `app_coherence_fiche_analyze`) met à jour en direct la modale et les badges de la page
-  via Turbo Stream (`templates/coherence/_badge_stream.html.twig`).
+- **Modale & cadre inline** : `CoherenceController` (`app_coherence_parcours_modal`, `app_coherence_parcours_analyze`,
+  `app_coherence_fiche_modal`, `app_coherence_fiche_analyze`) met à jour en direct la modale (ou le `<turbo-frame>`
+  inline via `templates/coherence/_frame.html.twig` et `templates/coherence/_frame_stream.html.twig`) et les badges de
+  la
+  page via Turbo Stream (`templates/coherence/_badge_stream.html.twig`).

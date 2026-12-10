@@ -22,6 +22,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Entity(repositoryClass: ComposanteRepository::class)]
 class Composante
 {
+    public const string COULEUR_PLAQUETTE_DEFAUT = '#660800';
+
     public const RUBRIQUES_FORMATION = [
         'identiteFormation' => 1,
         'localisationFormation' => 2,
@@ -38,6 +40,19 @@ class Composante
         'inscription' => 7,
         'etApres' => 8,
         'contacts' => 9,
+    ];
+
+    /** Champs réglables par rubrique ; les rubriques absentes se règlent en entier. */
+    public const CHAMPS_PLAQUETTE = [
+        'identiteFormation' => ['accreditation', 'composantePorteuse', 'rncp', 'responsable', 'email'],
+        'localisationFormation' => ['localisation', 'regimes', 'alternance', 'composantesInscription'],
+        'presentationFormation' => ['contenu', 'resultats', 'rythme', 'precisionsRythme', 'objectifs'],
+        'presentationParcours' => ['organisation', 'objectifs', 'resultats'],
+        'descriptifParcours' => ['modalites', 'stages', 'projets', 'memoire', 'situationPro'],
+        'localisationParcours' => ['localisation', 'regimes', 'alternance', 'inscription'],
+        'inscription' => ['localisation', 'regimes', 'alternance', 'composantesInscription'],
+        'etApres' => ['poursuites', 'debouches'],
+        'contacts' => ['responsables', 'emails', 'secretariat', 'autresContacts'],
     ];
 
     public const RUBRIQUES = [
@@ -544,6 +559,96 @@ class Composante
         return $this;
     }
 
+
+    /**
+     * @return array<string, list<string>>
+     */
+    public function getPlaquetteChampsMasques(): array
+    {
+        return $this->plaquette_rubriques['champsMasques'] ?? [];
+    }
+
+    public function togglePlaquetteChamp(string $rubrique, string $champ): static
+    {
+        if (!in_array($champ, self::CHAMPS_PLAQUETTE[$rubrique] ?? [], true)) {
+            throw new \InvalidArgumentException(sprintf('Champ de plaquette inconnu : %s.%s', $rubrique, $champ));
+        }
+
+        $masques = $this->getPlaquetteChampsMasques();
+        $champs = $masques[$rubrique] ?? [];
+        $champs = in_array($champ, $champs, true)
+            ? array_values(array_diff($champs, [$champ]))
+            : [...$champs, $champ];
+
+        if ($champs === []) {
+            unset($masques[$rubrique]);
+        } else {
+            $masques[$rubrique] = $champs;
+        }
+
+        return $this->setPlaquetteChampsMasques($masques);
+    }
+
+    public function resetPlaquetteChamps(string $section): static
+    {
+        $rubriques = $section === 'formation' ? self::RUBRIQUES_FORMATION : self::RUBRIQUES_PARCOURS;
+
+        return $this->setPlaquetteChampsMasques(array_diff_key($this->getPlaquetteChampsMasques(), $rubriques));
+    }
+
+    /**
+     * @param array<string, list<string>> $masques
+     */
+    private function setPlaquetteChampsMasques(array $masques): static
+    {
+        $storage = $this->plaquette_rubriques ?? [];
+        $storage['champsMasques'] = $masques;
+        $this->plaquette_rubriques = $storage;
+
+        return $this;
+    }
+
+    public function getPlaquetteCouleur(): string
+    {
+        return $this->plaquette_rubriques['couleur'] ?? self::COULEUR_PLAQUETTE_DEFAUT;
+    }
+
+    /**
+     * Couleur principale du PDF. `null` rétablit la couleur par défaut.
+     */
+    public function setPlaquetteCouleur(?string $couleur): static
+    {
+        $storage = $this->plaquette_rubriques ?? [];
+
+        if ($couleur === null) {
+            unset($storage['couleur']);
+        } else {
+            // La valeur est écrite dans le CSS du PDF : seul le format #rrggbb passe
+            if (preg_match('/^#[0-9a-f]{6}$/iD', $couleur) !== 1) {
+                throw new \InvalidArgumentException('Couleur invalide.');
+            }
+            if (self::contrasteAvecBlanc($couleur) < 4.5) {
+                throw new \InvalidArgumentException('Couleur trop claire : le texte blanc des pastilles serait illisible.');
+            }
+            $storage['couleur'] = strtolower($couleur);
+        }
+
+        $this->plaquette_rubriques = $storage;
+
+        return $this;
+    }
+
+    // Rapport de contraste WCAG 2
+    private static function contrasteAvecBlanc(string $couleur): float
+    {
+        $luminance = 0.0;
+        foreach ([0.2126, 0.7152, 0.0722] as $i => $poids) {
+            $canal = hexdec(substr($couleur, 1 + 2 * $i, 2)) / 255;
+            $luminance += $poids * ($canal <= 0.04045 ? $canal / 12.92 : (($canal + 0.055) / 1.055) ** 2.4);
+        }
+
+        return 1.05 / ($luminance + 0.05);
+    }
 
     public function getPlaquetteRubriques(): ?array
     {

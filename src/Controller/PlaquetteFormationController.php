@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Classes\MyGotenbergPdf;
 use App\Entity\Formation;
+use App\Security\PlaquetteAccess;
 use App\TypeDiplome\TypeDiplomeResolver;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -20,9 +21,14 @@ class PlaquetteFormationController extends AbstractController
     #[Route('/communication/plaquette/formation/{slug}', name: 'app_plaquette_formation_export')]
     public function index(
         TypeDiplomeResolver $typeDiplomeResolver,
+        PlaquetteAccess     $plaquetteAccess,
         #[MapEntity(mapping: ['slug' => 'slug'])]
         Formation           $formation
     ): Response {
+        if (!$plaquetteAccess->peutVoirFormation($formation)) {
+            throw $this->createAccessDeniedException();
+        }
+
         $rubriques = $formation->getComposantePorteuse()?->getPlaquetteRubriques();
         $typeDiplome = $formation->getTypeDiplome();
         $tParcours = [];

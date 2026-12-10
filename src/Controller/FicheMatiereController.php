@@ -302,7 +302,21 @@ class FicheMatiereController extends BaseController
                 $ficheMatiere->removeHistoriqueFicheMatiere($historiqueFicheMatiere);
                 $entityManager->remove($historiqueFicheMatiere);
             }
-            //todo: gérer si champs dans fiche matière copie ?
+            $ficheMatiere->setFicheMatiereOrigineCopie(null);
+            /** @var list<FicheMatiere> $copiesFiche */
+            $copiesFiche = $ficheMatiereRepository->findBy(['ficheMatiereOrigineCopie' => $ficheMatiere]);
+            foreach ($copiesFiche as $copieFiche) {
+                $copieFiche->setFicheMatiereOrigineCopie(null);
+            }
+            foreach ($ficheMatiere->getCommentaires() as $commentaire) {
+                $entityManager->remove($commentaire);
+            }
+            foreach ($ficheMatiere->getFicheMatiereVersionings() as $versioning) {
+                $entityManager->remove($versioning);
+            }
+            $ficheMatiere->getCompetences()->clear();
+            $ficheMatiere->getApprentissagesCritiques()->clear();
+            $ficheMatiere->getComposante()->clear();
             $ficheMatiereRepository->remove($ficheMatiere, true);
 
             if ($request->isXmlHttpRequest() || str_contains((string)$request->headers->get('Accept'), 'application/json')) {

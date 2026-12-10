@@ -46,4 +46,24 @@ final class ModaliteEnseignement
 
         return ModaliteEnseignementEnum::tryFrom((int) $key);
     }
+
+    public static function isDefined(string|int|ModaliteEnseignementEnum|null $value): bool
+    {
+        if ($value === null) {
+            return false;
+        }
+
+        $key = trim(self::key($value));
+
+        return $key !== '' && $key !== self::NON_DEFINI && $key !== 'non_defini';
+    }
+
+    public static function normalize(string|int|ModaliteEnseignementEnum|null $value): ?string
+    {
+        if (!self::isDefined($value)) {
+            return null;
+        }
+
+        return trim(self::key($value));
+    }
 }

@@ -62,7 +62,7 @@ class UserProfilController extends BaseController
         $composanteResponsableDpe = $currentUser instanceof User
             ? $currentUser->getComposanteResponsableDpe()->first()
             : false;
-        if ($this->isGranted('MANAGE', [
+        if (!$this->isGranted('ROLE_ADMIN') && $this->isGranted('MANAGE', [
             'route' => 'app_composante',
             'subject' => $composanteResponsableDpe !== false ? $composanteResponsableDpe : null
         ])) {
