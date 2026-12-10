@@ -381,7 +381,7 @@ HTML;
         $devenirEtudiants = null;
         $insertionProfessionnelle = $parcours->getTypeDiplome()?->getInsertionProfessionnelle();
         if ($insertionProfessionnelle) {
-            $devenirEtudiants .= "<br><h2>Devenir des étudiants</h2>"
+            $devenirEtudiants .= "<br><h3>Devenir des étudiants</h3>"
                 . $insertionProfessionnelle;
         }
 
