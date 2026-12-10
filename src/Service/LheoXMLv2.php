@@ -310,14 +310,16 @@ HTML;
             UrlGeneratorInterface::ABSOLUTE_URL
         );
 
-        $organisationPedagogique = '';
+        // Est séparé pour pouvoir le réunir avec le rythme de formation (temps plein / partiel)
+        $rythmeFormationTexte = "";
         if ($parcours->isParcoursDefaut() === false && !empty($parcours->getRythmeFormationTexte())) {
-            $organisationPedagogique .= $parcours->getRythmeFormationTexte();
-        }
+            $rythmeFormationTexte .= $parcours->getRythmeFormationTexte();
+            }
         elseif ($parcours->isParcoursDefaut() === true && !empty($parcours->getFormation()->getRythmeFormationTexte())) {
-            $organisationPedagogique .= $parcours->getFormation()->getRythmeFormationTexte();
+            $rythmeFormationTexte .= $parcours->getFormation()->getRythmeFormationTexte();
         }
-
+                
+        $organisationPedagogique = '';
         $organisationPedagogique
             /* ---- Différence V2 --------
                 Déplacé dans une balise extra
@@ -594,6 +596,7 @@ HTML;
             'niveau-entree-libelle' => NiveauFormation::legacyCase($parcours->getFormation()->getNiveauEntreeValue())?->libelle() ?? "0",
             // 'niveau-sortie-code' => $parcours->getFormation()->getNiveauSortieValue(), pour éviter le doublons
             'niveau-sortie-libelle' => NiveauFormation::legacyCase($parcours->getFormation()->getNiveauSortieValue())?->libelle() ?? "0",
+            'rythme-formation-texte' => $this->updateHeadingLevel($rythmeFormationTexte),
             'maquette-mccc-pdf' => $maquetteLienPublication
         ];
 
