@@ -172,13 +172,13 @@ final class ExportDpeParcoursDataTable extends AbstractAppDataTable
                 ->template('export/datatable/_type_diplome.html.twig'),
             TemplateColumn::new('typeFormation', 'Type de formation')
                 ->orderable(true)
-                ->orderExpression('COALESCE(exp_formation.classique, exp_type_diplome.classique, 1)')
+                ->orderExpression('exp_classique_sort')
                 ->searchable(false)
                 ->className('min-w-[9rem]')
                 ->template('publication/datatable/_type_formation.html.twig'),
             SearchableTemplateColumn::new('formation', 'Libellé formation')
                 ->orderable(true)
-                ->orderExpression('COALESCE(exp_mention.libelle, exp_formation.sigle)')
+                ->orderExpression('exp_formation_sort')
                 ->searchable(true)
                 ->searchPredicate(static fn(QueryBuilder $qb, string $alias, string $value, string $paramName): ?string => self::buildLikePredicate($qb, $value, $paramName, [
                     'exp_mention.libelle',
@@ -217,7 +217,9 @@ final class ExportDpeParcoursDataTable extends AbstractAppDataTable
         $qb->innerJoin(sprintf('%s.parcours', $rootAlias), 'exp_parcours')
             ->innerJoin('exp_parcours.formation', 'exp_formation')
             ->leftJoin('exp_formation.mention', 'exp_mention')
-            ->leftJoin('exp_formation.typeDiplome', 'exp_type_diplome');
+            ->leftJoin('exp_formation.typeDiplome', 'exp_type_diplome')
+            ->addSelect('COALESCE(exp_formation.classique, exp_type_diplome.classique, 1) AS HIDDEN exp_classique_sort')
+            ->addSelect('COALESCE(exp_mention.libelle, exp_formation.sigle) AS HIDDEN exp_formation_sort');
 
         $campagne = $this->dataUserSession->getCampagneCollecte();
         if ($campagne === null) {

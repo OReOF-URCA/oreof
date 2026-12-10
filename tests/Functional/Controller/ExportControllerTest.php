@@ -72,6 +72,12 @@ final class ExportControllerTest extends WebTestCase
             'start' => 0,
             'length' => 50,
             'columns' => $viewConfig['columns'] ?? [],
+            'order' => [
+                ['column' => 1, 'dir' => 'asc', 'name' => 'typeDiplome'],
+                ['column' => 2, 'dir' => 'asc', 'name' => 'typeFormation'],
+                ['column' => 3, 'dir' => 'asc', 'name' => 'formation'],
+                ['column' => 4, 'dir' => 'asc', 'name' => 'parcours'],
+            ],
         ]));
         self::assertResponseIsSuccessful();
 
