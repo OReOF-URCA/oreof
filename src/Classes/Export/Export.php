@@ -22,7 +22,7 @@ class Export
     private array $formations;
     private ?CampagneCollecte $campagneCollecte;
     private ?Composante $composante = null;
-    private ?DateTimeInterface $date;
+    private ?DateTimeInterface $date = null;
     private string $dir;
 
     public function __construct(

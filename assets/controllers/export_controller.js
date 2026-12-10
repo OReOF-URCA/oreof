@@ -13,10 +13,79 @@ export default class extends Controller {
     listUrl: String,
   }
 
-  static targets = ['composante', 'frame', 'submit', 'typeDocument', 'typeDocumentGlobal', 'generationState', 'pendingStateTemplate']
+    static targets = [
+        'composante',
+        'frame',
+        'submit',
+        'typeDocument',
+        'typeDocumentGlobal',
+        'generationState',
+        'pendingStateTemplate',
+        'selectAll',
+        'selectionCounter',
+    ]
 
-  connect() {
+    _boundTables = new WeakSet()
+
+    connect() {
     this.enableSubmit()
+        this.element.querySelectorAll('table').forEach((tableEl) => {
+            if (tableEl._uxDataTable) {
+                this._bindTable(tableEl._uxDataTable)
+            }
+        })
+        this.refreshSelection()
+    }
+
+    onDataTableConnect(event) {
+        this._bindTable(event?.detail?.table)
+        this.refreshSelection()
+    }
+
+    _bindTable(table) {
+        if (!table || typeof table.on !== 'function' || this._boundTables.has(table)) {
+            return
+        }
+
+        this._boundTables.add(table)
+        table.on('draw.dt', () => this.refreshSelection())
+    }
+
+    toggleAll(event) {
+        const checked = Boolean(event?.target?.checked)
+        this.element.querySelectorAll('.export-dpe-item').forEach((checkbox) => {
+            if (!checkbox.disabled) {
+                checkbox.checked = checked
+            }
+        })
+        this.refreshSelection()
+    }
+
+    refreshSelection() {
+        const items = Array.from(this.element.querySelectorAll('.export-dpe-item')).filter((cb) => !cb.disabled)
+        const checkedCount = items.filter((cb) => cb.checked).length
+        const allChecked = items.length > 0 && checkedCount === items.length
+
+        if (this.hasSelectionCounterTarget) {
+            this.selectionCounterTarget.textContent = `${checkedCount} élément${checkedCount > 1 ? 's' : ''} sélectionné${checkedCount > 1 ? 's' : ''}`
+        }
+
+        if (this.hasSelectAllTarget) {
+            this.selectAllTarget.disabled = items.length === 0
+            this.selectAllTarget.checked = allChecked
+            this.selectAllTarget.indeterminate = !allChecked && checkedCount > 0
+        }
+    }
+
+    preventDataTableEnterSubmit(event) {
+        const target = event.target
+        if (!(target instanceof window.HTMLElement)) {
+            return
+        }
+
+        if (target.closest('.dt-container')) {
+            event.preventDefault()
+        }
   }
 
   refreshFrame () {

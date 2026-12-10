@@ -27,6 +27,7 @@
             {{ stimulus_controller('export', {
                 listUrl: path('app_export_liste')
             }) }}
+            data-action="datatables:connect->export#onDataTableConnect datatables:reconnect->export#onDataTableConnect keydown.enter->export#preventDataTableEnterSubmit"
             class="space-y-4"
     >
         <template {{ stimulus_target('export', 'pendingStateTemplate') }}>
@@ -101,7 +102,7 @@
                              {% if frame_src %}src="{{ frame_src }}"{% endif %}
                         {{ stimulus_target('export', 'frame') }}
                 >
-                    {{ include('export/_liste.html.twig', { dpes: [], composante: null }) }}
+                    {{ include('export/_liste.html.twig', { table: null, composante: null }) }}
                 </turbo-frame>
             </section>
         {{ form_end(form) }}

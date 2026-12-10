@@ -1,0 +1,2 @@
+{% set formation = row.parcours ? row.parcours.formation : row.formation %}
+<span class="font-medium text-secondary-800 dark:text-secondary-100">{{ formation ? formation.display : 'Non défini' }}</span>

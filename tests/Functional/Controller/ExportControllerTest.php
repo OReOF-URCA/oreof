@@ -12,7 +12,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class ExportControllerTest extends WebTestCase
 {
-    public function testExportComposanteLoadsFormationsTurboFrameCleanly(): void
+    public function testExportComposanteLoadsFormationsDataTableAndFiltersByClassique(): void
     {
         $client = static::createClient();
         $em = static::getContainer()->get('doctrine.orm.entity_manager');
@@ -42,15 +42,82 @@ final class ExportControllerTest extends WebTestCase
 
         $listeFrame = $listeCrawler->filter('turbo-frame#export_formations_frame');
         self::assertCount(1, $listeFrame);
-        self::assertStringContainsString('export', $listeFrame->text());
-        self::assertGreaterThan(0, $listeCrawler->filter('input[name="liste[]"]')->count());
-    }
+        self::assertCount(1, $listeCrawler->filter('input#export-check-all'));
 
-    private function loginWithCampaign(KernelBrowser $client, User $user, CampagneCollecte $campagne): void
-    {
-        $client->loginUser($user);
-        $client->request('GET', '/');
-        $client->getRequest()->getSession()->set('campagneCollecte', $campagne->getId());
+        $table = $listeCrawler->filter('table#export-dpe-' . $composante->getId());
+        self::assertCount(1, $table);
+
+        $viewAttr = $table->attr('data-pentiminax--ux-datatables--datatable-core-view-value')
+            ?? $table->attr('data-pentiminax--ux-datatables--datatable-view-value');
+        self::assertNotNull($viewAttr);
+
+        /** @var array<string, mixed> $viewConfig */
+        $viewConfig = json_decode($viewAttr, true, 512, JSON_THROW_ON_ERROR);
+        self::assertIsArray($viewConfig);
+
+        $filterNames = array_column($viewConfig['filters'] ?? [], 'name');
+        self::assertContains('classique', $filterNames);
+        self::assertContains('typeDiplome', $filterNames);
+        self::assertContains('etatValidation', $filterNames);
+        self::assertContains('formationParcours', $filterNames);
+
+        $ajax = $viewConfig['ajax'] ?? [];
+        self::assertIsArray($ajax);
+        $ajaxUrl = (string)($ajax['url'] ?? '');
+        self::assertNotSame('', $ajaxUrl);
+        $baseQuery = is_array($ajax['data'] ?? null) ? $ajax['data'] : [];
+
+        $client->request('GET', $ajaxUrl, array_merge($baseQuery, [
+            'draw' => 1,
+            'start' => 0,
+            'length' => 50,
+            'columns' => $viewConfig['columns'] ?? [],
+        ]));
+        self::assertResponseIsSuccessful();
+
+        /** @var array<string, mixed> $payload */
+        $payload = json_decode((string)$client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertGreaterThan(0, (int)($payload['recordsTotal'] ?? 0));
+        self::assertNotEmpty($payload['data'] ?? []);
+        $firstRow = $payload['data'][0];
+        self::assertStringContainsString('name="liste[]"', (string)($firstRow['select'] ?? ''));
+        self::assertStringContainsString('Diplôme national', (string)($firstRow['typeFormation'] ?? ''));
+
+        // Filtre classique = 1 (Diplômes nationaux)
+        $client->request('GET', $ajaxUrl, array_merge($baseQuery, [
+            'draw' => 2,
+            'start' => 0,
+            'length' => 50,
+            'columns' => $viewConfig['columns'] ?? [],
+            'filters' => ['classique' => '1'],
+        ]));
+        self::assertResponseIsSuccessful();
+        $classiquePayload = json_decode((string)$client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertGreaterThan(0, (int)($classiquePayload['recordsFiltered'] ?? 0));
+
+        // Filtre classique = 0 (Formations d'établissement / non classiques)
+        $client->request('GET', $ajaxUrl, array_merge($baseQuery, [
+            'draw' => 3,
+            'start' => 0,
+            'length' => 50,
+            'columns' => $viewConfig['columns'] ?? [],
+            'filters' => ['classique' => '0'],
+        ]));
+        self::assertResponseIsSuccessful();
+        $nonClassiquePayload = json_decode((string)$client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertSame(0, (int)($nonClassiquePayload['recordsFiltered'] ?? -1));
+
+        // Recherche globale
+        $client->request('GET', $ajaxUrl, array_merge($baseQuery, [
+            'draw' => 4,
+            'start' => 0,
+            'length' => 50,
+            'columns' => $viewConfig['columns'] ?? [],
+            'search' => ['value' => 'Parcours de test', 'regex' => 'false'],
+        ]));
+        self::assertResponseIsSuccessful();
+        $searchPayload = json_decode((string)$client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertGreaterThan(0, (int)($searchPayload['recordsFiltered'] ?? 0));
     }
 
     public function testGlobalExportIndexDoesNotSetFrameSrc(): void
@@ -73,5 +140,16 @@ final class ExportControllerTest extends WebTestCase
         $frame = $crawler->filter('turbo-frame#export_formations_frame');
         self::assertCount(1, $frame);
         self::assertNull($frame->attr('src'));
+
+        $emptyListe = $client->request('GET', '/export/liste');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Sélectionnez une composante', $emptyListe->text());
+    }
+
+    private function loginWithCampaign(KernelBrowser $client, User $user, CampagneCollecte $campagne): void
+    {
+        $client->loginUser($user);
+        $client->request('GET', '/');
+        $client->getRequest()->getSession()->set('campagneCollecte', $campagne->getId());
     }
 }

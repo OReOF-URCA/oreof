@@ -15,6 +15,7 @@ use App\Repository\FormationRepository;
 use App\TypeDiplome\TypeDiplomeResolver;
 use App\Utils\Tools;
 use DateTimeInterface;
+use RuntimeException;
 use ZipArchive;
 
 class ExportMccc
@@ -35,61 +36,92 @@ class ExportMccc
 
     public function exportZip(): string
     {
+        $baseDir = rtrim($this->dir, '/');
+        $zipDir = $baseDir . '/zip/';
+        $this->ensureDirectory($zipDir);
+
+        $dir = match ($this->format) {
+            'xlsx' => $baseDir . '/mccc/',
+            'pdf' => $baseDir . '/pdf/',
+            default => $baseDir . '/',
+        };
+        $this->ensureDirectory($dir);
+
         $zip = new ZipArchive();
         $fileName = 'export_mccc_' . date('YmdHis') . '.zip';
-        $zipName = $this->dir . '/zip/' . $fileName;
-        $zip->open($zipName, ZipArchive::CREATE);
-
-        $tabFiles = [];
-
-        $dir = $this->dir;
-        if ($this->format === 'xlsx') {
-            $dir = $this->dir . '/mccc/';
-        } elseif ($this->format === 'pdf') {
-            $dir = $this->dir  . '/pdf/';
+        $zipName = $zipDir . $fileName;
+        if ($zip->open($zipName, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+            throw new RuntimeException(sprintf('Impossible de créer l’archive ZIP "%s".', $zipName));
         }
 
-        foreach ($this->formations as $formationId) {
-            $formation = $this->formationRepository->findOneBy(['id' => $formationId, 'dpe' => $this->annee]);
-            if ($formation !== null) {
-                $typeDiplome = $this->typeDiplomeResolver->fromFormation($formation);
-                foreach ($formation->getParcours() as $parcours)
-                {
-                        $fichier = match ($this->format) {
-                            'xlsx' => $typeDiplome->exportAndSaveExcelMccc(
-                                $dir,
-                                $this->annee,
-                                $parcours,
-                                $this->date,
-                                null,
-                                $this->isLight
-                            ),
-                            'pdf' => $typeDiplome->exportAndSavePdfMccc(
-                                $dir,
-                                $this->annee,
-                                $parcours,
-                                $this->date,
-                                null,
-                                $this->isLight
-                            ),
-                            default => null,
-                        };
-                        if ($fichier === null) {
-                            continue;
-                        }
-                        $tabFiles[] = $fichier;
-                        $zip->addFile(
-                            $dir . $fichier,
-                            $formation->getDisplay() . '/' . $fichier
-                        );
-                    }
+        $tabFiles = [];
+        $versionFull = !$this->isLight;
+
+        foreach ($this->formations as $dpeId) {
+            $dpeParcours = $this->dpeParcoursRepository->findOneBy([
+                'id' => $dpeId,
+                'campagneCollecte' => $this->annee->getId(),
+            ]);
+            if ($dpeParcours === null) {
+                continue;
             }
+
+            $parcours = $dpeParcours->getParcours();
+            if ($parcours === null) {
+                continue;
+            }
+
+            $formation = $parcours->getFormation() ?? $dpeParcours->getFormation();
+            if ($formation === null) {
+                continue;
+            }
+
+            $typeDiplome = $this->typeDiplomeResolver->fromFormation($formation);
+            $fichier = match ($this->format) {
+                'xlsx' => $typeDiplome->exportAndSaveExcelMccc(
+                    $dir,
+                    $this->annee,
+                    $parcours,
+                    $this->date,
+                    null,
+                    $versionFull
+                ),
+                'pdf' => $typeDiplome->exportAndSavePdfMccc(
+                    $dir,
+                    $this->annee,
+                    $parcours,
+                    $this->date,
+                    null,
+                    $versionFull
+                ),
+                default => null,
+            };
+
+            if ($fichier === null || $fichier === '' || !is_file($dir . $fichier)) {
+                continue;
+            }
+
+            $tabFiles[] = $fichier;
+            $folder = trim(str_replace(['\\', '/'], '-', (string)$formation->getDisplay()));
+            $entryName = $folder !== '' ? $folder . '/' . $fichier : $fichier;
+            $zip->addFile(
+                $dir . $fichier,
+                $entryName
+            );
+        }
+
+        if ($tabFiles === []) {
+            $zip->addFromString(
+                'README.txt',
+                "Aucun fichier MCCC n'a pu être généré pour la sélection demandée.\n"
+            );
         }
 
         $zip->close();
+
         // suppression des fichiers temporaires
-        foreach ($tabFiles as $file) {
-            if (file_exists($dir . $file)) {
+        foreach (array_unique($tabFiles) as $file) {
+            if (is_file($dir . $file)) {
                 unlink($dir . $file);
             }
         }
@@ -99,17 +131,27 @@ class ExportMccc
 
     public function exportVersionZip(): string
     {
+        $baseDir = rtrim($this->dir, '/');
+        $zipDir = $baseDir . '/zip/';
+        $this->ensureDirectory($zipDir);
+
+        $dir = $baseDir . '/mccc/';
+        $this->ensureDirectory($dir);
+
         $zip = new ZipArchive();
         $fileName = 'export_mccc_versionnees_' . date('YmdHis') . '.zip';
-        $zipName = $this->dir . '/zip/' . $fileName;
-        $zip->open($zipName, ZipArchive::CREATE);
+        $zipName = $zipDir . $fileName;
+        if ($zip->open($zipName, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+            throw new RuntimeException(sprintf('Impossible de créer l’archive ZIP "%s".', $zipName));
+        }
 
         $tabFiles = [];
-        $dir = $this->dir . '/mccc/';
 
-
-        foreach ($this->formations as $formationId) {
-            $dpeParcours = $this->dpeParcoursRepository->findOneBy(['id' => $formationId, 'campagneCollecte' => $this->annee->getId()]);
+        foreach ($this->formations as $dpeId) {
+            $dpeParcours = $this->dpeParcoursRepository->findOneBy([
+                'id' => $dpeId,
+                'campagneCollecte' => $this->annee->getId(),
+            ]);
             if ($dpeParcours === null) {
                 continue;
             }
@@ -118,36 +160,48 @@ class ExportMccc
             if ($parcours === null) {
                 continue;
             }
-            $formation = $parcours->getFormation();
+            $formation = $parcours->getFormation() ?? $dpeParcours->getFormation();
 
             if ($formation !== null) {
                 $typeDiplome = $this->typeDiplomeResolver->fromFormation($formation);
                 if ($formation->isHasParcours() === true) {
-                        $texte = $formation->gettypeDiplome()?->getLibelleCourt() . ' ' . $formation->getSigle() . ' ' . $parcours->getSigle();
-                    } else {
-                        $texte = $formation->gettypeDiplome()?->getLibelleCourt() . ' ' . $formation->getSigle();
-                    }
+                    $texte = $formation->gettypeDiplome()?->getLibelleCourt() . ' ' . $formation->getSigle() . ' ' . $parcours->getSigle();
+                } else {
+                    $texte = $formation->gettypeDiplome()?->getLibelleCourt() . ' ' . $formation->getSigle();
+                }
 
-                    $fichierXlsx = Tools::FileName('MCCC - ' . $this->annee->getLibelle() . ' - ' . $texte);
-                    $fichier = $typeDiplome->exportExcelAndSaveVersionMccc(
-                        $this->annee,
-                        $parcours,
-                        $dir,
-                        $fichierXlsx
-                    );
+                $fichierXlsx = Tools::FileName('MCCC - ' . $this->annee->getLibelle() . ' - ' . $texte);
+                $fichier = $typeDiplome->exportExcelAndSaveVersionMccc(
+                    $this->annee,
+                    $parcours,
+                    $dir,
+                    $fichierXlsx
+                );
 
-                    $tabFiles[] = $fichier;
-                    $zip->addFile(
-                        $dir . $fichier,
-                        $fichier
-                    );
+                if ($fichier === '' || !is_file($dir . $fichier)) {
+                    continue;
+                }
+
+                $tabFiles[] = $fichier;
+                $zip->addFile(
+                    $dir . $fichier,
+                    $fichier
+                );
             }
         }
 
+        if ($tabFiles === []) {
+            $zip->addFromString(
+                'README.txt',
+                "Aucun fichier MCCC versionné n'a pu être généré pour la sélection demandée.\n"
+            );
+        }
+
         $zip->close();
+
         // suppression des fichiers temporaires
-        foreach ($tabFiles as $file) {
-            if (file_exists($dir . $file)) {
+        foreach (array_unique($tabFiles) as $file) {
+            if (is_file($dir . $file)) {
                 unlink($dir . $file);
             }
         }
@@ -160,7 +214,7 @@ class ExportMccc
         TypeDiplomeResolver $typeDiplomeResolver,
         array               $formations,
         CampagneCollecte    $annee,
-        DateTimeInterface   $date,
+        ?DateTimeInterface $date = null,
         string              $format = 'xlsx',
         bool                $isLight = false
     ): void {
@@ -181,5 +235,12 @@ class ExportMccc
         $this->annee = $campagneCollecte;
         $this->format = 'xlsx';
         $this->isLight = false;
+    }
+
+    private function ensureDirectory(string $directory): void
+    {
+        if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)) {
+            throw new RuntimeException(sprintf('Impossible de créer le répertoire "%s".', $directory));
+        }
     }
 }
