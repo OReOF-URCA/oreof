@@ -383,7 +383,8 @@ HTML;
             'type_diplome_presentation_formation' => $tdPresentationF
         ], $etablissementInformation);
 
-        $organisationPedagogique .= $commonData['handicap'];
+        // Déplacé dans une balise en <extra> pour être en-dessous de la maquette dynamique
+        // $organisationPedagogique .= $commonData['handicap'];
 
         /*
         if($etablissementInformation->getInformationsPratiques()){
@@ -597,7 +598,8 @@ HTML;
             // 'niveau-sortie-code' => $parcours->getFormation()->getNiveauSortieValue(), pour éviter le doublons
             'niveau-sortie-libelle' => NiveauFormation::legacyCase($parcours->getFormation()->getNiveauSortieValue())?->libelle() ?? "0",
             'rythme-formation-texte' => $this->updateHeadingLevel($rythmeFormationTexte),
-            'maquette-mccc-pdf' => $maquetteLienPublication
+            'maquette-mccc-pdf' => $maquetteLienPublication,
+            'mention-handicap' => $this->updateHeadingLevel($commonData['handicap'])
         ];
 
         // Nouvelle balise extra - organisation pédagogique
