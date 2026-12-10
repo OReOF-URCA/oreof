@@ -409,9 +409,9 @@ HTML;
 
         // Poursuite d'études
         $poursuiteEtudes = $parcours->getPoursuitesEtudes() ?? '';
-        $poursuiteEtudes .= "<br><h2>Débouchés</h2>";
+        $poursuiteEtudes .= "<br><h3>Débouchés</h3>";
         $poursuiteEtudes .= $parcours->getDebouches() ?? '-';
-        $poursuiteEtudes .= "<br><h2>Codes ROME</h2>";
+        $poursuiteEtudes .= "<br><h3>Codes ROME</h3>";
         $poursuiteEtudes .= "<ul>";
         foreach ($codesRome as $code) {
             $poursuiteEtudes .= "<li>{$code}</li>";
