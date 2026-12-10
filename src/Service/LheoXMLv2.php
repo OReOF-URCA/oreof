@@ -659,7 +659,7 @@ HTML;
                         'rythme-formation' => $rythmeFormation,
                         'code-public-vise' => '00000',
                         'niveau-entree-obligatoire' => 1,
-                        'modalites-alternance' => $modalitesAlternance,
+                        'modalites-alternance' => $this->updateHeadingLevel($modalitesAlternance),
                         'modalites-enseignement' => $parcours->getModalitesEnseignement() ? $parcours->getModalitesEnseignement()->value : 1,
                         'conditions-specifiques' => $prerequis,
                         'prise-en-charge-frais-possible' => 1, // A CHANGER - 1 oui | 0 non
