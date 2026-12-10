@@ -15,10 +15,53 @@
 
         {{ form_errors(form) }}
         {{ form_row(form.responsableMention) }}
+        {{ _self.render_demandes_en_cours(demandesChangeRfEnCours.rf|default([]), formation, 'responsable de formation') }}
         {{ form_row(form.coResponsable) }}
+        {{ _self.render_demandes_en_cours(demandesChangeRfEnCours.corf|default([]), formation, 'co-responsable de formation') }}
         {{ form_row(form.sigle) }}
         {{ form_row(form.localisationMention) }}
         {{ form_row(form.composantesInscription) }}
         {{ form_end(form) }}
     </div>
+
+    {% macro render_demandes_en_cours(demandes, formation, roleLabel) %}
+        {% if demandes is not empty %}
+            <div class="-mt-2 mb-4 space-y-2">
+                {% for item in demandes %}
+                    {% set d = item.demande %}
+                    <twig:alerte type="warning">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-bold uppercase tracking-wider">
+                                Demande de changement de {{ roleLabel }} en cours
+                            </span>
+                            <twig:Badge :label="item.etatLabel" variant="warning" size="sm"/>
+                        </div>
+                        <p class="mt-1 text-xs">
+                            Remplacement de
+                            <strong>{{ d.ancienResponsable ? d.ancienResponsable.display : 'non défini' }}</strong>
+                            par
+                            <strong>{{ d.nouveauResponsable ? d.nouveauResponsable.display : 'non défini' }}</strong>.
+                        </p>
+                        <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] opacity-90">
+                            <span>
+                                Prise de fonction :
+                                <strong>{{ d.datePriseFonction ? d.datePriseFonction|date('d/m/Y') : 'non définie' }}</strong>
+                                {% if d.anneeUniversitaireLibelle %}
+                                    (année {{ d.anneeUniversitaireLibelle }})
+                                {% endif %}
+                            </span>
+                            {% if d.dateDemande %}
+                                <span>Demandé le {{ d.dateDemande|date('d/m/Y') }}</span>
+                            {% endif %}
+                            <a href="{{ path('formation_v2_voir', {slug: formation.slug}) }}#change_rf_state"
+                               data-turbo-frame="_top"
+                               class="font-semibold underline hover:no-underline">
+                                Voir le suivi
+                            </a>
+                        </div>
+                    </twig:alerte>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endmacro %}
 </turbo-frame>

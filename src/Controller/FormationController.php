@@ -660,7 +660,13 @@ class FormationController extends BaseController
                 ]);
 
                 $referer = (string) $request->headers->get('referer', '');
-                $targetRoute = str_contains($referer, '/voir') ? 'formation_v2_voir' : 'formation_v2_modifier';
+                if (str_contains($referer, '/modifier')) {
+                    $targetRoute = 'formation_v2_modifier';
+                } elseif (str_contains($referer, '/voir') || str_contains($referer, '/formation/v2/')) {
+                    $targetRoute = 'formation_v2_voir';
+                } else {
+                    $targetRoute = 'formation_v2_modifier';
+                }
 
                 return $this->redirectToRoute($targetRoute, ['slug' => $formation->getSlug()]);
             }

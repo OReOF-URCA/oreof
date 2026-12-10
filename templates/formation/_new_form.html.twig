@@ -5,7 +5,7 @@
 <div {{ stimulus_controller('formation', {
     url: apiUrl,
 }) }}>
-    {{ form_start(form, { attr: { id: (is_modal|default(false) ? 'modal_form' : '') } }) }}
+    {{ form_start(form, { attr: is_modal|default(false) ? { id: 'modal_form', 'data-turbo-frame': '_top' } : {} }) }}
     
     {% if not form.vars.valid %}
         <div class="mb-6 rounded-xl border border-danger-200 bg-danger-50 p-4 text-sm text-danger-800 dark:border-danger-800 dark:bg-danger-950/40 dark:text-danger-200">

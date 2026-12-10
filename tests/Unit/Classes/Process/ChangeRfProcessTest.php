@@ -8,7 +8,10 @@ use App\Entity\AnneeUniversitaire;
 use App\Entity\CampagneCollecte;
 use App\Entity\ChangeRf;
 use App\Entity\Formation;
+use App\Entity\Profil;
 use App\Entity\User;
+use App\Enums\TypeRfEnum;
+use App\Events\AddCentreFormationEvent;
 use App\Repository\FormationRepository;
 use App\Repository\ProfilRepository;
 use App\Service\Offre\RemplissageSuspension;
@@ -185,6 +188,66 @@ class ChangeRfProcessTest extends TestCase
 
         $formation->updateRemplissage(new PreFlushEventArgs($entityManager));
         $this->assertSame(2, $formation->getRemplissage()->score);
+    }
+
+    public function testCompleteValidatedChangeRfUpdatesResponsableBeforeAddEvent(): void
+    {
+        $profil = (new Profil())->setCode('ROLE_RESP_FORMATION');
+        $profilRepository = $this->createStub(ProfilRepository::class);
+        $profilRepository->method('findOneBy')->willReturn($profil);
+
+        $formationRepository = $this->createStub(FormationRepository::class);
+        $formationRepository->method('findBy')->willReturn([]);
+
+        $entityManager = $this->createStub(EntityManagerInterface::class);
+        $translator = $this->createStub(TranslatorInterface::class);
+
+        $workflow = $this->createStub(WorkflowInterface::class);
+        $workflow->method('getMarking')->willReturn(new Marking(['soumis_cfvu' => 1]));
+
+        $ancien = new User();
+        $ancien->setNom('Ancien');
+        $ancien->setPrenom('Resp');
+        $nouveau = new User();
+        $nouveau->setNom('Nouveau');
+        $nouveau->setPrenom('Resp');
+
+        $formation = new Formation();
+        $formation->setResponsableMention($ancien);
+        $this->setId($formation, 200);
+
+        $changeRf = (new ChangeRf())
+            ->setFormation($formation)
+            ->setTypeRf(TypeRfEnum::RF)
+            ->setAncienResponsable($ancien)
+            ->setNouveauResponsable($nouveau);
+
+        $observedResponsables = [];
+        $eventDispatcher = $this->createMock(EventDispatcherInterface::class);
+        $eventDispatcher->expects($this->exactly(3))
+            ->method('dispatch')
+            ->willReturnCallback(static function (object $event, ?string $eventName = null) use (&$observedResponsables, $formation): object {
+                if (in_array($eventName, [AddCentreFormationEvent::REMOVE_CENTRE_FORMATION, AddCentreFormationEvent::ADD_CENTRE_FORMATION], true)) {
+                    $observedResponsables[$eventName] = $formation->getResponsableMention();
+                }
+
+                return $event;
+            });
+
+        $process = new ChangeRfProcess(
+            $profilRepository,
+            $formationRepository,
+            $entityManager,
+            $eventDispatcher,
+            $translator,
+            $workflow,
+        );
+
+        $process->completeValidatedChangeRf($changeRf, $nouveau, 'soumis_ses');
+
+        $this->assertSame($ancien, $observedResponsables[AddCentreFormationEvent::REMOVE_CENTRE_FORMATION] ?? null);
+        $this->assertSame($nouveau, $observedResponsables[AddCentreFormationEvent::ADD_CENTRE_FORMATION] ?? null);
+        $this->assertSame($nouveau, $formation->getResponsableMention());
     }
 
     private function setId(Formation $formation, int $id): void

@@ -13,11 +13,14 @@ use App\Classes\GetDpeParcours;
 use App\Controller\BaseController;
 use App\Entity\Formation;
 use App\Entity\Parcours;
+use App\Enums\EtatChangeRfEnum;
+use App\Enums\TypeRfEnum;
 use App\Form\FormationStep1Type;
 use App\Form\FormationStep2Type;
 use App\Form\FormationStep3Type;
 use App\Navigation\Breadcrumb\Attribute\Breadcrumb;
 use App\Navigation\Breadcrumb\Breadcrumb as BreadcrumbService;
+use App\Repository\ChangeRfRepository;
 use App\Repository\FormationTabStateRepository;
 use App\Repository\ParcoursTabStateRepository;
 use App\Service\DeleteExceptionFormatter;
@@ -30,10 +33,12 @@ use App\Utils\TurboStreamResponseFactory;
 use Jfcherng\Diff\DiffHelper;
 use Psr\Log\LoggerInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Workflow\WorkflowInterface;
 use App\Utils\Access;
 use Throwable;
 
@@ -48,6 +53,9 @@ class FormationController extends BaseController
         FormationTabStateRepository $statesRepo,
         TypeDiplomeResolver         $typeDiplomeResolver,
         BreadcrumbService           $breadcrumb,
+        ChangeRfRepository $changeRfRepository,
+        #[Target('changeRf')]
+        WorkflowInterface  $changeRfWorkflow,
         #[MapEntity(mapping: ['slug' => 'slug'])]
         Formation                   $formation
     ): Response
@@ -80,6 +88,7 @@ class FormationController extends BaseController
 
         $firstParcours = $formation->getParcours()->first() ?: null;
         $parcours = $firstParcours instanceof Parcours ? $firstParcours : null;
+        $demandesChangeRfEnCours = $this->getDemandesChangeRfEnCours($formation, $changeRfRepository, $changeRfWorkflow);
 
         $parameters = [
             'tab' => 'localisation',
@@ -90,6 +99,7 @@ class FormationController extends BaseController
             'titre' => 'Localisation et organisation de la formation',
             'texte_help' => 'Indiquez les éléments de localisation et d\'organisation de la formation',
             'tabStates' => $tabStates,
+            'demandesChangeRfEnCours' => $demandesChangeRfEnCours,
         ];
 
         if ($formation->hasParcours() === false && $parcours !== null) {
@@ -111,6 +121,7 @@ class FormationController extends BaseController
                 'titre' => $parameters['titre'],
                 'texte_help' => $parameters['texte_help'],
                 'tabStates' => $tabStates,
+                'demandesChangeRfEnCours' => $demandesChangeRfEnCours,
             ]);
         }
 
@@ -322,6 +333,9 @@ class FormationController extends BaseController
         TypeDiplomeResolver         $typeDiplomeResolver,
         FormationTabStateRepository $statesRepo,
         ParcoursTabStateRepository  $parcoursTabStateRepository,
+        ChangeRfRepository $changeRfRepository,
+        #[Target('changeRf')]
+        WorkflowInterface  $changeRfWorkflow,
         Formation                   $formation,
         string                      $tab,
         Request                     $request,
@@ -350,12 +364,18 @@ class FormationController extends BaseController
         $tabView = $tab;
         $titre = null;
         $texte_help = null;
+        $extraParams = [];
 
         switch ($tab) {
             case 'localisation':
                 $form = $this->createForm(FormationStep1Type::class, $formation);
                 $titre = 'Localisation et organisation de la formation';
                 $texte_help = 'Indiquez les éléments de localisation et d\'organisation de la formation';
+                $extraParams['demandesChangeRfEnCours'] = $this->getDemandesChangeRfEnCours(
+                    $formation,
+                    $changeRfRepository,
+                    $changeRfWorkflow,
+                );
                 break;
             case 'presentation':
                 $form = $this->createForm(FormationStep2Type::class, $formation);
@@ -376,7 +396,7 @@ class FormationController extends BaseController
         $firstParcours = $formation->getParcours()->first() ?: null;
         $parcours = $firstParcours instanceof Parcours ? $firstParcours : null;
 
-        $parameters = [
+        $parameters = array_merge([
             'formation' => $formation,
             'parcours' => $parcours,
             'form' => $form->createView(),
@@ -384,7 +404,7 @@ class FormationController extends BaseController
             'texte_help' => $texte_help,
             'tabStates' => $tabStates,
             'typeDiplome' => $formation->getTypeDiplome(),
-        ];
+        ], $extraParams);
 
         if ($formation->hasParcours() === false && $parcours !== null) {
             $tabStatesParcours = $parcoursTabStateRepository->indexByTabKey($parcours);
@@ -404,6 +424,40 @@ class FormationController extends BaseController
         return $this->render('formation_v2/modifier.html.twig', array_merge($parameters, [
             'tab' => $tabView
         ]));
+    }
+
+    /**
+     * @return array{rf: list<array{demande: \App\Entity\ChangeRf, place: string, etatLabel: string}>, corf: list<array{demande: \App\Entity\ChangeRf, place: string, etatLabel: string}>}
+     */
+    private function getDemandesChangeRfEnCours(
+        Formation          $formation,
+        ChangeRfRepository $changeRfRepository,
+        WorkflowInterface  $changeRfWorkflow,
+    ): array
+    {
+        $result = ['rf' => [], 'corf' => []];
+
+        foreach ($changeRfRepository->findBy(['formation' => $formation], ['dateDemande' => 'DESC']) as $demande) {
+            $marking = $changeRfWorkflow->getMarking($demande);
+            if ($marking->has('effectuee')) {
+                continue;
+            }
+
+            $place = (string)(array_key_first($marking->getPlaces()) ?? 'soumis_conseil');
+            $entry = [
+                'demande' => $demande,
+                'place' => $place,
+                'etatLabel' => EtatChangeRfEnum::tryFrom($place)?->libelle() ?? $place,
+            ];
+
+            if ($demande->getTypeRf() === TypeRfEnum::CORF) {
+                $result['corf'][] = $entry;
+            } else {
+                $result['rf'][] = $entry;
+            }
+        }
+
+        return $result;
     }
 
     #[Route('/{formation}/supprimer', name: 'supprimer', methods: ['GET'])]

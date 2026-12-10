@@ -194,8 +194,6 @@ class ChangeRfProcess extends AbstractProcess
             return;
         }
 
-        $formation->$setter(null);
-
         $campagne = $formation->getDpe() ?? $demande->getCampagneCollecte();
 
         if ($ancien = $demande->getAncienResponsable()) {
@@ -203,12 +201,15 @@ class ChangeRfProcess extends AbstractProcess
             $this->eventDispatcher->dispatch($event, AddCentreFormationEvent::REMOVE_CENTRE_FORMATION);
         }
 
+        // On applique le nouveau responsable avant ADD_CENTRE_FORMATION pour éviter
+        // qu'un flush() intermédiaire ne laisse la formation sans responsable en base.
+        $nouveau = $demande->getNouveauResponsable();
+        $formation->$setter($nouveau);
+
         // On ajoute le nouveau responsable
-        if ($nouveau = $demande->getNouveauResponsable()) {
+        if (null !== $nouveau) {
             $event = new AddCentreFormationEvent($formation, $nouveau, $profil, $campagne);
             $this->eventDispatcher->dispatch($event, AddCentreFormationEvent::ADD_CENTRE_FORMATION);
-
-            $formation->$setter($nouveau);
         }
     }
 }
