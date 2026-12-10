@@ -110,3 +110,9 @@ Demande ajoutée après la première version. Approches : une couleur principale
 - Couleur refusée sous un contraste de 4,5 avec le blanc ; seul le format `#rrggbb` est accepté.
 - Clé `couleur` de `Composante::plaquette_rubriques`, sans migration. Mêmes droits et CSRF que la page.
 - Les images (bannière, vague de pied de page, logo) gardent leurs couleurs.
+
+## Ajout : coordonnées en pied de page
+
+- Onglet « Charte graphique » : deux cases (adresse, mail de contact de la composante), cochées par défaut.
+- Affichage en bas à gauche de chaque page ; une information non renseignée est ignorée.
+- Clé `pied` de `Composante::plaquette_rubriques`, sans migration. Mêmes droits et CSRF que la page.

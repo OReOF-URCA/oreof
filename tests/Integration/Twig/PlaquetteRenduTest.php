@@ -115,6 +115,22 @@ final class PlaquetteRenduTest extends KernelTestCase
         self::assertStringContainsString('--plaquette-couleur: #660800', $this->rendre(null, $formation));
     }
 
+    public function testContactsDansLePiedDePage(): void
+    {
+        $twig = static::getContainer()->get(Environment::class);
+        $rendre = static fn (array $contacts): string => $twig->render('pdf/footer.html.twig', [
+            'withTemplate' => true,
+            'image' => 'abc',
+            'contacts' => $contacts,
+        ]);
+
+        $html = $rendre(['Rue <A>, 51100 Reims', 'contact@example.org']);
+        self::assertStringContainsString('Rue &lt;A&gt;, 51100 Reims', $html);
+        self::assertStringContainsString('contact@example.org', $html);
+
+        self::assertStringNotContainsString('<div class="plaquette-contacts">', $rendre([]));
+    }
+
     /**
      * @return array{Composante, Formation, Parcours}
      */
