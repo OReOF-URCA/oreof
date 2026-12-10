@@ -98,7 +98,7 @@
             <section
                     class="rounded-2xl border border-secondary-200 bg-white shadow-sm dark:border-secondary-700 dark:bg-secondary-900">
                 <turbo-frame id="{{ frame_id }}"
-                        {{ frame_src ? 'src="' ~ frame_src ~ '"' }}
+                             {% if frame_src %}src="{{ frame_src }}"{% endif %}
                         {{ stimulus_target('export', 'frame') }}
                 >
                     {{ include('export/_liste.html.twig', { dpes: [], composante: null }) }}
