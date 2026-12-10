@@ -409,6 +409,7 @@ HTML;
 
         // Poursuite d'études
         $poursuiteEtudes = $parcours->getPoursuitesEtudes() ?? '';
+        $poursuiteEtudes = $this->updateHeadingLevel($poursuiteEtudes);
         $poursuiteEtudes .= "<br><h3>Débouchés</h3>";
         $poursuiteEtudes .= $parcours->getDebouches() ?? '-';
         $poursuiteEtudes .= "<br><h3>Codes ROME</h3>";
@@ -730,5 +731,12 @@ HTML;
             'savoir_plus_relations_internationales' => $infoEtabV2->getRelationsInternationales() ?? "",
             'associations_etudiantes' => $infoEtabV2->getAssociationsEtudiantes() ?? "",
         ];
+    }
+
+    private function updateHeadingLevel(string $content) {
+        $result = preg_replace("/<h1>/m", "<h3>", $content);
+        $result = preg_replace("/<\/h1>/m", "</h3>", $result);
+
+        return $result;
     }
 }
