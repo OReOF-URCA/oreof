@@ -372,8 +372,8 @@ HTML;
 
         $devenirEtudiants = null;
         if ($parcours->getTypeDiplome()?->getInsertionProfessionnelle()) {
-            $devenirEtudiants .= "<br><h2>Devenir des étudiants</h2>"
-            . $parcours->getTypeDiplome()->getInsertionProfessionnelle();
+            $devenirEtudiants .= "<br><h3>Devenir des étudiants</h3>"
+            . $this->updateHeadingLevel($parcours->getTypeDiplome()->getInsertionProfessionnelle());
         }
 
         $commonData = $this->getBasicInformationDataV2([
