@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [2.12.0](https://github.com/OReOF-URCA/oreof/compare/v2.11.0...v2.12.0) (2026-12-11)
+
+
+### Features
+
+* **cleanup:** detach references for copied entities during deletion processes ([7d69264](https://github.com/OReOF-URCA/oreof/commit/7d69264e9ebda7e1902a057952613bfeb9a0e9eb))
+* **delete:** enhance deletion modal to display detailed shared dependencies ([b68a2e4](https://github.com/OReOF-URCA/oreof/commit/b68a2e4f931d9597242e52a426b0425eede41fe7))
+* **export:** enhance export functionality with data table integration and selection handling ([4b6d92a](https://github.com/OReOF-URCA/oreof/commit/4b6d92a19a3e80d01c0ebba6c408d211c9528bb3))
+* **export:** enhance export functionality with data table integration and selection handling ([eeef2b6](https://github.com/OReOF-URCA/oreof/commit/eeef2b6a0bad73d16475a2d8055fe40884f56c7e))
+* **export:** update export functionality with ID Parcours integration and French localization improvements ([e2d06e3](https://github.com/OReOF-URCA/oreof/commit/e2d06e3e9653b29a06d0646de210e9b041743662))
+* **export:** update turbo-frame handling to conditionally set src attribute and add functional tests ([7546b0d](https://github.com/OReOF-URCA/oreof/commit/7546b0d39bef3db40468d1a87f0dc335cb9f1c30))
+* **formation:** enhance localization tab to display ongoing change requests for responsables ([c1137cb](https://github.com/OReOF-URCA/oreof/commit/c1137cb65d8a869bf897594387fd0e56042090cb))
+* **lheo:** implement validation report for LHEO compliance and enhance error handling ([4b3cdee](https://github.com/OReOF-URCA/oreof/commit/4b3cdee02794e073d1a1ee163571f885fc24c9f9))
+* **lheo:** improve LHEO status handling and error reporting in views ([2014554](https://github.com/OReOF-URCA/oreof/commit/20145545ad874e8de668093c1d221e639af4045b))
+* **modalites:** enhance modalite handling with validation and normalization improvements ([8f9b9f5](https://github.com/OReOF-URCA/oreof/commit/8f9b9f59eefff312f6f8b32ee5523ff7a471689c))
+
 ## [2.11.0](https://github.com/OReOF-URCA/oreof/compare/v2.10.0...v2.11.0) (2026-12-09)
 
 
