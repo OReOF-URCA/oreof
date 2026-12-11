@@ -66,6 +66,7 @@ final class PilotageParcoursExcelExporter
         foreach ($sorted as $parcours) {
             $formation = $parcours->getFormation();
             $rows[] = [
+                'id_parcours' => $parcours->getId() ?? '',
                 'composante' => $formation?->getComposantePorteuse()?->getLibelle() ?? '',
                 'type_diplome' => $formation?->getTypeDiplome()?->getLibelle() ?? '',
                 'formation' => $formation?->getDisplayLong() ?: ($formation?->getDisplay() ?? ''),
@@ -75,7 +76,7 @@ final class PilotageParcoursExcelExporter
             ];
         }
 
-        $lastCol = Coordinate::stringFromColumnIndex(5 + count($extraHeaders));
+        $lastCol = Coordinate::stringFromColumnIndex(6 + count($extraHeaders));
         $suffix = $campagne?->getLibelle()
             ? $campagne->getLibelle() . '-' . (new DateTimeImmutable())->format('Ymd-His')
             : (new DateTimeImmutable())->format('Ymd-His');

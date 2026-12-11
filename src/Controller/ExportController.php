@@ -209,7 +209,7 @@ class ExportController extends BaseController
                 'toast_type' => 'danger',
                 'toast_message' => 'Type de document invalide.',
                 'generation_state' => 'error',
-                'generation_message' => 'Generation non lancee',
+                'generation_message' => 'Génération non lancée',
             ], Response::HTTP_OK);
         }
 
@@ -220,7 +220,7 @@ class ExportController extends BaseController
                     'toast_type' => 'danger',
                     'toast_message' => 'Veuillez choisir une composante.',
                     'generation_state' => 'error',
-                    'generation_message' => 'Generation non lancee',
+                    'generation_message' => 'Génération non lancée',
                 ], Response::HTTP_OK);
             }
 
@@ -229,7 +229,7 @@ class ExportController extends BaseController
                     'toast_type' => 'danger',
                     'toast_message' => 'Veuillez selectionner au moins une formation.',
                     'generation_state' => 'error',
-                    'generation_message' => 'Generation non lancee',
+                    'generation_message' => 'Génération non lancée',
                 ], Response::HTTP_OK);
             }
         }
@@ -237,9 +237,9 @@ class ExportController extends BaseController
         if ($composanteId && null === $composanteRepository->find($composanteId)) {
             return $turboStream->stream('export/_valide.stream.html.twig', [
                 'toast_type' => 'danger',
-                'toast_message' => 'La composante selectionnee n\'existe pas.',
+                'toast_message' => 'La composante selectionnée n\'existe pas.',
                 'generation_state' => 'error',
-                'generation_message' => 'Generation non lancee',
+                'generation_message' => 'Génération non lancée',
             ], Response::HTTP_OK);
         }
 

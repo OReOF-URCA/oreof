@@ -43,6 +43,7 @@ class PilotageParcoursExcelExporterTest extends TestCase
             villeLibelle: 'Reims',
             auto: 'Parcours non ouvert',
             manuel: '<div><!--block-->Accueil&nbsp;spécifique</div>',
+            id: 101,
         );
 
         $parcours2 = $this->createParcours(
@@ -54,6 +55,7 @@ class PilotageParcoursExcelExporterTest extends TestCase
             formationVilleLibelle: 'Troyes',
             auto: null,
             manuel: null,
+            id: 202,
         );
 
         $response = $exporter->exportDescriptifs([$parcours1, $parcours2], $campagne);
@@ -69,11 +71,12 @@ class PilotageParcoursExcelExporterTest extends TestCase
         $this->assertNotNull($spreadsheet->getSheetByName(ExportBranding::ABOUT_SHEET_TITLE));
         $this->assertCount(2, $spreadsheet->getSheet(0)->getDrawingCollection());
 
-        $rows = $spreadsheet->getSheet(0)->toArray();
+        $rows = $spreadsheet->getSheet(0)->toArray(null, true, false);
         $this->assertSame('Descriptifs des parcours', $rows[0][2]);
         $this->assertStringContainsString('Campagne 2027-2028', (string)$rows[1][0]);
 
         $this->assertSame([
+            'ID Parcours',
             'Composante',
             'Type de diplôme',
             'Formation',
@@ -85,6 +88,7 @@ class PilotageParcoursExcelExporterTest extends TestCase
 
         // Sorted alphabetically by composante: IUT before UFR Sciences
         $this->assertSame([
+            202.0,
             'IUT',
             'BUT',
             'BUT - MMI',
@@ -95,6 +99,7 @@ class PilotageParcoursExcelExporterTest extends TestCase
         ], $rows[4]);
 
         $this->assertSame([
+            101.0,
             'UFR Sciences',
             'Master',
             'Master - Informatique',
@@ -136,6 +141,7 @@ class PilotageParcoursExcelExporterTest extends TestCase
         ?string $auto = null,
         ?string $manuel = null,
         ?string $lienCourt = null,
+        ?int $id = null,
     ): Parcours
     {
         $comp = (new Composante())->setLibelle($composante);
@@ -157,6 +163,11 @@ class PilotageParcoursExcelExporterTest extends TestCase
             ->setDescriptifHautPageAutomatique($auto)
             ->setDescriptifHautPage($manuel)
             ->setLienCourt($lienCourt);
+
+        if ($id !== null) {
+            $reflection = new \ReflectionProperty(Parcours::class, 'id');
+            $reflection->setValue($parcours, $id);
+        }
 
         if ($villeLibelle !== null) {
             $parcours->setLocalisation((new Ville())->setLibelle($villeLibelle));
@@ -196,6 +207,7 @@ class PilotageParcoursExcelExporterTest extends TestCase
             parcoursLibelle: 'Archéologie',
             villeLibelle: 'Reims',
             lienCourt: 'licence-histoire-archeologie',
+            id: 303,
         );
 
         $response = $exporter->exportLiensCourts([$parcours], $campagne);
@@ -206,9 +218,10 @@ class PilotageParcoursExcelExporterTest extends TestCase
         $spreadsheet = $this->loadSpreadsheet($response->getCallback());
         $this->assertNotNull($spreadsheet->getSheetByName(ExportBranding::ABOUT_SHEET_TITLE));
 
-        $rows = $spreadsheet->getSheet(0)->toArray();
+        $rows = $spreadsheet->getSheet(0)->toArray(null, true, false);
         $this->assertSame('Liens courts des parcours', $rows[0][2]);
         $this->assertSame([
+            'ID Parcours',
             'Composante',
             'Type de diplôme',
             'Formation',
@@ -218,6 +231,7 @@ class PilotageParcoursExcelExporterTest extends TestCase
         ], $rows[3]);
 
         $this->assertSame([
+            303.0,
             'UFR Lettres',
             'Licence',
             'Licence - Histoire',
