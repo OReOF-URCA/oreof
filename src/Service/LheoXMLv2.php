@@ -291,7 +291,7 @@ HTML;
         $situationsPros = "Non concerné";
         $terMemoire = "Non concerné";
         $calendrierUniversitaire = $etablissementInformation?->getCalendrierUniversitaire() ?? "";
-        if ($parcours->isHasStage() && $parcours->isAlternance() === false) {
+        if ($parcours->isHasStage()) {
             $stage = $parcours->getStageText();
         }
         if ($parcours->isHasProjet()) {
