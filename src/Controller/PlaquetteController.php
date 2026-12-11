@@ -305,6 +305,21 @@ class PlaquetteController extends BaseController
         return $this->redirectToRoute('app_plaquette', ['composante' => $composante->getId(), '_fragment' => 'charte']);
     }
 
+    #[Route('/communication/plaquette/charte/{composante<\d+>}/pied', name: 'app_plaquette_charte_pied', methods: ['POST'])]
+    public function piedCharte(
+        Request $request,
+        Composante $composante,
+        EntityManagerInterface $em,
+    ): RedirectResponse {
+        $this->denyUnlessCanModify($composante, (string) $request->request->get('_token'));
+
+        $composante->setPlaquettePied($request->request->has('adresse'), $request->request->has('mail'));
+        $em->flush();
+        $this->addFlash('toast', ['type' => 'success', 'text' => 'Le pied de page de la plaquette a été mis à jour.']);
+
+        return $this->redirectToRoute('app_plaquette', ['composante' => $composante->getId(), '_fragment' => 'charte']);
+    }
+
     #[Route('/communication/plaquette/apercu/{formation}', name: 'app_plaquette_apercu', methods: ['GET'])]
     public function apercu(
         Formation $formation,

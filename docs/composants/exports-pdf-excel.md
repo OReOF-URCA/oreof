@@ -127,6 +127,8 @@ Réglés par composante sur `/communication/plaquette/{composante}`, enregistré
 - `couleur` : couleur principale du PDF (`#rrggbb`, défaut `Composante::COULEUR_PLAQUETTE_DEFAUT`). Refusée sous
   un contraste de 4,5 avec le blanc. Le gabarit la lit via la variable CSS `--plaquette-couleur` : ne pas réécrire
   de couleur en dur dans `templates/pdf/plaquette/`.
+- `pied` : `{adresse, mail}`, affichés par défaut. `Composante::getPlaquetteContacts()` fournit les lignes écrites
+  dans `templates/pdf/footer.html.twig` (variable `contacts`), uniquement en mode `withTemplate`.
 
 Règles de rendu : un champ vide (filtre `texte_renseigne`) n'affiche ni libellé ni valeur de remplacement ; une
 rubrique sans contenu n'affiche pas son titre ; les rubriques formation d'une formation à parcours s'impriment une

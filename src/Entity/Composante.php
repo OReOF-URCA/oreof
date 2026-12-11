@@ -638,6 +638,48 @@ class Composante
         return $this;
     }
 
+    /**
+     * @return array{adresse: bool, mail: bool}
+     */
+    public function getPlaquettePied(): array
+    {
+        return $this->plaquette_rubriques['pied'] ?? ['adresse' => true, 'mail' => true];
+    }
+
+    public function setPlaquettePied(bool $adresse, bool $mail): static
+    {
+        $storage = $this->plaquette_rubriques ?? [];
+        $storage['pied'] = ['adresse' => $adresse, 'mail' => $mail];
+        $this->plaquette_rubriques = $storage;
+
+        return $this;
+    }
+
+    /**
+     * Lignes de contact à écrire dans le pied de page du PDF.
+     *
+     * @return list<string>
+     */
+    public function getPlaquetteContacts(): array
+    {
+        $pied = $this->getPlaquettePied();
+        $lignes = [];
+
+        if ($pied['adresse'] && $this->adresse !== null) {
+            $lignes[] = implode(', ', array_filter([
+                $this->adresse->getAdresse1(),
+                $this->adresse->getAdresse2(),
+                trim($this->adresse->getCodePostal() . ' ' . $this->adresse->getVille()),
+            ]));
+        }
+
+        if ($pied['mail']) {
+            $lignes[] = (string) $this->mailContact;
+        }
+
+        return array_values(array_filter($lignes));
+    }
+
     // Rapport de contraste WCAG 2
     private static function contrasteAvecBlanc(string $couleur): float
     {
