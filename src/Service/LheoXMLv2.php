@@ -429,7 +429,7 @@ HTML;
         $poursuiteEtudes .= "</ul>";
         $poursuiteEtudes .= "<br><p>Le ROME est le répertoire des métiers et d'emplois de Pôle Emploi.</p>";
 
-        $poursuiteEtudes .= "<br>" . ($commonData['devenir_des_etudiants'] ?? "");
+        $poursuiteEtudes .= "<br>" . ($this->updateHeadingLevel($commonData['devenir_des_etudiants'] ?? ""));
 
         // Poursuite d'études L.As (Licence Accès Santé)
         // Si LAS 1
