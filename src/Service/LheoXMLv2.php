@@ -400,7 +400,6 @@ HTML;
         */
 
         $informationsPratiques = implode("", [
-            $commonData['devenir_des_etudiants'],
             $commonData['savoir_plus_sur_ce_type_formation'],
             $commonData['savoir_plus_sur_orientation_insertion'],
             $commonData['savoir_plus_relations_internationales'],
@@ -429,6 +428,8 @@ HTML;
         }
         $poursuiteEtudes .= "</ul>";
         $poursuiteEtudes .= "<br><p>Le ROME est le répertoire des métiers et d'emplois de Pôle Emploi.</p>";
+
+        $poursuiteEtudes .= "<br>" . ($commonData['devenir_des_etudiants'] ?? "");
 
         // Poursuite d'études L.As (Licence Accès Santé)
         // Si LAS 1
