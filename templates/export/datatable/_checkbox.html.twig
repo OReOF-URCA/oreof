@@ -1,0 +1,9 @@
+{% set parcours = row.parcours %}
+<input
+        type="checkbox"
+        name="liste[]"
+        value="{{ row.id }}"
+        class="export-dpe-item h-4 w-4 rounded border-secondary-300 text-cyan-600 focus:ring-cyan-500 dark:border-secondary-600 dark:bg-secondary-800"
+        aria-label="Sélectionner l'export {{ parcours ? parcours.display : row.id }}"
+        data-action="change->export#refreshSelection"
+/>

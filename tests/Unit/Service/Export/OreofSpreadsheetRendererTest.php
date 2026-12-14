@@ -31,9 +31,10 @@ final class OreofSpreadsheetRendererTest extends TestCase
             [
                 'sheet_title' => 'Descriptifs',
                 'extra_headers' => ['Texte auto', 'Texte manuel'],
-                'last_col' => 'G',
+                'last_col' => 'H',
                 'rows' => [
                     [
+                        'id_parcours' => 42,
                         'composante' => 'IUT',
                         'type_diplome' => 'BUT',
                         'formation' => 'BUT - MMI',
@@ -61,10 +62,10 @@ final class OreofSpreadsheetRendererTest extends TestCase
 
         // Le fond Slate #F8FAFC doit couvrir tout le bandeau, y compris les cellules fusionnées
         self::assertSame('F8FAFC', $sheet->getStyle('C1')->getFill()->getStartColor()->getRGB());
-        self::assertSame('F8FAFC', $sheet->getStyle('G2')->getFill()->getStartColor()->getRGB());
+        self::assertSame('F8FAFC', $sheet->getStyle('H2')->getFill()->getStartColor()->getRGB());
 
         // Bordure basse Cuivre sur toute la largeur du bandeau
-        $bottomBorder = $sheet->getStyle('G2')->getBorders()->getBottom();
+        $bottomBorder = $sheet->getStyle('H2')->getBorders()->getBottom();
         self::assertSame(Border::BORDER_MEDIUM, $bottomBorder->getBorderStyle());
         self::assertSame('CC6600', $bottomBorder->getColor()->getRGB());
 

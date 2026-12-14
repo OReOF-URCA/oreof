@@ -2,13 +2,13 @@
 
 namespace App\Controller;
 
+use App\DataTable\ExportDpeParcoursDataTable;
 use App\Entity\Composante;
 use App\Entity\User;
 use App\Form\ExportType;
 use App\Message\Export;
 use App\Navigation\Breadcrumb\Attribute\Breadcrumb;
 use App\Repository\ComposanteRepository;
-use App\Repository\DpeParcoursRepository;
 use App\Repository\GenerationJobRepository;
 use App\Utils\Tools;
 use App\Utils\TurboStreamResponseFactory;
@@ -153,12 +153,12 @@ class ExportController extends BaseController
 
     #[Route('/export/liste', name: 'app_export_liste')]
     public function liste(
-        DpeParcoursRepository $dpeParcoursRepository,
+        ExportDpeParcoursDataTable $exportDataTable,
         ComposanteRepository $composanteRepository,
         Request              $request
     ): Response {
         $composante = null;
-        $dpes = [];
+        $table = null;
 
         $composanteId = $request->query->get('composante');
         if ($composanteId) {
@@ -166,23 +166,24 @@ class ExportController extends BaseController
         }
 
         if ($composante instanceof Composante) {
-            if ($this->isGranted('ROLE_ADMIN') ||
-                $this->isGranted('SHOW', [
+            $canAccess = $this->isGranted('ROLE_ADMIN')
+                || $this->isGranted('SHOW', [
                     'route' => 'app_etablissement',
-                    'subject' => 'etablissement'
-                ])) {
-                $dpes = $dpeParcoursRepository->findParcoursByComposante($this->getCampagneCollecte(), $composante);
-            } elseif ($this->isGranted('SHOW', [
-                'route' => 'app_composante',
-                'subject' => $composante
-            ])) {
-                $dpes = $dpeParcoursRepository->findParcoursByComposante($this->getCampagneCollecte(), $composante);
+                    'subject' => 'etablissement',
+                ])
+                || $this->isGranted('SHOW', [
+                    'route' => 'app_composante',
+                    'subject' => $composante,
+                ]);
+
+            if ($canAccess) {
+                $table = $exportDataTable;
             }
         }
 
         return $this->render('export/_liste_frame.html.twig', [
             'frame_id' => self::FRAME_ID,
-            'dpes' => $dpes,
+            'table' => $table,
             'composante' => $composante,
         ]);
     }
@@ -208,7 +209,7 @@ class ExportController extends BaseController
                 'toast_type' => 'danger',
                 'toast_message' => 'Type de document invalide.',
                 'generation_state' => 'error',
-                'generation_message' => 'Generation non lancee',
+                'generation_message' => 'Génération non lancée',
             ], Response::HTTP_OK);
         }
 
@@ -219,7 +220,7 @@ class ExportController extends BaseController
                     'toast_type' => 'danger',
                     'toast_message' => 'Veuillez choisir une composante.',
                     'generation_state' => 'error',
-                    'generation_message' => 'Generation non lancee',
+                    'generation_message' => 'Génération non lancée',
                 ], Response::HTTP_OK);
             }
 
@@ -228,7 +229,7 @@ class ExportController extends BaseController
                     'toast_type' => 'danger',
                     'toast_message' => 'Veuillez selectionner au moins une formation.',
                     'generation_state' => 'error',
-                    'generation_message' => 'Generation non lancee',
+                    'generation_message' => 'Génération non lancée',
                 ], Response::HTTP_OK);
             }
         }
@@ -236,9 +237,9 @@ class ExportController extends BaseController
         if ($composanteId && null === $composanteRepository->find($composanteId)) {
             return $turboStream->stream('export/_valide.stream.html.twig', [
                 'toast_type' => 'danger',
-                'toast_message' => 'La composante selectionnee n\'existe pas.',
+                'toast_message' => 'La composante selectionnée n\'existe pas.',
                 'generation_state' => 'error',
-                'generation_message' => 'Generation non lancee',
+                'generation_message' => 'Génération non lancée',
             ], Response::HTTP_OK);
         }
 

@@ -199,7 +199,7 @@ final class PublicationDpeParcoursDataTable extends AbstractAppDataTable
                 ->template('publication/datatable/_formation.html.twig'),
             TemplateColumn::new('typeFormation', 'Type de formation')
                 ->orderable(true)
-                ->orderExpression('COALESCE(pub_formation.classique, pub_type_diplome.classique, 1)')
+                ->orderExpression('pub_classique_sort')
                 ->searchable(false)
                 ->className('min-w-[9rem]')
                 ->template('publication/datatable/_type_formation.html.twig'),
@@ -230,7 +230,8 @@ final class PublicationDpeParcoursDataTable extends AbstractAppDataTable
             ->leftJoin('pub_formation.composantePorteuse', 'pub_composante')
             ->leftJoin('pub_formation.mention', 'pub_mention')
             ->leftJoin('pub_formation.typeDiplome', 'pub_type_diplome')
-            ->leftJoin(sprintf('%s.parcours', $rootAlias), 'pub_parcours');
+            ->leftJoin(sprintf('%s.parcours', $rootAlias), 'pub_parcours')
+            ->addSelect('COALESCE(pub_formation.classique, pub_type_diplome.classique, 1) AS HIDDEN pub_classique_sort');
 
         $campagne = $this->dataUserSession->getCampagneCollecte();
         if ($campagne !== null) {

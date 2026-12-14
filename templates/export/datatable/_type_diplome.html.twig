@@ -1,0 +1,2 @@
+{% set formation = row.parcours ? row.parcours.formation : row.formation %}
+{{ formation and formation.typeDiplome != null ? formation.typeDiplome.libelle : 'Non défini' }}
