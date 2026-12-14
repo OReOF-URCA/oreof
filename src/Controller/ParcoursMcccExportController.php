@@ -170,6 +170,8 @@ class ParcoursMcccExportController extends BaseController
             throw $this->createNotFoundException('File Type is invalid');
         }
 
+        $notFoundResponse = $this->render('pdf/mcccPdfNotAvailable.html.twig');
+        
         // TODO
         // Modifier le try/catch pour ne pas avoir à modifier le code tous les ans
         //
@@ -186,10 +188,12 @@ class ParcoursMcccExportController extends BaseController
             }
         } catch (Exception $e) {
             // S'il n'y a pas de correspondance, on émet un message d'erreur
-            throw $this->createNotFoundException("Le fichier demandé n'a pas été trouvé");
+            //throw $this->createNotFoundException("Le fichier demandé n'a pas été trouvé");
+            return $notFoundResponse;
         }
         if ($pdf === false) {
-            throw $this->createNotFoundException("Le fichier demandé n'a pas été trouvé");
+            //throw $this->createNotFoundException("Le fichier demandé n'a pas été trouvé");
+            return $notFoundResponse;
         }
 
         return new Response($pdf, 200, [

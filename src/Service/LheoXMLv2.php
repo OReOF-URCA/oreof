@@ -291,7 +291,7 @@ HTML;
         $situationsPros = "Non concerné";
         $terMemoire = "Non concerné";
         $calendrierUniversitaire = $etablissementInformation?->getCalendrierUniversitaire() ?? "";
-        if ($parcours->isHasStage() && $parcours->isAlternance() === false) {
+        if ($parcours->isHasStage()) {
             $stage = $parcours->getStageText();
         }
         if ($parcours->isHasProjet()) {
@@ -315,13 +315,16 @@ HTML;
             UrlGeneratorInterface::ABSOLUTE_URL
         );
 
-        $organisationPedagogique = '';
+        // Est séparé pour pouvoir le réunir avec le rythme de formation (temps plein / partiel)
+        $rythmeFormationTexte = "";
         if ($parcours->isParcoursDefaut() === false && !empty($parcours->getRythmeFormationTexte())) {
-            $organisationPedagogique .= $parcours->getRythmeFormationTexte();
-        } elseif ($parcours->isParcoursDefaut() === true && !empty($parcours->getFormation()?->getRythmeFormationTexte())) {
-            $organisationPedagogique .= $parcours->getFormation()->getRythmeFormationTexte();
+            $rythmeFormationTexte .= $parcours->getRythmeFormationTexte();
         }
-
+        elseif ($parcours->isParcoursDefaut() === true && !empty($parcours->getFormation()?->getRythmeFormationTexte())) {
+            $rythmeFormationTexte .= $parcours->getFormation()->getRythmeFormationTexte();
+        }
+                
+        $organisationPedagogique = '';
         $organisationPedagogique
             /* ---- Différence V2 --------
                 Déplacé dans une balise extra
@@ -342,6 +345,8 @@ HTML;
             .= "<h3>Calendrier universitaire</h3>"
             . $calendrierUniversitaire;
 
+        $maquetteLienPublication = "";
+
         $dpeParcours = GetDpeParcours::getFromParcours($parcours);
         if ($dpeParcours !== null
             && ($dpeParcours->getEtatReconduction() !== TypeModificationDpeEnum::NON_OUVERTURE
@@ -351,8 +356,11 @@ HTML;
             // N'afficher le lien que sur l'année valide en cours (N)
             && $dpeParcours->getCampagneCollecte()?->getPublicationTag() === CampagnePublicationTagEnum::ANNEE_COURANTE->value
             ) {
-            $organisationPedagogique .= "<h3>Maquette de la formation</h3>"
+            $maquetteLienPublication = "<h3>Maquette de la formation</h3>"
             . "<a href=\"$maquettePdf\" target=\"_blank\">Maquette et modalités de contrôle de la formation au format PDF</a>";
+
+            // Affichage déplacé dans une balise distincte en V2
+            // $organisationPedagogique .= $maquetteLienPublication
         }
 
         /**
@@ -373,7 +381,7 @@ HTML;
         $devenirEtudiants = null;
         $insertionProfessionnelle = $parcours->getTypeDiplome()?->getInsertionProfessionnelle();
         if ($insertionProfessionnelle) {
-            $devenirEtudiants .= "<br><h2>Devenir des étudiants</h2>"
+            $devenirEtudiants .= "<br><h3>Devenir des étudiants</h3>"
                 . $insertionProfessionnelle;
         }
 
@@ -382,7 +390,8 @@ HTML;
             'type_diplome_presentation_formation' => $tdPresentationF
         ], $etablissementInformation);
 
-        $organisationPedagogique .= $commonData['handicap'];
+        // Déplacé dans une balise en <extra> pour être en-dessous de la maquette dynamique
+        // $organisationPedagogique .= $commonData['handicap'];
 
         /*
         if($etablissementInformation->getInformationsPratiques()){
@@ -391,7 +400,6 @@ HTML;
         */
 
         $informationsPratiques = implode("", [
-            $commonData['devenir_des_etudiants'],
             $commonData['savoir_plus_sur_ce_type_formation'],
             $commonData['savoir_plus_sur_orientation_insertion'],
             $commonData['savoir_plus_relations_internationales'],
@@ -410,15 +418,18 @@ HTML;
 
         // Poursuite d'études
         $poursuiteEtudes = $parcours->getPoursuitesEtudes() ?? '';
-        $poursuiteEtudes .= "<br><h2>Débouchés</h2>";
+        $poursuiteEtudes = $this->updateHeadingLevel($poursuiteEtudes);
+        $poursuiteEtudes .= "<br><h3>Débouchés</h3>";
         $poursuiteEtudes .= $parcours->getDebouches() ?? '-';
-        $poursuiteEtudes .= "<br><h2>Codes ROME</h2>";
+        $poursuiteEtudes .= "<br><h3>Codes ROME</h3>";
         $poursuiteEtudes .= "<ul>";
         foreach ($codesRome as $code) {
             $poursuiteEtudes .= "<li>{$code}</li>";
         }
         $poursuiteEtudes .= "</ul>";
         $poursuiteEtudes .= "<br><p>Le ROME est le répertoire des métiers et d'emplois de Pôle Emploi.</p>";
+
+        $poursuiteEtudes .= "<br>" . ($this->updateHeadingLevel($commonData['devenir_des_etudiants'] ?? ""));
 
         // Poursuite d'études L.As (Licence Accès Santé)
         // Si LAS 1
@@ -597,6 +608,9 @@ HTML;
             'niveau-entree-libelle' => NiveauFormation::legacyCase($parcours->getFormation()?->getNiveauEntreeValue())?->libelle() ?? "0",
             // 'niveau-sortie-code' => $parcours->getFormation()->getNiveauSortieValue(), pour éviter le doublons
             'niveau-sortie-libelle' => NiveauFormation::legacyCase($parcours->getFormation()?->getNiveauSortieValue())?->libelle() ?? "0",
+            'rythme-formation-texte' => $this->updateHeadingLevel($rythmeFormationTexte),
+            'maquette-mccc-pdf' => $maquetteLienPublication,
+            'mention-handicap' => $this->updateHeadingLevel($commonData['handicap'])
         ];
 
         // Nouvelle balise extra - organisation pédagogique
@@ -663,7 +677,7 @@ HTML;
                         'rythme-formation' => $rythmeFormation,
                         'code-public-vise' => '00000',
                         'niveau-entree-obligatoire' => 1,
-                        'modalites-alternance' => $modalitesAlternance,
+                        'modalites-alternance' => $this->updateHeadingLevel($modalitesAlternance),
                         'modalites-enseignement' => ModaliteEnseignement::isDefined($parcours->getModalitesEnseignementValue())
                             ? (ModaliteEnseignement::legacyCase($parcours->getModalitesEnseignementValue()) ?? ModaliteEnseignementEnum::HYBRIDE)->value
                             : ModaliteEnseignementEnum::NON_DEFINI->value,
@@ -738,5 +752,12 @@ HTML;
             'savoir_plus_relations_internationales' => $infoEtabV2?->getRelationsInternationales() ?? "",
             'associations_etudiantes' => $infoEtabV2?->getAssociationsEtudiantes() ?? "",
         ];
+    }
+
+    private function updateHeadingLevel(string $content) {
+        $result = preg_replace("/<h1>/m", "<h3>", $content);
+        $result = preg_replace("/<\/h1>/m", "</h3>", $result);
+
+        return $result;
     }
 }
