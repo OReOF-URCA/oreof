@@ -45,6 +45,20 @@
             object-fit: cover;
         }
 
+        .plaquette-contacts {
+            position: absolute;
+            left: 1.2cm;
+            bottom: 18px;
+            max-width: 60%;
+            font-size: 8px;
+            line-height: 1.4;
+            color: #334155;
+            text-align: left;
+            background: rgba(255, 255, 255, 0.85);
+            padding: 1px 5px;
+            border-radius: 2px;
+        }
+
         .plaquette-oreof-mention {
             position: absolute;
             left: 1.2cm;
@@ -149,6 +163,13 @@
         <div id="class_vague">
             <img src="data:image/jpeg;base64,{{ image }}" alt="Pied de page">
         </div>
+        {% if contacts|default([]) is not empty %}
+            <div class="plaquette-contacts">
+                {% for contact in contacts %}
+                    <div>{{ contact }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
         <div class="plaquette-oreof-mention">
             Édité via {{ appName|default('ORéOF') }} &bull; {{ institutionShort|default('URCA') }}
         </div>

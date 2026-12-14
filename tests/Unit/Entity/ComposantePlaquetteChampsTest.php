@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Entity;
 
+use App\Entity\Adresse;
 use App\Entity\Composante;
 use PHPUnit\Framework\TestCase;
 
@@ -71,5 +72,29 @@ final class ComposantePlaquetteChampsTest extends TestCase
         }
 
         self::assertSame('#767676', (new Composante())->setPlaquetteCouleur('#767676')->getPlaquetteCouleur());
+    }
+
+    public function testContactsDuPiedDePageAffichesParDefautPuisMasquables(): void
+    {
+        $composante = (new Composante())
+            ->setAdresse((new Adresse())->setAdresse1('Moulin de la Housse')->setCodePostal('51100')->setVille('Reims'))
+            ->setMailContact('contact@example.org');
+        self::assertSame(['adresse' => true, 'mail' => true], $composante->getPlaquettePied());
+        self::assertSame(['Moulin de la Housse, 51100 Reims', 'contact@example.org'], $composante->getPlaquetteContacts());
+
+        $composante->setPlaquettePied(true, false);
+        self::assertSame(['Moulin de la Housse, 51100 Reims'], $composante->getPlaquetteContacts());
+
+        $composante->setPlaquettePied(false, false);
+        self::assertSame([], $composante->getPlaquetteContacts());
+    }
+
+    public function testContactsNonRenseignesIgnores(): void
+    {
+        $composante = new Composante();
+        self::assertSame([], $composante->getPlaquetteContacts());
+
+        $composante->setAdresse(new Adresse());
+        self::assertSame([], $composante->getPlaquetteContacts());
     }
 }

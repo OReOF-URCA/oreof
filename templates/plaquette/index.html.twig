@@ -194,6 +194,29 @@
                 {% endif %}
             </div>
 
+            <div class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-secondary-200 bg-surface p-4 shadow-sm dark:border-secondary-700">
+                <div>
+                    <h3 class="text-sm font-bold uppercase tracking-wider text-text">Coordonnées en pied de page</h3>
+                    <p class="mt-1 text-xs text-secondary-500 dark:text-secondary-400">
+                        Adresse et mail de contact de la composante, répétés sur chaque page du PDF. Une information non renseignée n'est pas affichée.
+                    </p>
+                </div>
+
+                <form action="{{ path('app_plaquette_charte_pied', {composante: composante.id}) }}" method="post" data-turbo="false" class="flex flex-wrap items-center gap-4">
+                    <input type="hidden" name="_token" value="{{ csrf_token('plaquette_' ~ composante.id) }}">
+                    {% for champ, libelle in {adresse: 'Afficher l\'adresse', mail: 'Afficher le mail'} %}
+                        <label class="flex items-center gap-2 text-sm text-text">
+                            <input type="checkbox" name="{{ champ }}" value="1" class="h-4 w-4 rounded border-secondary-300 dark:border-secondary-700"
+                                {{ composante.plaquettePied[champ] ? 'checked' }} {{ not peutModifier ? 'disabled' }}>
+                            {{ libelle }}
+                        </label>
+                    {% endfor %}
+                    {% if peutModifier %}
+                        <twig:Button type="submit" variant="primary" icon="icon:save" label="Enregistrer le pied de page" />
+                    {% endif %}
+                </form>
+            </div>
+
             <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
 
                 {# 1. En-tête (Header) #}
