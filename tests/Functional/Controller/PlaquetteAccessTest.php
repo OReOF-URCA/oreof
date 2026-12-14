@@ -41,6 +41,7 @@ final class PlaquetteAccessTest extends WebTestCase
             ['POST', '/communication/plaquette/rubriques/' . $id . '/reorder'],
             ['POST', '/communication/plaquette/charte/' . $id . '/upload'],
             ['POST', '/communication/plaquette/charte/' . $id . '/couleur'],
+            ['POST', '/communication/plaquette/charte/' . $id . '/pied'],
             ['POST', '/communication/plaquette/charte/' . $id . '/reset/header'],
             ['GET', '/communication/plaquette/apercu/' . $formation->getId()],
             ['GET', '/communication/plaquette/formation/' . $formation->getSlug()],
@@ -160,6 +161,28 @@ final class PlaquetteAccessTest extends WebTestCase
         $this->client->request('POST', $url, ['_token' => $token, 'couleur' => '#1a4d8f', 'reset' => '1']);
         $this->em()->clear();
         self::assertSame('#660800', $this->findComposante()->getPlaquetteCouleur());
+    }
+
+    public function testEditeurChoisitLePiedDePage(): void
+    {
+        $composante = $this->findComposante();
+        $this->client->loginUser($this->createUser($composante, PermissionEnum::EDIT));
+        $id = $composante->getId();
+        $url = '/communication/plaquette/charte/' . $id . '/pied';
+        $token = $this->jeton($id);
+
+        $this->client->request('POST', $url, ['mail' => '1']);
+        self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+
+        $this->client->request('POST', $url, ['_token' => $token, 'mail' => '1']);
+        self::assertResponseRedirects('/communication/plaquette/' . $id . '#charte');
+        $this->em()->clear();
+        self::assertSame(['adresse' => false, 'mail' => true], $this->findComposante()->getPlaquettePied());
+
+        // Cases décochées : le navigateur n'envoie rien
+        $this->client->request('POST', $url, ['_token' => $token]);
+        $this->em()->clear();
+        self::assertSame(['adresse' => false, 'mail' => false], $this->findComposante()->getPlaquettePied());
     }
 
     public function testApercuDansOngletRubriques(): void

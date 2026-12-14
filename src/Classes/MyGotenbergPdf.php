@@ -317,8 +317,10 @@ class MyGotenbergPdf
     {
         $isOfficial = (bool)($this->options['official'] || ($context['official'] ?? false));
         $imageContent = '';
+        $contacts = [];
 
         if ($this->options['withTemplate']) {
+            $contacts = ($context['composante'] ?? null)?->getPlaquetteContacts() ?? [];
             $footerFile = (array_key_exists('composante', $context) && $context['composante'] !== null)
                 ? $context['composante']->getFooterPlaquette()
                 : null;
@@ -330,6 +332,7 @@ class MyGotenbergPdf
 
         return array_merge($this->options, [
             'image' => $imageContent,
+            'contacts' => $contacts,
             'final' => (bool)$isFinal,
             'official' => $isOfficial,
             'oreofIconUri' => (!$this->options['withTemplate'] && !$isOfficial) ? $this->branding->getOreofIconDataUri() : '',
