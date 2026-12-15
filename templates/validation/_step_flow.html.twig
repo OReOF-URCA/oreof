@@ -1,0 +1,35 @@
+{% if flow is defined and (flow.froms is not empty or flow.tos is not empty) %}
+    <div class="mt-2 space-y-1 text-xs text-secondary-500 dark:text-secondary-400">
+        {% if flow.froms is not empty %}
+            {% set fromLabels = flow.froms|map(item => item.label|trans({}, 'process')) %}
+            <p class="flex flex-wrap items-center gap-1" title="Origines : {{ fromLabels|join(', ') }}">
+                <span class="inline-flex items-center gap-1 font-medium text-secondary-600 dark:text-secondary-300">
+                    {{ ux_icon('ph:arrow-bend-up-left', {class: 'h-3.5 w-3.5 shrink-0'}) }}
+                    Depuis :
+                </span>
+                <span>{{ fromLabels|slice(0, 2)|join(', ') }}</span>
+                {% if fromLabels|length > 2 %}
+                    <span class="inline-flex rounded bg-secondary-200/80 px-1.5 py-0.5 text-[11px] font-medium text-secondary-700 dark:bg-secondary-800 dark:text-secondary-300">
+                        +{{ fromLabels|length - 2 }}
+                    </span>
+                {% endif %}
+            </p>
+        {% endif %}
+
+        {% if flow.tos is not empty %}
+            {% set toLabels = flow.tos|map(item => item.label|trans({}, 'process')) %}
+            <p class="flex flex-wrap items-center gap-1" title="Destinations : {{ toLabels|join(', ') }}">
+                <span class="inline-flex items-center gap-1 font-medium text-secondary-600 dark:text-secondary-300">
+                    {{ ux_icon('ph:arrow-right', {class: 'h-3.5 w-3.5 shrink-0'}) }}
+                    Vers :
+                </span>
+                <span>{{ toLabels|slice(0, 2)|join(', ') }}</span>
+                {% if toLabels|length > 2 %}
+                    <span class="inline-flex rounded bg-secondary-200/80 px-1.5 py-0.5 text-[11px] font-medium text-secondary-700 dark:bg-secondary-800 dark:text-secondary-300">
+                        +{{ toLabels|length - 2 }}
+                    </span>
+                {% endif %}
+            </p>
+        {% endif %}
+    </div>
+{% endif %}

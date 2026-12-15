@@ -203,4 +203,61 @@ abstract class AbstractValidationProcess
 
         return array_replace($meta, $normalized);
     }
+
+    /**
+     * Retourne pour chaque étape les états d'origine (froms) et de destination (tos).
+     *
+     * @return array<string, array{froms: list<array{place: string, label: string}>, tos: list<array{place: string, label: string}>}>
+     */
+    public function getStepFlows(bool $usePlaceKeyAsLabel = false): array
+    {
+        $flows = [];
+        foreach (array_keys($this->processAll) as $place) {
+            $flows[$place] = ['froms' => [], 'tos' => []];
+        }
+
+        foreach ($this->transitionsAll as $transition) {
+            $froms = (array)$transition->getFroms();
+            $tos = (array)$transition->getTos();
+
+            foreach ($tos as $to) {
+                if (!isset($flows[$to])) {
+                    continue;
+                }
+                foreach ($froms as $from) {
+                    if ($from === $to || isset($flows[$to]['froms'][$from])) {
+                        continue;
+                    }
+                    $flows[$to]['froms'][$from] = [
+                        'place' => $from,
+                        'label' => $usePlaceKeyAsLabel ? $from : (string)($this->processAll[$from]['label'] ?? $from),
+                    ];
+                }
+            }
+
+            foreach ($froms as $from) {
+                if (!isset($flows[$from])) {
+                    continue;
+                }
+                foreach ($tos as $to) {
+                    if ($to === $from || isset($flows[$from]['tos'][$to])) {
+                        continue;
+                    }
+                    $flows[$from]['tos'][$to] = [
+                        'place' => $to,
+                        'label' => $usePlaceKeyAsLabel ? $to : (string)($this->processAll[$to]['label'] ?? $to),
+                    ];
+                }
+            }
+        }
+
+        foreach ($flows as $place => $flow) {
+            $flows[$place] = [
+                'froms' => array_values($flow['froms']),
+                'tos' => array_values($flow['tos']),
+            ];
+        }
+
+        return $flows;
+    }
 }

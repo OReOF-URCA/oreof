@@ -1,0 +1,10 @@
+{% set disabled = not is_granted('ROLE_ADMIN') and (row.etatFiche['en_cours_redaction'] is not defined) %}
+
+<input
+        type="checkbox"
+        name="fiches[]"
+        value="{{ row.id }}"
+        {% if disabled %}disabled title="Aucune action en lot disponible à cette étape."{% endif %}
+        class="validation-fiche-item h-4 w-4 rounded border-secondary-300 text-primary-600 focus:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-40 dark:border-secondary-600 dark:bg-secondary-800"
+        aria-label="Sélectionner la fiche matière {{ row.libelle ?: row.id }}"
+/>

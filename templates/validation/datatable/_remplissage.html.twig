@@ -1,3 +1,3 @@
-{% set item = item|default(row) %}
+{% set item = item is defined ? item : row %}
 {{ component('remplissage_progress', { value: item.parcours.remplissage }) }}
 

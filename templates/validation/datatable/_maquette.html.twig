@@ -1,3 +1,3 @@
-{% set item = item|default(row) %}
+{% set item = item is defined ? item : row %}
 {{ component('Badge', { dto: item.parcours.etatStep(4)|badgeStepDto }) }}
 

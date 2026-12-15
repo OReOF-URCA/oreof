@@ -215,4 +215,66 @@ class ValidationProcess extends AbstractValidationProcess
 
         return null;
     }
+
+    /**
+     * @param iterable<DpeParcours> $allParcours
+     * @return array{statistiques: array<string, array{nbParcours: int, formations: list<int>, nbDiplomeNational: int, nbDiplomeEtablissement: int}>, kpis: array{total: int, enRedaction: int, composante: int, central: int, cfvu: int, valide: int}}
+     */
+    public function computeStatsAndKpis(iterable $allParcours): array
+    {
+        $statistiques = [];
+        $kpis = [
+            'total' => 0,
+            'enRedaction' => 0,
+            'composante' => 0,
+            'central' => 0,
+            'cfvu' => 0,
+            'valide' => 0,
+        ];
+
+        foreach ($allParcours as $parcours) {
+            $etat = $parcours->getEtatValidationPlace();
+            if ($etat === null) {
+                continue;
+            }
+
+            if (!isset($statistiques[$etat])) {
+                $statistiques[$etat] = [
+                    'nbParcours' => 0,
+                    'formations' => [],
+                    'nbDiplomeNational' => 0,
+                    'nbDiplomeEtablissement' => 0,
+                ];
+            }
+
+            $statistiques[$etat]['nbParcours']++;
+            $formation = $parcours->getParcours()?->getFormation() ?? $parcours->getFormation();
+            if ($formation !== null) {
+                $formationId = $formation->getId();
+                if ($formationId !== null && !in_array($formationId, $statistiques[$etat]['formations'], true)) {
+                    $statistiques[$etat]['formations'][] = $formationId;
+                }
+                if ($formation->isClassique()) {
+                    $statistiques[$etat]['nbDiplomeNational']++;
+                } else {
+                    $statistiques[$etat]['nbDiplomeEtablissement']++;
+                }
+            }
+
+            $kpis['total']++;
+            match (true) {
+                in_array($etat, ['initialisation_dpe', 'autorisation_saisie', 'en_cours_redaction', 'tacite_reconduction', 'en_cours_redaction_ss_cfvu'], true) => $kpis['enRedaction']++,
+                in_array($etat, ['soumis_parcours', 'soumis_dpe_composante', 'soumis_conseil', 'soumis_conseil_reserve', 'soumis_dpe_composante_reserve_cfvu'], true) => $kpis['composante']++,
+                in_array($etat, ['soumis_central', 'soumis_central_sans_cfvu', 'soumis_central_reserve_cfvu'], true) => $kpis['central']++,
+                $etat === 'soumis_cfvu' => $kpis['cfvu']++,
+                in_array($etat, ['valide_cfvu', 'valide_sans_cfvu', 'valide_ses'], true) => $kpis['valide']++,
+                default => null,
+            };
+        }
+
+        return [
+            'statistiques' => $statistiques,
+            'kpis' => $kpis,
+        ];
+    }
 }

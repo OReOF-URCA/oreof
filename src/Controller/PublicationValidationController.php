@@ -87,6 +87,7 @@ final class PublicationValidationController extends BaseController
             'steps' => $steps,
             'statistiques' => $statistiques,
             'kpis' => $kpis,
+            'stepFlows' => $validationPublicationProcess->getStepFlows(),
         ]);
     }
 

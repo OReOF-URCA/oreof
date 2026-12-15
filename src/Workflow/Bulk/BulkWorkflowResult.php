@@ -9,10 +9,12 @@ final readonly class BulkWorkflowResult
     /**
      * @param list<array{id: int, label: string}> $processed
      * @param list<array{id: int, label: string, message: string}> $rejected
+     * @param array<string, mixed> $sharedRuntime
      */
     public function __construct(
         public array $processed,
         public array $rejected,
+        public array $sharedRuntime = [],
     ) {
     }
 

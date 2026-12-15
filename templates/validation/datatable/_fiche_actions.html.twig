@@ -1,0 +1,13 @@
+<div class="flex justify-end">
+    <twig:Button
+            label="Voir"
+            variant="info"
+            size="sm"
+            icon="icon:info"
+            href="{{ path('fiche_matiere_v2_voir', {'slug': row.slug}) }}"
+            target="_blank"
+            data-turbo-prefetch="false"
+            data-turbo-preload="false"
+            tooltip="Voir la fiche EC/matière"
+    />
+</div>

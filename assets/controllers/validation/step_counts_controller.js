@@ -17,6 +17,14 @@ export default class extends Controller {
           current.innerHTML = fresh.innerHTML
         }
       })
+
+        this.element.querySelectorAll('[data-step-trigger]').forEach((current) => {
+            const fresh = doc.querySelector(`[data-step-trigger="${current.dataset.stepTrigger}"]`)
+            if (fresh && current instanceof window.HTMLButtonElement && fresh instanceof window.HTMLButtonElement) {
+                current.disabled = fresh.disabled
+                current.setAttribute('aria-disabled', fresh.disabled ? 'true' : 'false')
+            }
+        })
     } catch {
       // Le décompte sera mis à jour au prochain chargement de la page.
     }

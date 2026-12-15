@@ -106,4 +106,45 @@ class ValidationProcessFicheMatiere extends AbstractValidationProcess
 
         return $options;
     }
+
+    /**
+     * @param iterable<array{etat?: array<string, int>, nb?: int|string}> $fiches
+     * @return array{statistiques: array<string, int>, kpis: array{total: int, enRedaction: int, soumisCentral: int, validePublication: int, publie: int}}
+     */
+    public function computeStatsAndKpis(iterable $fiches): array
+    {
+        $statistiques = [];
+        $kpis = [
+            'total' => 0,
+            'enRedaction' => 0,
+            'soumisCentral' => 0,
+            'validePublication' => 0,
+            'publie' => 0,
+        ];
+
+        foreach ($fiches as $fiche) {
+            $keys = array_keys($fiche['etat'] ?? []);
+            $etat = $keys[0] ?? null;
+            if (!is_string($etat) || $etat === '') {
+                continue;
+            }
+
+            $nb = (int)($fiche['nb'] ?? 0);
+            $statistiques[$etat] = ($statistiques[$etat] ?? 0) + $nb;
+            $kpis['total'] += $nb;
+
+            match ($etat) {
+                'en_cours_redaction' => $kpis['enRedaction'] += $nb,
+                'soumis_central' => $kpis['soumisCentral'] += $nb,
+                'valide_pour_publication' => $kpis['validePublication'] += $nb,
+                'publie' => $kpis['publie'] += $nb,
+                default => null,
+            };
+        }
+
+        return [
+            'statistiques' => $statistiques,
+            'kpis' => $kpis,
+        ];
+    }
 }

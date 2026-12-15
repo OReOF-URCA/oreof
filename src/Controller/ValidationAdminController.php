@@ -14,6 +14,7 @@ use App\Classes\ValidationProcess;
 use App\Classes\ValidationProcessChangeRf;
 use App\Classes\ValidationProcessFicheMatiere;
 use App\DataTable\ValidationDpeParcoursDataTable;
+use App\DataTable\ValidationFicheMatiereDataTable;
 use App\Navigation\Breadcrumb\Attribute\Breadcrumb;
 use App\Repository\ChangeRfRepository;
 use App\Repository\ComposanteRepository;
@@ -87,31 +88,15 @@ class ValidationAdminController extends BaseController
     ): Response
     {
         $steps = $validationProcess->getProcessAll();
-
-        //statstics
-        // parcourir tous les parcours et compter les états
-        $statistiques = [];
         $allParcours = $dpeParcoursRepository->findByCampagneCollecte($this->getCampagneCollecte(), null, null);
-        foreach ($allParcours as $parcours) {
-            $etat = $parcours->getEtatValidationPlace();
-            if ($etat === null) {
-                continue;
-            }
-            if (!isset($statistiques[$etat])) {
-                $statistiques[$etat]['nbParcours'] = 0;
-                $statistiques[$etat]['formations'] = [];
-            }
-            $statistiques[$etat]['nbParcours']++;
-            if (!in_array($parcours->getParcours()?->getFormation()?->getId(), $statistiques[$etat]['formations'], true)) {
-                $statistiques[$etat]['formations'][] = $parcours->getParcours()?->getFormation()?->getId();
-            }
-        }
-
+        $stats = $validationProcess->computeStatsAndKpis($allParcours);
 
         return $this->render('validation/dpe.html.twig', [
             'composantes' => $composanteRepository->findPorteuse(),
             'steps' => $steps,
-            'statistiques' => $statistiques,
+            'statistiques' => $stats['statistiques'],
+            'kpis' => $stats['kpis'],
+            'stepFlows' => $validationProcess->getStepFlows(true),
         ]);
     }
 
@@ -149,18 +134,14 @@ class ValidationAdminController extends BaseController
         ValidationProcessFicheMatiere $validationProcessFicheMatiere,
     ): Response
     {
-        $statistiques = [];
-
         $fiches = $ficheMatiereRepository->findByCampagneCollecteForStats($this->getCampagneCollecte());
-        foreach ($fiches as $fiche) {
-            $keys = array_keys($fiche['etat'] ?? []);
-            $etat = $keys[0] ?? null;
-            $statistiques[$etat] = (int)($fiche['nb'] ?? 0);
-        }
+        $stats = $validationProcessFicheMatiere->computeStatsAndKpis($fiches);
 
         return $this->render('validation/fiche_matiere.html.twig', [
             'steps' => $validationProcessFicheMatiere->getProcessAll(),
-            'statistiques' => $statistiques,
+            'statistiques' => $stats['statistiques'],
+            'kpis' => $stats['kpis'],
+            'stepFlows' => $validationProcessFicheMatiere->getStepFlows(),
         ]);
     }
 
@@ -273,23 +254,38 @@ class ValidationAdminController extends BaseController
         ]);
     }
 
-    #[Route('/fiche-matiere/liste', name: 'fiche_liste')]
+    #[Route('fiche-matiere/liste', name: 'fiche_liste')]
     public function ficheListe(
-        ValidationProcessFicheMatiere $validationProcessFicheMatiere,
-        FicheMatiereRepository        $ficheMatiereRepository,
-        Request                       $request,
+        ValidationProcessFicheMatiere   $validationProcessFicheMatiere,
+        FicheMatiereRepository          $ficheMatiereRepository,
+        ValidationFicheMatiereDataTable $validationFicheDataTable,
+        Request                         $request,
     ): Response
     {
-        $typeValidation = $request->query->get('typeValidation');
+        $typeValidation = $request->query->get('typeValidation', $request->query->get('value'));
+        if (!is_string($typeValidation) || $typeValidation === '') {
+            return $this->render('validation/_liste_fiches_datatable.html.twig', [
+                'table' => null,
+                'process' => null,
+                'etape' => null,
+                'oneFiche' => null,
+                'hideLotButtons' => false,
+            ]);
+        }
+
         $process = $validationProcessFicheMatiere->getEtape($typeValidation);
+        $campagneCollecte = $this->getCampagneCollecte();
+        $fiches = $ficheMatiereRepository->findByTypeValidation($campagneCollecte, $typeValidation);
+        if ($fiches === []) {
+            $fiches = $ficheMatiereRepository->findByTypeValidationHorsDiplome($campagneCollecte, $typeValidation);
+        }
 
-        $fiches = $ficheMatiereRepository->findByTypeValidation($this->getCampagneCollecte(), $typeValidation);
-
-        return $this->render('validation/_listeFiches.html.twig', [
+        return $this->render('validation/_liste_fiches_datatable.html.twig', [
+            'table' => $validationFicheDataTable,
             'process' => $process,
-            'fiches' => $fiches,
             'etape' => $typeValidation,
             'oneFiche' => $fiches[0] ?? null,
+            'hideLotButtons' => false,
         ]);
     }
 }

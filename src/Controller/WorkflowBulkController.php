@@ -10,6 +10,8 @@ use App\Utils\TurboStreamResponseFactory;
 use App\Workflow\Bulk\BulkWorkflowManager;
 use App\Workflow\Form\MetaDrivenFormFactory;
 use App\Workflow\Metadata\WorkflowMetaMapper;
+use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -39,8 +41,15 @@ final class WorkflowBulkController extends BaseController
             $this->denyAccessUnlessGranted('ROLE_ADMIN');
         }
 
+        $wantsJson = $request->isMethod('POST')
+            && str_contains((string)$request->headers->get('Accept', ''), 'application/json');
+
         $selectedIds = $this->selectedIds($request);
         if ([] === $selectedIds) {
+            if ($wantsJson) {
+                return new JsonResponse(['message' => 'Aucun élément sélectionné.'], Response::HTTP_UNPROCESSABLE_ENTITY);
+            }
+
             return $turboStream->streamToastError('Aucun élément sélectionné.', true);
         }
 
@@ -54,6 +63,10 @@ final class WorkflowBulkController extends BaseController
 
         $timelineBlockingReason = $this->bulkWorkflowManager->getTimelineBlockingReason($workflowName, $transition, $selectedIds);
         if (null !== $timelineBlockingReason) {
+            if ($wantsJson) {
+                return new JsonResponse(['message' => $timelineBlockingReason], Response::HTTP_UNPROCESSABLE_ENTITY);
+            }
+
             return $turboStream->streamToastError($timelineBlockingReason, true);
         }
 
@@ -72,6 +85,8 @@ final class WorkflowBulkController extends BaseController
                 throw $this->createAccessDeniedException('Utilisateur ORéOF requis.');
             }
 
+            $preloadedRuntime = $this->extractPreloadedRuntime($request);
+
             try {
                 $result = $this->bulkWorkflowManager->execute(
                     $workflowName,
@@ -80,10 +95,23 @@ final class WorkflowBulkController extends BaseController
                     $this->extractFormData($form->getData()),
                     $user,
                     $request,
+                    $preloadedRuntime,
                 );
             } catch (\Throwable $exception) {
+                if ($wantsJson) {
+                    return new JsonResponse(['message' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+                }
+
                 return $turboStream->stream('workflow/bulk/error.stream.html.twig', [
                     'message' => $exception->getMessage(),
+                ]);
+            }
+
+            if ($wantsJson) {
+                return new JsonResponse([
+                    'processed' => $result->processed,
+                    'rejected' => $result->rejected,
+                    'uploadedRuntime' => $result->sharedRuntime,
                 ]);
             }
 
@@ -94,14 +122,23 @@ final class WorkflowBulkController extends BaseController
             ]);
         }
 
+        if ($wantsJson) {
+            return new JsonResponse([
+                'message' => $this->firstFormError($form) ?? 'Le formulaire contient des erreurs.',
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $selectedCount = count($selectedIds);
+        $isFeminine = BulkWorkflowManager::DPE_PARCOURS !== $workflowName;
+
         return $turboStream->streamOpenModalFromTemplates(
             new TranslatableKey('modal_title.'.$transition.'.'.$metadata->type, [], 'modal'),
             sprintf(
-                '%d %s%s sélectionné%s',
-                count($selectedIds),
-                $this->bulkWorkflowManager->label($workflowName),
-                count($selectedIds) > 1 ? 's' : '',
-                count($selectedIds) > 1 ? 's' : '',
+                '%d %s sélectionné%s%s',
+                $selectedCount,
+                $this->bulkWorkflowManager->label($workflowName, $selectedCount),
+                $isFeminine ? 'e' : '',
+                $selectedCount > 1 ? 's' : '',
             ),
             'workflow/bulk/_form.html.twig',
             [
@@ -139,6 +176,32 @@ final class WorkflowBulkController extends BaseController
             array_map('intval', $ids),
             static fn (int $id): bool => $id > 0,
         )));
+    }
+
+    /** @return array<string, mixed> */
+    private function extractPreloadedRuntime(Request $request): array
+    {
+        $raw = $request->request->get('_uploadedRuntime');
+        if (!is_string($raw) || '' === trim($raw)) {
+            return [];
+        }
+
+        try {
+            $decoded = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            return [];
+        }
+
+        return is_array($decoded) ? $decoded : [];
+    }
+
+    private function firstFormError(FormInterface $form): ?string
+    {
+        foreach ($form->getErrors(true) as $error) {
+            return $error->getMessage();
+        }
+
+        return null;
     }
 
     /** @return array<string, mixed> */

@@ -6,7 +6,11 @@
 {% form_theme form 'communs/form_theme_v2.html.twig' %}
 {{ form_start(form, {
     action: path('workflow_bulk_apply', {workflowName: workflowName, transition: transition}),
-    attr: {'data-bulk-action': 'true'}
+    attr: {
+        'data-bulk-action': 'true',
+        'data-workflow-name': workflowName,
+        'data-turbo': 'false'
+    }
 }) }}
     <input type="hidden" name="ids" value="{{ selectedIds }}">
     {{ form_widget(form) }}

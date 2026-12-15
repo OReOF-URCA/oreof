@@ -21,8 +21,28 @@
         },
     } %}
 
-    <section
-            class="space-y-4 rounded-2xl border border-secondary-200 bg-white p-4 shadow-sm dark:border-secondary-700 dark:bg-secondary-900 sm:p-6">
+    <div class="space-y-6"
+            {{ stimulus_controller('validation--step-counts') }}
+         data-action="validation:bulk-success@window->validation--step-counts#refresh">
+        {% if kpis is defined %}
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" data-step-count="kpi">
+                <twig:Kpi title="Total parcours" :value="kpis.total" variant="default" icon="icon:layers"
+                          description="Campagne active"/>
+                <twig:Kpi title="En rédaction" :value="kpis.enRedaction" :total="kpis.total" variant="warning"
+                          icon="flowbite:edit-outline" description="Saisie / tacite"/>
+                <twig:Kpi title="En composante" :value="kpis.composante" :total="kpis.total" variant="info"
+                          icon="mdi:people-check" description="Parcours / DPE / Conseil"/>
+                <twig:Kpi title="En attente SES" :value="kpis.central" :total="kpis.total" variant="primary"
+                          icon="flowbite:school-check-alt-outline" description="Vérification centrale"/>
+                <twig:Kpi title="Soumis CFVU" :value="kpis.cfvu" :total="kpis.total" variant="info"
+                          icon="flowbite:shield-check-outline" description="En instance CFVU"/>
+                <twig:Kpi title="Validés" :value="kpis.valide" :total="kpis.total" variant="success"
+                          icon="mdi:stamper" description="CFVU / SES / sans CFVU"/>
+            </div>
+        {% endif %}
+
+        <section
+                class="space-y-4 rounded-2xl border border-secondary-200 bg-white p-4 shadow-sm dark:border-secondary-700 dark:bg-secondary-900 sm:p-6">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div class="space-y-1">
                 <h2 class="text-sm font-black uppercase tracking-widest text-secondary-500 dark:text-secondary-400">
@@ -76,12 +96,15 @@
                                 <p class="mt-1 text-base font-semibold text-secondary-800 dark:text-secondary-100">
                                     {{ value|trans({}, 'process') }}
                                 </p>
+                                {% if stepFlows[value] is defined %}
+                                    {{ include('validation/_step_flow.html.twig', { flow: stepFlows[value] }) }}
+                                {% endif %}
                             </div>
 
                             <div class="lg:col-span-4">
                                 <p class="text-xs font-semibold uppercase tracking-widest text-secondary-400 dark:text-secondary-500">
                                     Nb formations / parcours</p>
-                                <div class="mt-1">
+                                <div class="mt-1" data-step-count="dpe-{{ value }}">
                                     {% if hasData %}
                                         <div class="flex flex-wrap items-center gap-2 text-sm text-secondary-700 dark:text-secondary-200">
                                             <span class="inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold {{ tone.badge }}">
@@ -89,6 +112,12 @@
                                             </span>
                                             <span class="inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold {{ tone.badge }}">
                                                 Parcours : {{ statistiquesStep.nbParcours }}
+                                            </span>
+                                            <span class="inline-flex rounded-full border border-secondary-200 bg-white/80 px-2.5 py-1 text-xs font-semibold text-secondary-700 dark:border-secondary-700 dark:bg-secondary-900/60 dark:text-secondary-200">
+                                                Diplômes nationaux : {{ statistiquesStep.nbDiplomeNational|default(0) }}
+                                            </span>
+                                            <span class="inline-flex rounded-full border border-secondary-200 bg-white/80 px-2.5 py-1 text-xs font-semibold text-secondary-700 dark:border-secondary-700 dark:bg-secondary-900/60 dark:text-secondary-200">
+                                                Diplômes d'établissement : {{ statistiquesStep.nbDiplomeEtablissement|default(0) }}
                                             </span>
                                         </div>
                                     {% else %}
@@ -108,6 +137,7 @@
                                         :disabled="not hasData"
                                         dataAction="click->load-content#change"
                                         data-load-content-value-param="{{ value }}"
+                                        data-step-trigger="dpe-{{ value }}"
                                 />
                             </div>
                         </div>
@@ -118,4 +148,5 @@
             {% endfor %}
         </div>
     </section>
+    </div>
 {% endblock %}

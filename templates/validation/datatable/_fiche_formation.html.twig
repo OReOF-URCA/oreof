@@ -1,0 +1,10 @@
+{% if row.parcours != null and row.parcours.formation != null %}
+    <div class="space-y-0.5 text-sm">
+        <div class="font-medium text-secondary-800 dark:text-secondary-100">{{ row.parcours.formation.display }}</div>
+        {% if row.parcours.formation.hasParcours %}
+            <div class="text-xs text-secondary-500 dark:text-secondary-400">{{ row.parcours.libelle }}</div>
+        {% endif %}
+    </div>
+{% else %}
+    <twig:Badge label="Non définie" variant="danger" size="xs"/>
+{% endif %}

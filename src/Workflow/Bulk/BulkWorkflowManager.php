@@ -7,6 +7,7 @@ namespace App\Workflow\Bulk;
 use App\Entity\ChangeRf;
 use App\Entity\DpeParcours;
 use App\Entity\FicheMatiere;
+use App\Entity\User;
 use App\Events\HistoriqueFicheMatiereEvent;
 use App\Events\HistoriqueParcoursEvent;
 use App\Repository\ChangeRfRepository;
@@ -60,13 +61,13 @@ final readonly class BulkWorkflowManager
         return in_array($workflowName, [self::DPE_PARCOURS, self::DPE_PARCOURS_PUBLICATION, self::FICHE, self::CHANGE_RF], true);
     }
 
-    public function label(string $workflowName): string
+    public function label(string $workflowName, int $count = 1): string
     {
         return match ($workflowName) {
             self::DPE_PARCOURS => 'parcours',
-            self::DPE_PARCOURS_PUBLICATION => 'publication de parcours',
-            self::FICHE => 'fiche matière',
-            self::CHANGE_RF => 'demande de changement de responsable',
+            self::DPE_PARCOURS_PUBLICATION => $count > 1 ? 'publications de parcours' : 'publication de parcours',
+            self::FICHE => $count > 1 ? 'fiches matières' : 'fiche matière',
+            self::CHANGE_RF => $count > 1 ? 'demandes de changement de responsable' : 'demande de changement de responsable',
             default => throw new \InvalidArgumentException('Workflow non pris en charge.'),
         };
     }
@@ -149,6 +150,7 @@ final readonly class BulkWorkflowManager
     /**
      * @param list<int> $ids
      * @param array<string, mixed> $formData
+     * @param array<string, mixed> $preloadedRuntime
      */
     public function execute(
         string $workflowName,
@@ -157,95 +159,108 @@ final readonly class BulkWorkflowManager
         array $formData,
         UserInterface $actor,
         Request $request,
+        array $preloadedRuntime = [],
     ): BulkWorkflowResult {
         $workflow = $this->workflow($workflowName);
         $metadata = $this->transitionMetadata($workflowName, $transitionName);
-        [$input, $sharedRuntime] = $this->prepareInput($workflowName, $formData);
+        [$input, $sharedRuntime] = $this->prepareInput($workflowName, $formData, $preloadedRuntime);
         $processed = [];
         $rejected = [];
+        $actorId = $actor instanceof User ? $actor->getId() : null;
 
         foreach ($ids as $id) {
-            $subject = $this->findSubject($workflowName, $id);
-            if (null === $subject) {
-                $rejected[] = [
-                    'id' => $id,
-                    'label' => sprintf('%s #%d', ucfirst($this->label($workflowName)), $id),
-                    'message' => 'Élément introuvable.',
-                ];
-                continue;
-            }
-
-            $label = $this->subjectLabel($subject);
-
-            if (
-                self::DPE_PARCOURS === $workflowName
-                && $subject instanceof DpeParcours
-                && !$this->campagneAccessibilityService->canExecuteTransition(
-                    $transitionName,
-                    $metadata,
-                    $subject->getCampagneCollecte(),
-                )
-            ) {
-                $rejected[] = [
-                    'id' => $id,
-                    'label' => $label,
-                    'message' => $this->campagneAccessibilityService->getTransitionDisabledReason(
-                            $transitionName,
-                            $metadata,
-                            $subject->getCampagneCollecte(),
-                        ) ?? 'Cette action n’est pas autorisée dans la période actuelle.',
-                ];
-                continue;
-            }
-
-            $previousPlace = array_key_first($workflow->getMarking($subject)->getPlaces()) ?? 'inconnue';
-
             try {
-                $runtime = array_merge($sharedRuntime, ['previous_place' => $previousPlace]);
-                $context = $this->contextNormalizer->normalize(
-                    workflow: $workflow,
-                    transitionName: $transitionName,
-                    actor: $actor,
-                    input: $input,
-                )->withRuntime($runtime);
-
-                $runItem = function () use ($workflow, $subject, $transitionName, $context, $actor, $previousPlace, $metadata, $request, $input, $runtime): void {
-                    $this->operationExecutor->execute($workflow, $subject, $transitionName, $context);
-                    $this->dispatchHistory(
-                        $subject,
-                        $actor,
-                        $previousPlace,
-                        (string)($metadata['type'] ?? 'valide'),
-                        $request,
-                        $input,
-                        $runtime,
-                    );
-                    $this->entityManager->flush();
-                };
-
-                if (self::CHANGE_RF === $workflowName) {
-                    RemplissageSuspension::sansRecalcul($runItem);
-                } else {
-                    $runItem();
+                $currentActor = $actor;
+                if (null !== $actorId && !$this->entityManager->contains($actor)) {
+                    $currentActor = $this->entityManager->find(User::class, $actorId) ?? $actor;
                 }
 
-                $processed[] = ['id' => $id, 'label' => $label];
-            } catch (OperationNotExecutableException $exception) {
-                $rejected[] = [
-                    'id' => $id,
-                    'label' => $label,
-                    'message' => $this->formatNotExecutableMessage($workflowName, $transitionName, $subject, $exception),
-                ];
-            } catch (\Throwable $exception) {
-                $rejected[] = [
-                    'id' => $id,
-                    'label' => $label,
-                    'message' => $exception->getMessage(),
-                ];
+                $subject = $this->findSubject($workflowName, $id);
+                if (null === $subject) {
+                    $rejected[] = [
+                        'id' => $id,
+                        'label' => sprintf('%s #%d', ucfirst($this->label($workflowName)), $id),
+                        'message' => 'Élément introuvable.',
+                    ];
+                    continue;
+                }
+
+                $label = $this->subjectLabel($subject);
+
+                if (
+                    self::DPE_PARCOURS === $workflowName
+                    && $subject instanceof DpeParcours
+                    && !$this->campagneAccessibilityService->canExecuteTransition(
+                        $transitionName,
+                        $metadata,
+                        $subject->getCampagneCollecte(),
+                    )
+                ) {
+                    $rejected[] = [
+                        'id' => $id,
+                        'label' => $label,
+                        'message' => $this->campagneAccessibilityService->getTransitionDisabledReason(
+                                $transitionName,
+                                $metadata,
+                                $subject->getCampagneCollecte(),
+                            ) ?? 'Cette action n’est pas autorisée dans la période actuelle.',
+                    ];
+                    continue;
+                }
+
+                $previousPlace = array_key_first($workflow->getMarking($subject)->getPlaces()) ?? 'inconnue';
+
+                try {
+                    $runtime = array_merge($sharedRuntime, ['previous_place' => $previousPlace]);
+                    $context = $this->contextNormalizer->normalize(
+                        workflow: $workflow,
+                        transitionName: $transitionName,
+                        actor: $currentActor,
+                        input: $input,
+                    )->withRuntime($runtime);
+
+                    $runItem = function () use ($workflow, $subject, $transitionName, $context, $currentActor, $previousPlace, $metadata, $request, $input, $runtime): void {
+                        $this->operationExecutor->execute($workflow, $subject, $transitionName, $context);
+                        $this->dispatchHistory(
+                            $subject,
+                            $currentActor,
+                            $previousPlace,
+                            (string)($metadata['type'] ?? 'valide'),
+                            $request,
+                            $input,
+                            $runtime,
+                        );
+                        $this->entityManager->flush();
+                    };
+
+                    if (self::CHANGE_RF === $workflowName) {
+                        RemplissageSuspension::sansRecalcul($runItem);
+                    } else {
+                        $runItem();
+                    }
+
+                    $processed[] = ['id' => $id, 'label' => $label];
+                } catch (OperationNotExecutableException $exception) {
+                    $rejected[] = [
+                        'id' => $id,
+                        'label' => $label,
+                        'message' => $this->formatNotExecutableMessage($workflowName, $transitionName, $subject, $exception),
+                    ];
+                } catch (\Throwable $exception) {
+                    $rejected[] = [
+                        'id' => $id,
+                        'label' => $label,
+                        'message' => $exception->getMessage(),
+                    ];
+                }
+            } finally {
+                if ($this->entityManager->isOpen()) {
+                    $this->entityManager->clear();
+                }
             }
         }
 
-        return new BulkWorkflowResult($processed, $rejected);
+        return new BulkWorkflowResult($processed, $rejected, $sharedRuntime);
     }
 
     private function formatNotExecutableMessage(
@@ -343,9 +358,10 @@ final readonly class BulkWorkflowManager
 
     /**
      * @param array<string, mixed> $formData
+     * @param array<string, mixed> $preloadedRuntime
      * @return array{array<string, mixed>, array<string, mixed>}
      */
-    private function prepareInput(string $workflowName, array $formData): array
+    private function prepareInput(string $workflowName, array $formData, array $preloadedRuntime = []): array
     {
         $runtime = [];
 
@@ -354,10 +370,10 @@ final readonly class BulkWorkflowManager
             $note = $this->upload($formData['uploadArgumentaire'] ?? null);
             unset($formData['uploadPv'], $formData['uploadArgumentaire']);
             $runtime = [
-                'pv_file_name' => $pv['stored'] ?? null,
-                'pv_original_file_name' => $pv['original'] ?? null,
-                'note_file_name' => $note['stored'] ?? null,
-                'note_original_file_name' => $note['original'] ?? null,
+                'pv_file_name' => $pv['stored'] ?? $this->sanitizedRuntimeFilename($preloadedRuntime['pv_file_name'] ?? null),
+                'pv_original_file_name' => $pv['original'] ?? $this->sanitizedRuntimeText($preloadedRuntime['pv_original_file_name'] ?? null),
+                'note_file_name' => $note['stored'] ?? $this->sanitizedRuntimeFilename($preloadedRuntime['note_file_name'] ?? null),
+                'note_original_file_name' => $note['original'] ?? $this->sanitizedRuntimeText($preloadedRuntime['note_original_file_name'] ?? null),
             ];
         }
 
@@ -365,12 +381,26 @@ final readonly class BulkWorkflowManager
             $file = $this->upload($formData['file'] ?? null);
             unset($formData['file']);
             $runtime = [
-                'file_name' => $file['stored'] ?? '',
-                'original_file_name' => $file['original'] ?? null,
+                'file_name' => $file['stored'] ?? ($this->sanitizedRuntimeFilename($preloadedRuntime['file_name'] ?? null) ?? ''),
+                'original_file_name' => $file['original'] ?? $this->sanitizedRuntimeText($preloadedRuntime['original_file_name'] ?? null),
             ];
         }
 
         return [$formData, $runtime];
+    }
+
+    private function sanitizedRuntimeFilename(mixed $value): ?string
+    {
+        if (!is_string($value) || '' === trim($value)) {
+            return null;
+        }
+
+        return basename($value);
+    }
+
+    private function sanitizedRuntimeText(mixed $value): ?string
+    {
+        return is_string($value) && '' !== trim($value) ? $value : null;
     }
 
     /** @return array{stored: string, original: string}|null */

@@ -1,4 +1,4 @@
-{% set item = item|default(row) %}
+{% set item = item is defined ? item : row %}
 <div class="space-y-2">
     <div class="flex flex-wrap items-center gap-1.5">
         {{ component('Badge', { dto: (item.etatDemande != null ? item.etatDemande.niveauModification : null)|badgeTypeModificationDto }) }}

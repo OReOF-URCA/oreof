@@ -82,6 +82,9 @@
                                     <p class="mt-1 text-base font-semibold text-secondary-800 dark:text-secondary-100">
                                         {{ step.label|trans({}, 'process') }}
                                     </p>
+                                    {% if stepFlows[value] is defined %}
+                                        {{ include('validation/_step_flow.html.twig', { flow: stepFlows[value] }) }}
+                                    {% endif %}
                                 </div>
 
                                 <div class="lg:col-span-5">

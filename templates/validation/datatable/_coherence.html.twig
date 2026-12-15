@@ -1,2 +1,2 @@
-{% set item = item|default(row) %}
+{% set item = item is defined ? item : row %}
 <twig:CoherenceBadge :parcours="item.parcours" :compact="true"/>

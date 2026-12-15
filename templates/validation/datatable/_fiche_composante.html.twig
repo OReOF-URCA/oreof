@@ -1,0 +1,5 @@
+{% if row.parcours != null and row.parcours.formation != null and row.parcours.formation.composantePorteuse != null %}
+    <span class="text-sm text-secondary-700 dark:text-secondary-200">{{ row.parcours.formation.composantePorteuse.libelle }}</span>
+{% else %}
+    <twig:Badge label="Non définie" variant="danger" size="xs"/>
+{% endif %}

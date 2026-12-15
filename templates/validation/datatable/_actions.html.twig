@@ -1,4 +1,4 @@
-{% set item = item|default(row) %}
+{% set item = item is defined ? item : row %}
 {% set parcours = item.parcours %}
 {% set formation = parcours.formation %}
 
