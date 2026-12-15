@@ -331,12 +331,7 @@ final class NonClassiqueHandler extends AbstractTypeDiplomeHandler
             $dpeParcours->setVersion('0.1');
             $dpeParcours->setEtatReconduction(TypeModificationDpeEnum::MODIFICATION_MCCC_TEXTE);
             $dpeParcoursWorkflow->apply($dpeParcours, 'initialiser');
-
-            if ($data['typeDiplome']->isPassageCfvu()) {
-                $dpeParcoursWorkflow->apply($dpeParcours, 'autoriser');
-            } else {
-                $dpeParcours->setEtatValidation(['en_cours_redaction_ss_cfvu' => 1]);
-            }
+            $dpeParcours->setEtatValidation(['en_cours_redaction_ss_cfvu' => 1]);
             $parcours->addDpeParcour($dpeParcours);
             $em->persist($dpeParcours);
 
@@ -346,7 +341,7 @@ final class NonClassiqueHandler extends AbstractTypeDiplomeHandler
             $dpeDemande->setFormation($formation);
             $dpeDemande->setCampagneCollecte($context['campagne']);
             $dpeDemande->setNiveauDemande('P');
-            $dpeDemande->setEtatDemande(\App\Enums\EtatDpeEnum::en_cours_redaction);
+            $dpeDemande->setEtatDemande(\App\Enums\EtatDpeEnum::en_cours_redaction_ss_cfvu);
             $dpeDemande->setArgumentaireDemande('Création d\'un nouveau parcours');
             $dpeDemande->setNiveauModification(TypeModificationDpeEnum::CREATION);
             $dpeDemande->setAuteur($context['user']);

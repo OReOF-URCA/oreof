@@ -145,7 +145,7 @@ class ParcoursController extends BaseController
             $dpeParcours->setVersion('0.1');
             $dpeParcours->setEtatReconduction(TypeModificationDpeEnum::MODIFICATION_MCCC_TEXTE);
             $this->dpeParcoursWorkflow->apply($dpeParcours, 'initialiser');
-            $this->dpeParcoursWorkflow->apply($dpeParcours, 'autoriser');
+            $dpeParcours->setEtatValidation(['en_cours_redaction_ss_cfvu' => 1]);
             $parcour->addDpeParcour($dpeParcours);
 
             $this->entityManager->persist($dpeParcours);
@@ -155,7 +155,7 @@ class ParcoursController extends BaseController
             $dpeDemande->setFormation($formation);
             $dpeDemande->setCampagneCollecte($this->getCampagneCollecte());
             $dpeDemande->setNiveauDemande('P');
-            $dpeDemande->setEtatDemande(EtatDpeEnum::en_cours_redaction);
+            $dpeDemande->setEtatDemande(EtatDpeEnum::en_cours_redaction_ss_cfvu);
             $dpeDemande->setArgumentaireDemande('Création d\'un nouveau parcours');
             $dpeDemande->setNiveauModification(TypeModificationDpeEnum::CREATION);
             $user = $this->getUser();

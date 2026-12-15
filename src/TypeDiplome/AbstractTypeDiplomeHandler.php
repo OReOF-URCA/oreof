@@ -111,7 +111,7 @@ abstract class AbstractTypeDiplomeHandler implements TypeDiplomeHandlerInterface
         $histo->setParcours($parcours);
         $histo->setCreated(new \DateTime());
         $histo->setEtat('valide');
-        $histo->setEtape('en_cours_redaction');
+        $histo->setEtape('en_cours_redaction_ss_cfvu');
         $histo->setUser($context['user']);
         $em->persist($histo);
 
@@ -143,7 +143,7 @@ abstract class AbstractTypeDiplomeHandler implements TypeDiplomeHandlerInterface
 
         $em->flush();
         $dpeParcoursWorkflow->apply($dpeParcours, 'initialiser');
-        $dpeParcoursWorkflow->apply($dpeParcours, 'autoriser');
+        $dpeParcours->setEtatValidation(['en_cours_redaction_ss_cfvu' => 1]);
         $em->flush();
 
         $controller = $context['controller'] ?? null;

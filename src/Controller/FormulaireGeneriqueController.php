@@ -220,13 +220,9 @@ final class FormulaireGeneriqueController extends BaseController
                 $dpeParcours->setVersion('0.1');
                 $dpeParcours->setEtatReconduction(TypeModificationDpeEnum::MODIFICATION_MCCC_TEXTE);
                 $this->dpeParcoursWorkflow->apply($dpeParcours, 'initialiser');
-                if ($data['typeDiplome']->isPassageCfvu()) {
-                    $this->dpeParcoursWorkflow->apply($dpeParcours, 'autoriser');
-                } else {
-                    // Type de diplôme sans passage CFVU → initialisation directe dans l'état
-                    // d'édition « sans CFVU » (même mécanisme que ProcessReouvertureController).
-                    $dpeParcours->setEtatValidation(['en_cours_redaction_ss_cfvu' => 1]);
-                }
+                // Initialisation directe dans l'état d'édition « sans CFVU »
+                // pour intégrer le process de modification des descriptifs.
+                $dpeParcours->setEtatValidation(['en_cours_redaction_ss_cfvu' => 1]);
                 $parcours->addDpeParcour($dpeParcours);
 
                 $this->entityManager->persist($dpeParcours);
@@ -237,7 +233,7 @@ final class FormulaireGeneriqueController extends BaseController
                 $dpeDemande->setFormation($formation);
                 $dpeDemande->setCampagneCollecte($this->getCampagneCollecte());
                 $dpeDemande->setNiveauDemande('P');
-                $dpeDemande->setEtatDemande(EtatDpeEnum::en_cours_redaction);
+                $dpeDemande->setEtatDemande(EtatDpeEnum::en_cours_redaction_ss_cfvu);
                 $dpeDemande->setArgumentaireDemande('Création d\'un nouveau parcours');
                 $dpeDemande->setNiveauModification(TypeModificationDpeEnum::CREATION);
                 $dpeDemande->setAuteur($user);
