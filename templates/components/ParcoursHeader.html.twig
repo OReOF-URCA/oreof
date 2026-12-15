@@ -889,6 +889,15 @@
                                     <span>Déplacer de formation</span>
                                 </a>
                             </div>
+                            <div>
+                                <a class="{{ quickBtnSecondary }} w-full"
+                                   data-action="click->modalturbo#open"
+                                   data-turbo="true"
+                                   href="{{ path('parcours_ses_configuration', { parcours: parcours.id }) }}">
+                                    {{ ux_icon('icon:gear', {class: 'h-4 w-4'}) }}
+                                    <span>Configuration</span>
+                                </a>
+                            </div>
                         </div>
                     </div>
                 </div>

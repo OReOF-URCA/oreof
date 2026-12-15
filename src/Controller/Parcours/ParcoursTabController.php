@@ -29,15 +29,18 @@ final class ParcoursTabController extends AbstractController
         EntityManagerInterface     $em,
     ): Response
     {
+        $canEditConfigurationAdmin = $tabKey === 'configuration' && $this->isGranted('ROLE_ADMIN');
         $canEditGenerique = $this->isGranted('ROLE_SAISIE_FORM_GENERIQUE_DIRECTION') && $parcours->getFormation()?->isClassique() === false;
-        if ((!$canEditGenerique && !$this->isGranted('EDIT', $parcours)) || !Access::isTabEditable($parcours, $tabKey)) {
+        if (!$canEditConfigurationAdmin && ((!$canEditGenerique && !$this->isGranted('EDIT', $parcours)) || !Access::isTabEditable($parcours, $tabKey))) {
             return new Response('Forbidden', 403);
         }
 
-        try {
-            ParcoursTabRegistry::assertTab($tabKey);
-        } catch (\InvalidArgumentException $e) {
-            throw $this->createNotFoundException($e->getMessage(), $e);
+        if ($tabKey !== 'configuration') {
+            try {
+                ParcoursTabRegistry::assertTab($tabKey);
+            } catch (\InvalidArgumentException $e) {
+                throw $this->createNotFoundException($e->getMessage(), $e);
+            }
         }
 
         $field = (string)$request->request->get('field');
@@ -70,15 +73,18 @@ final class ParcoursTabController extends AbstractController
         EntityManagerInterface     $em,
     ): Response
     {
+        $canEditConfigurationAdmin = $tabKey === 'configuration' && $this->isGranted('ROLE_ADMIN');
         $canEditGenerique = $this->isGranted('ROLE_SAISIE_FORM_GENERIQUE_DIRECTION') && $parcours->getFormation()?->isClassique() === false;
-        if ((!$canEditGenerique && !$this->isGranted('EDIT', $parcours)) || !Access::isTabEditable($parcours, $tabKey)) {
+        if (!$canEditConfigurationAdmin && ((!$canEditGenerique && !$this->isGranted('EDIT', $parcours)) || !Access::isTabEditable($parcours, $tabKey))) {
             return new Response('Forbidden', 403);
         }
 
-        try {
-            ParcoursTabRegistry::assertTab($tabKey);
-        } catch (\InvalidArgumentException $e) {
-            throw $this->createNotFoundException($e->getMessage(), $e);
+        if ($tabKey !== 'configuration') {
+            try {
+                ParcoursTabRegistry::assertTab($tabKey);
+            } catch (\InvalidArgumentException $e) {
+                throw $this->createNotFoundException($e->getMessage(), $e);
+            }
         }
 
         $state = $states->getOrCreate($parcours, $tabKey);

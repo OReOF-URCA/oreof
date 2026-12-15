@@ -101,6 +101,10 @@ final class CoherenceBadge
             return '';
         }
 
+        if ($this->result->isAcknowledged) {
+            return $this->compact ? 'Accepté' : 'Accepté en l\'état';
+        }
+
         if ($this->compact) {
             $short = match ($this->result->status) {
                 CoherenceAnalyse::STATUS_OK => 'Cohérent',
@@ -121,6 +125,10 @@ final class CoherenceBadge
             return 'icon:star';
         }
 
+        if ($this->result->isAcknowledged) {
+            return 'ph:shield-check-light';
+        }
+
         return match ($this->result->status) {
             CoherenceAnalyse::STATUS_ALERT => 'icon:danger',
             CoherenceAnalyse::STATUS_WARNING => 'icon:warning',
@@ -135,10 +143,26 @@ final class CoherenceBadge
             return '';
         }
 
+        if ($this->result->isAcknowledged) {
+            $parts = ['Dossier accepté en l\'état (sera réévalué automatiquement en cas de modification).'];
+            if ($this->result->acknowledgementReason) {
+                $parts[] = 'Motif : ' . $this->result->acknowledgementReason;
+            }
+            if ($this->result->acknowledgementBy) {
+                $parts[] = 'Par ' . $this->result->acknowledgementBy . '.';
+            }
+
+            return implode(' ', $parts);
+        }
+
         $parts = [
             sprintf('Cohérence : %s (%d/100)', $this->result->getStatusLabel(), $this->result->score),
             $this->result->summary,
         ];
+
+        if ($this->result->getToleratedCount() > 0) {
+            $parts[] = sprintf('%d point(s) toléré(s) sur contenu inchangé.', $this->result->getToleratedCount());
+        }
 
         if ($this->result->isAiGenerated) {
             $parts[] = 'Analyse IA effectuée.';

@@ -10,6 +10,7 @@ final readonly class CoherenceCheckResult
 {
     /**
      * @param list<CoherenceIssue> $issues
+     * @param list<CoherenceToleratedIssue> $toleratedIssues
      */
     public function __construct(
         public string              $status,
@@ -24,8 +25,20 @@ final readonly class CoherenceCheckResult
         public bool                $isStale = false,
         public ?\DateTimeImmutable $analyzedAt = null,
         public ?string             $fallbackReason = null,
+        public array               $toleratedIssues = [],
+        public bool                $isAcknowledged = false,
+        public ?int                $acknowledgementToleranceId = null,
+        public ?string             $acknowledgementReason = null,
+        public ?string             $acknowledgementBy = null,
+        public ?\DateTimeImmutable $acknowledgementAt = null,
+        public int                 $outdatedTolerancesCount = 0,
     )
     {
+    }
+
+    public function getToleratedCount(): int
+    {
+        return count($this->toleratedIssues);
     }
 
     public function getAlertsCount(): int

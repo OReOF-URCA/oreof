@@ -1,0 +1,28 @@
+{% set presetId = fieldIdPrefix ~ '_preset' %}
+{% set customId = fieldIdPrefix ~ '_custom' %}
+<div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+    <div>
+        <label for="{{ presetId }}" class="sr-only">Motif prédéfini (optionnel)</label>
+        <select
+                id="{{ presetId }}"
+                name="reason_preset"
+                class="w-full rounded-lg border border-secondary-200 bg-white px-2.5 py-1.5 text-xs text-secondary-800 focus:border-primary-400 focus:ring-2 focus:ring-primary-100 dark:border-secondary-700 dark:bg-secondary-900 dark:text-secondary-100"
+        >
+            <option value="">Motif par défaut (optionnel)…</option>
+            {% for preset in defaultReasons|default([]) %}
+                <option value="{{ preset }}">{{ preset }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div>
+        <label for="{{ customId }}" class="sr-only">Motif spécifique (optionnel)</label>
+        <input
+                id="{{ customId }}"
+                type="text"
+                name="reason_custom"
+                maxlength="200"
+                placeholder="Ou préciser un motif spécifique (optionnel)…"
+                class="w-full rounded-lg border border-secondary-200 bg-white px-2.5 py-1.5 text-xs text-secondary-800 placeholder:text-secondary-400 focus:border-primary-400 focus:ring-2 focus:ring-primary-100 dark:border-secondary-700 dark:bg-secondary-900 dark:text-secondary-100 dark:placeholder:text-secondary-500"
+        >
+    </div>
+</div>

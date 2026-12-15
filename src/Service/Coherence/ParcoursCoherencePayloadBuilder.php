@@ -276,4 +276,127 @@ final readonly class ParcoursCoherencePayloadBuilder
 
         return hash('sha256', $encoded === false ? '' : $encoded);
     }
+
+    /**
+     * Calcule une empreinte SHA-256 par champ / périmètre métier pour un parcours.
+     * Permet d'invalider automatiquement une tolérance dès que le champ concerné est modifié,
+     * sans perdre les tolérances posées sur les autres champs inchangés.
+     *
+     * @param array<string, mixed> $payload
+     * @return array<string, string>
+     */
+    public function computeParcoursFieldHashes(array $payload): array
+    {
+        $globalHash = $this->computeHash($payload);
+        $texts = is_array($payload['texts'] ?? null) ? $payload['texts'] : [];
+        $modalites = is_array($payload['modalites'] ?? null) ? $payload['modalites'] : [];
+        $identity = is_array($payload['identity'] ?? null) ? $payload['identity'] : [];
+
+        $hashes = [
+            'global' => $globalHash,
+            'maquette' => $this->computeHash([
+                'isClassique' => $identity['isClassique'] ?? true,
+                'maquette' => $payload['maquette'] ?? [],
+            ]),
+            'competences' => $this->computeHash([
+                'competences' => $payload['competences'] ?? [],
+            ]),
+        ];
+
+        $stageHash = $this->computeHash([
+            'stageText' => $texts['stageText']['value'] ?? '',
+            'hasStage' => $modalites['hasStage'] ?? null,
+            'nbHeuresStages' => $modalites['nbHeuresStages'] ?? null,
+        ]);
+        $hashes['stageText'] = $stageHash;
+        $hashes['hasStage'] = $stageHash;
+        $hashes['nbHeuresStages'] = $stageHash;
+
+        $projetHash = $this->computeHash([
+            'projetText' => $texts['projetText']['value'] ?? '',
+            'hasProjet' => $modalites['hasProjet'] ?? null,
+            'nbHeuresProjet' => $modalites['nbHeuresProjet'] ?? null,
+        ]);
+        $hashes['projetText'] = $projetHash;
+        $hashes['hasProjet'] = $projetHash;
+        $hashes['nbHeuresProjet'] = $projetHash;
+
+        $situationProHash = $this->computeHash([
+            'situationProText' => $texts['situationProText']['value'] ?? '',
+            'hasSituationPro' => $modalites['hasSituationPro'] ?? null,
+            'nbHeuresSituationPro' => $modalites['nbHeuresSituationPro'] ?? null,
+        ]);
+        $hashes['situationProText'] = $situationProHash;
+        $hashes['hasSituationPro'] = $situationProHash;
+        $hashes['nbHeuresSituationPro'] = $situationProHash;
+
+        $memoireHash = $this->computeHash([
+            'memoireText' => $texts['memoireText']['value'] ?? '',
+            'hasMemoire' => $modalites['hasMemoire'] ?? null,
+        ]);
+        $hashes['memoireText'] = $memoireHash;
+        $hashes['hasMemoire'] = $memoireHash;
+
+        $hashes['modalitesAlternance'] = $this->computeHash([
+            'modalitesAlternance' => $texts['modalitesAlternance']['value'] ?? '',
+            'regimesInscription' => $identity['regimesInscription'] ?? [],
+        ]);
+
+        foreach ($texts as $fieldKey => $info) {
+            if (!isset($hashes[$fieldKey])) {
+                $hashes[(string)$fieldKey] = $this->computeHash([
+                    'field' => (string)$fieldKey,
+                    'value' => is_array($info) ? (string)($info['value'] ?? '') : '',
+                ]);
+            }
+        }
+
+        return $hashes;
+    }
+
+    /**
+     * Calcule une empreinte SHA-256 par champ / périmètre métier pour une fiche matière.
+     *
+     * @param array<string, mixed> $payload
+     * @return array<string, string>
+     */
+    public function computeFicheFieldHashes(array $payload): array
+    {
+        $globalHash = $this->computeHash($payload);
+        $texts = is_array($payload['texts'] ?? null) ? $payload['texts'] : [];
+        $identity = is_array($payload['identity'] ?? null) ? $payload['identity'] : [];
+
+        $hashes = [
+            'global' => $globalHash,
+            'mccc' => $this->computeHash([
+                'volumes' => $payload['volumes'] ?? [],
+                'nbMccc' => $payload['nbMccc'] ?? 0,
+                'typeMccc' => $identity['typeMccc'] ?? null,
+            ]),
+            'competences' => $this->computeHash([
+                'competences' => $payload['competences'] ?? [],
+            ]),
+        ];
+
+        foreach ($texts as $fieldKey => $info) {
+            $hashes[(string)$fieldKey] = $this->computeHash([
+                'field' => (string)$fieldKey,
+                'value' => is_array($info) ? (string)($info['value'] ?? '') : '',
+            ]);
+        }
+
+        return $hashes;
+    }
+
+    /**
+     * @param array<string, string> $fieldHashes
+     */
+    public function resolveFieldHash(array $fieldHashes, ?string $field, string $globalHash): string
+    {
+        if ($field === null || $field === '') {
+            return $globalHash;
+        }
+
+        return $fieldHashes[$field] ?? $globalHash;
+    }
 }

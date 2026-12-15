@@ -6,11 +6,15 @@ namespace App\Service\Coherence;
 
 use App\DTO\Coherence\CoherenceCheckResult;
 use App\DTO\Coherence\CoherenceIssue;
+use App\DTO\Coherence\CoherenceToleratedIssue;
 use App\Entity\CoherenceAnalyse;
+use App\Entity\CoherenceTolerance;
 use App\Entity\FicheMatiere;
 use App\Entity\Parcours;
+use App\Entity\User;
 use App\Enums\RegimeInscriptionEnum;
 use App\Repository\CoherenceAnalyseRepository;
+use App\Repository\CoherenceToleranceRepository;
 use App\Service\Ai\LlmClient;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -24,6 +28,7 @@ final class CoherenceAnalyzerService
         private readonly CoherenceAnalyseRepository      $analyseRepository,
         private readonly EntityManagerInterface          $entityManager,
         private readonly ?LoggerInterface                $logger = null,
+        private readonly ?CoherenceToleranceRepository $toleranceRepository = null,
     )
     {
     }
@@ -41,17 +46,20 @@ final class CoherenceAnalyzerService
     {
         $payload = $this->payloadBuilder->buildParcoursPayload($parcours);
         $currentHash = $this->payloadBuilder->computeHash($payload);
+        $fieldHashes = $this->payloadBuilder->computeParcoursFieldHashes($payload);
         $persisted = $parcours->getCoherenceAnalyse() ?? $this->analyseRepository->findForParcours($parcours);
+        $tolerances = $this->toleranceRepository?->findForParcours($parcours) ?? [];
 
         if ($persisted !== null && $persisted->getContentHash() === $currentHash) {
-            return $this->hydrateFromEntity($persisted, isStale: false);
+            return $this->applyTolerances($this->hydrateFromEntity($persisted, isStale: false), $tolerances, $currentHash, $fieldHashes);
         }
 
-        $deterministic = $this->evaluateDeterministicParcoursFromPayload($parcours, $payload, $currentHash);
+        $deterministicRaw = $this->evaluateDeterministicParcoursFromPayload($parcours, $payload, $currentHash);
+        $deterministic = $this->applyTolerances($deterministicRaw, $tolerances, $currentHash, $fieldHashes);
 
         if ($persisted !== null) {
             // Contenu modifié depuis la dernière analyse persistée : on marque isStale = true
-            // mais si le pré-filtre déterministe détecte une alerte immédiate, on la remonte tout de suite.
+            // mais si le pré-filtre déterministe détecte une alerte immédiate non tolérée, on la remonte tout de suite.
             if ($deterministic->getAlertsCount() > 0) {
                 return new CoherenceCheckResult(
                     status: CoherenceAnalyse::STATUS_ALERT,
@@ -65,10 +73,17 @@ final class CoherenceAnalyzerService
                     isPersisted: true,
                     isStale: true,
                     analyzedAt: $persisted->getAnalyzedAt(),
+                    toleratedIssues: $deterministic->toleratedIssues,
+                    isAcknowledged: $deterministic->isAcknowledged,
+                    acknowledgementToleranceId: $deterministic->acknowledgementToleranceId,
+                    acknowledgementReason: $deterministic->acknowledgementReason,
+                    acknowledgementBy: $deterministic->acknowledgementBy,
+                    acknowledgementAt: $deterministic->acknowledgementAt,
+                    outdatedTolerancesCount: $deterministic->outdatedTolerancesCount,
                 );
             }
 
-            return $this->hydrateFromEntity($persisted, isStale: true);
+            return $this->applyTolerances($this->hydrateFromEntity($persisted, isStale: true), $tolerances, $currentHash, $fieldHashes);
         }
 
         return $deterministic;
@@ -78,13 +93,16 @@ final class CoherenceAnalyzerService
     {
         $payload = $this->payloadBuilder->buildFicheMatierePayload($fiche);
         $currentHash = $this->payloadBuilder->computeHash($payload);
+        $fieldHashes = $this->payloadBuilder->computeFicheFieldHashes($payload);
         $persisted = $fiche->getCoherenceAnalyse() ?? $this->analyseRepository->findForFicheMatiere($fiche);
+        $tolerances = $this->toleranceRepository?->findForFicheMatiere($fiche) ?? [];
 
         if ($persisted !== null && $persisted->getContentHash() === $currentHash) {
-            return $this->hydrateFromEntity($persisted, isStale: false);
+            return $this->applyTolerances($this->hydrateFromEntity($persisted, isStale: false), $tolerances, $currentHash, $fieldHashes);
         }
 
-        $deterministic = $this->evaluateDeterministicFicheFromPayload($fiche, $payload, $currentHash);
+        $deterministicRaw = $this->evaluateDeterministicFicheFromPayload($fiche, $payload, $currentHash);
+        $deterministic = $this->applyTolerances($deterministicRaw, $tolerances, $currentHash, $fieldHashes);
 
         if ($persisted !== null) {
             if ($deterministic->getAlertsCount() > 0) {
@@ -100,10 +118,17 @@ final class CoherenceAnalyzerService
                     isPersisted: true,
                     isStale: true,
                     analyzedAt: $persisted->getAnalyzedAt(),
+                    toleratedIssues: $deterministic->toleratedIssues,
+                    isAcknowledged: $deterministic->isAcknowledged,
+                    acknowledgementToleranceId: $deterministic->acknowledgementToleranceId,
+                    acknowledgementReason: $deterministic->acknowledgementReason,
+                    acknowledgementBy: $deterministic->acknowledgementBy,
+                    acknowledgementAt: $deterministic->acknowledgementAt,
+                    outdatedTolerancesCount: $deterministic->outdatedTolerancesCount,
                 );
             }
 
-            return $this->hydrateFromEntity($persisted, isStale: true);
+            return $this->applyTolerances($this->hydrateFromEntity($persisted, isStale: true), $tolerances, $currentHash, $fieldHashes);
         }
 
         return $deterministic;
@@ -118,7 +143,9 @@ final class CoherenceAnalyzerService
     {
         $payload = $this->payloadBuilder->buildParcoursPayload($parcours);
         $currentHash = $this->payloadBuilder->computeHash($payload);
+        $fieldHashes = $this->payloadBuilder->computeParcoursFieldHashes($payload);
         $persisted = $parcours->getCoherenceAnalyse() ?? $this->analyseRepository->findForParcours($parcours);
+        $tolerances = $this->toleranceRepository?->findForParcours($parcours) ?? [];
 
         if (
             !$forceRefresh
@@ -126,22 +153,23 @@ final class CoherenceAnalyzerService
             && $persisted->getContentHash() === $currentHash
             && (!$useAi || $persisted->isAiGenerated())
         ) {
-            return $this->hydrateFromEntity($persisted, isStale: false);
+            return $this->applyTolerances($this->hydrateFromEntity($persisted, isStale: false), $tolerances, $currentHash, $fieldHashes);
         }
 
         $deterministicResult = $this->evaluateDeterministicParcoursFromPayload($parcours, $payload, $currentHash);
+        $activeTolerances = $this->extractActiveIssueTolerances($tolerances, $fieldHashes, $currentHash);
 
-        $result = $deterministicResult;
+        $rawResult = $deterministicResult;
         if ($useAi && $this->llmClient->isConfigured()) {
             try {
-                $result = $this->runAiParcoursAnalysis($payload, $deterministicResult);
+                $rawResult = $this->runAiParcoursAnalysis($payload, $deterministicResult, $activeTolerances);
             } catch (\Throwable $e) {
                 $this->logger?->warning('Échec de l\'analyse de cohérence IA pour le parcours #{id} : {message}', [
                     'id' => $parcours->getId(),
                     'message' => $e->getMessage(),
                 ]);
 
-                $result = new CoherenceCheckResult(
+                $rawResult = new CoherenceCheckResult(
                     status: $deterministicResult->status,
                     score: $deterministicResult->score,
                     deterministicScore: $deterministicResult->deterministicScore,
@@ -157,7 +185,7 @@ final class CoherenceAnalyzerService
                 );
             }
         } elseif ($useAi && !$this->llmClient->isConfigured()) {
-            $result = new CoherenceCheckResult(
+            $rawResult = new CoherenceCheckResult(
                 status: $deterministicResult->status,
                 score: $deterministicResult->score,
                 deterministicScore: $deterministicResult->deterministicScore,
@@ -173,25 +201,34 @@ final class CoherenceAnalyzerService
             );
         }
 
+        $effectiveResult = $this->applyTolerances($rawResult, $tolerances, $currentHash, $fieldHashes);
+
         if ($persist && $parcours->getId() !== null) {
-            $this->persistParcoursResult($parcours, $persisted, $result);
-            $result = new CoherenceCheckResult(
-                status: $result->status,
-                score: $result->score,
-                deterministicScore: $result->deterministicScore,
-                summary: $result->summary,
-                issues: $result->issues,
-                contentHash: $result->contentHash,
-                isAiGenerated: $result->isAiGenerated,
-                providerLabel: $result->providerLabel,
+            $this->persistParcoursResult($parcours, $persisted, $rawResult, $effectiveResult);
+            $effectiveResult = new CoherenceCheckResult(
+                status: $effectiveResult->status,
+                score: $effectiveResult->score,
+                deterministicScore: $effectiveResult->deterministicScore,
+                summary: $effectiveResult->summary,
+                issues: $effectiveResult->issues,
+                contentHash: $effectiveResult->contentHash,
+                isAiGenerated: $effectiveResult->isAiGenerated,
+                providerLabel: $effectiveResult->providerLabel,
                 isPersisted: true,
                 isStale: false,
                 analyzedAt: new \DateTimeImmutable(),
-                fallbackReason: $result->fallbackReason,
+                fallbackReason: $effectiveResult->fallbackReason,
+                toleratedIssues: $effectiveResult->toleratedIssues,
+                isAcknowledged: $effectiveResult->isAcknowledged,
+                acknowledgementToleranceId: $effectiveResult->acknowledgementToleranceId,
+                acknowledgementReason: $effectiveResult->acknowledgementReason,
+                acknowledgementBy: $effectiveResult->acknowledgementBy,
+                acknowledgementAt: $effectiveResult->acknowledgementAt,
+                outdatedTolerancesCount: $effectiveResult->outdatedTolerancesCount,
             );
         }
 
-        return $result;
+        return $effectiveResult;
     }
 
     public function analyzeFicheMatiere(
@@ -203,7 +240,9 @@ final class CoherenceAnalyzerService
     {
         $payload = $this->payloadBuilder->buildFicheMatierePayload($fiche);
         $currentHash = $this->payloadBuilder->computeHash($payload);
+        $fieldHashes = $this->payloadBuilder->computeFicheFieldHashes($payload);
         $persisted = $fiche->getCoherenceAnalyse() ?? $this->analyseRepository->findForFicheMatiere($fiche);
+        $tolerances = $this->toleranceRepository?->findForFicheMatiere($fiche) ?? [];
 
         if (
             !$forceRefresh
@@ -211,22 +250,23 @@ final class CoherenceAnalyzerService
             && $persisted->getContentHash() === $currentHash
             && (!$useAi || $persisted->isAiGenerated())
         ) {
-            return $this->hydrateFromEntity($persisted, isStale: false);
+            return $this->applyTolerances($this->hydrateFromEntity($persisted, isStale: false), $tolerances, $currentHash, $fieldHashes);
         }
 
         $deterministicResult = $this->evaluateDeterministicFicheFromPayload($fiche, $payload, $currentHash);
+        $activeTolerances = $this->extractActiveIssueTolerances($tolerances, $fieldHashes, $currentHash);
 
-        $result = $deterministicResult;
+        $rawResult = $deterministicResult;
         if ($useAi && $this->llmClient->isConfigured()) {
             try {
-                $result = $this->runAiFicheAnalysis($payload, $deterministicResult);
+                $rawResult = $this->runAiFicheAnalysis($payload, $deterministicResult, $activeTolerances);
             } catch (\Throwable $e) {
                 $this->logger?->warning('Échec de l\'analyse de cohérence IA pour la fiche matière #{id} : {message}', [
                     'id' => $fiche->getId(),
                     'message' => $e->getMessage(),
                 ]);
 
-                $result = new CoherenceCheckResult(
+                $rawResult = new CoherenceCheckResult(
                     status: $deterministicResult->status,
                     score: $deterministicResult->score,
                     deterministicScore: $deterministicResult->deterministicScore,
@@ -242,7 +282,7 @@ final class CoherenceAnalyzerService
                 );
             }
         } elseif ($useAi && !$this->llmClient->isConfigured()) {
-            $result = new CoherenceCheckResult(
+            $rawResult = new CoherenceCheckResult(
                 status: $deterministicResult->status,
                 score: $deterministicResult->score,
                 deterministicScore: $deterministicResult->deterministicScore,
@@ -258,25 +298,192 @@ final class CoherenceAnalyzerService
             );
         }
 
+        $effectiveResult = $this->applyTolerances($rawResult, $tolerances, $currentHash, $fieldHashes);
+
         if ($persist && $fiche->getId() !== null) {
-            $this->persistFicheResult($fiche, $persisted, $result);
-            $result = new CoherenceCheckResult(
-                status: $result->status,
-                score: $result->score,
-                deterministicScore: $result->deterministicScore,
-                summary: $result->summary,
-                issues: $result->issues,
-                contentHash: $result->contentHash,
-                isAiGenerated: $result->isAiGenerated,
-                providerLabel: $result->providerLabel,
+            $this->persistFicheResult($fiche, $persisted, $rawResult, $effectiveResult);
+            $effectiveResult = new CoherenceCheckResult(
+                status: $effectiveResult->status,
+                score: $effectiveResult->score,
+                deterministicScore: $effectiveResult->deterministicScore,
+                summary: $effectiveResult->summary,
+                issues: $effectiveResult->issues,
+                contentHash: $effectiveResult->contentHash,
+                isAiGenerated: $effectiveResult->isAiGenerated,
+                providerLabel: $effectiveResult->providerLabel,
                 isPersisted: true,
                 isStale: false,
                 analyzedAt: new \DateTimeImmutable(),
-                fallbackReason: $result->fallbackReason,
+                fallbackReason: $effectiveResult->fallbackReason,
+                toleratedIssues: $effectiveResult->toleratedIssues,
+                isAcknowledged: $effectiveResult->isAcknowledged,
+                acknowledgementToleranceId: $effectiveResult->acknowledgementToleranceId,
+                acknowledgementReason: $effectiveResult->acknowledgementReason,
+                acknowledgementBy: $effectiveResult->acknowledgementBy,
+                acknowledgementAt: $effectiveResult->acknowledgementAt,
+                outdatedTolerancesCount: $effectiveResult->outdatedTolerancesCount,
             );
         }
 
-        return $result;
+        return $effectiveResult;
+    }
+
+    public function addParcoursTolerance(
+        Parcours $parcours,
+        string   $scope,
+        ?string  $field,
+        ?string  $fieldLabel,
+        ?string  $category,
+        ?string  $originalMessage,
+        ?string  $reason,
+        ?User    $user,
+    ): CoherenceCheckResult
+    {
+        $parcoursId = $parcours->getId();
+        if ($parcoursId === null) {
+            throw new \LogicException('Impossible d\'enregistrer une tolérance sur un parcours non persisté.');
+        }
+
+        $payload = $this->payloadBuilder->buildParcoursPayload($parcours);
+        $currentHash = $this->payloadBuilder->computeHash($payload);
+        $fieldHashes = $this->payloadBuilder->computeParcoursFieldHashes($payload);
+
+        $normalizedScope = $scope === CoherenceTolerance::SCOPE_ENTITY
+            ? CoherenceTolerance::SCOPE_ENTITY
+            : CoherenceTolerance::SCOPE_ISSUE;
+        $normalizedField = $normalizedScope === CoherenceTolerance::SCOPE_ENTITY
+            ? null
+            : ($field !== null && trim($field) !== '' ? trim($field) : 'global');
+        $normalizedCategory = $normalizedScope === CoherenceTolerance::SCOPE_ENTITY
+            ? null
+            : ($category !== null && trim($category) !== '' ? trim($category) : null);
+
+        $targetHash = $normalizedScope === CoherenceTolerance::SCOPE_ENTITY
+            ? $currentHash
+            : $this->payloadBuilder->resolveFieldHash($fieldHashes, $normalizedField, $currentHash);
+
+        $tolerance = $this->toleranceRepository?->findExisting(
+            CoherenceAnalyse::TYPE_PARCOURS,
+            $parcoursId,
+            $normalizedScope,
+            $normalizedField,
+            $normalizedCategory,
+        ) ?? new CoherenceTolerance();
+
+        $tolerance
+            ->setParcours($parcours)
+            ->setScope($normalizedScope)
+            ->setField($normalizedField)
+            ->setFieldLabel($normalizedScope === CoherenceTolerance::SCOPE_ENTITY ? null : $fieldLabel)
+            ->setCategory($normalizedCategory)
+            ->setContentHash($targetHash)
+            ->setOriginalMessage($normalizedScope === CoherenceTolerance::SCOPE_ENTITY ? null : $originalMessage)
+            ->setReason($reason)
+            ->setCreatedBy($user)
+            ->setCreatedAt(new \DateTimeImmutable());
+
+        $this->entityManager->persist($tolerance);
+        $this->entityManager->flush();
+
+        return $this->syncParcoursAnalysisAfterToleranceChange($parcours, $payload, $currentHash, $fieldHashes);
+    }
+
+    public function addFicheMatiereTolerance(
+        FicheMatiere $fiche,
+        string       $scope,
+        ?string      $field,
+        ?string      $fieldLabel,
+        ?string      $category,
+        ?string      $originalMessage,
+        ?string      $reason,
+        ?User        $user,
+    ): CoherenceCheckResult
+    {
+        $ficheId = $fiche->getId();
+        if ($ficheId === null) {
+            throw new \LogicException('Impossible d\'enregistrer une tolérance sur une fiche matière non persistée.');
+        }
+
+        $payload = $this->payloadBuilder->buildFicheMatierePayload($fiche);
+        $currentHash = $this->payloadBuilder->computeHash($payload);
+        $fieldHashes = $this->payloadBuilder->computeFicheFieldHashes($payload);
+
+        $normalizedScope = $scope === CoherenceTolerance::SCOPE_ENTITY
+            ? CoherenceTolerance::SCOPE_ENTITY
+            : CoherenceTolerance::SCOPE_ISSUE;
+        $normalizedField = $normalizedScope === CoherenceTolerance::SCOPE_ENTITY
+            ? null
+            : ($field !== null && trim($field) !== '' ? trim($field) : 'global');
+        $normalizedCategory = $normalizedScope === CoherenceTolerance::SCOPE_ENTITY
+            ? null
+            : ($category !== null && trim($category) !== '' ? trim($category) : null);
+
+        $targetHash = $normalizedScope === CoherenceTolerance::SCOPE_ENTITY
+            ? $currentHash
+            : $this->payloadBuilder->resolveFieldHash($fieldHashes, $normalizedField, $currentHash);
+
+        $tolerance = $this->toleranceRepository?->findExisting(
+            CoherenceAnalyse::TYPE_FICHE_MATIERE,
+            $ficheId,
+            $normalizedScope,
+            $normalizedField,
+            $normalizedCategory,
+        ) ?? new CoherenceTolerance();
+
+        $tolerance
+            ->setFicheMatiere($fiche)
+            ->setScope($normalizedScope)
+            ->setField($normalizedField)
+            ->setFieldLabel($normalizedScope === CoherenceTolerance::SCOPE_ENTITY ? null : $fieldLabel)
+            ->setCategory($normalizedCategory)
+            ->setContentHash($targetHash)
+            ->setOriginalMessage($normalizedScope === CoherenceTolerance::SCOPE_ENTITY ? null : $originalMessage)
+            ->setReason($reason)
+            ->setCreatedBy($user)
+            ->setCreatedAt(new \DateTimeImmutable());
+
+        $this->entityManager->persist($tolerance);
+        $this->entityManager->flush();
+
+        return $this->syncFicheAnalysisAfterToleranceChange($fiche, $payload, $currentHash, $fieldHashes);
+    }
+
+    public function revokeParcoursTolerance(Parcours $parcours, CoherenceTolerance $tolerance): CoherenceCheckResult
+    {
+        if (
+            $tolerance->getEntityType() !== CoherenceAnalyse::TYPE_PARCOURS
+            || $tolerance->getEntityId() !== (int)$parcours->getId()
+        ) {
+            throw new \InvalidArgumentException('Cette tolérance n\'appartient pas à ce parcours.');
+        }
+
+        $this->entityManager->remove($tolerance);
+        $this->entityManager->flush();
+
+        $payload = $this->payloadBuilder->buildParcoursPayload($parcours);
+        $currentHash = $this->payloadBuilder->computeHash($payload);
+        $fieldHashes = $this->payloadBuilder->computeParcoursFieldHashes($payload);
+
+        return $this->syncParcoursAnalysisAfterToleranceChange($parcours, $payload, $currentHash, $fieldHashes);
+    }
+
+    public function revokeFicheMatiereTolerance(FicheMatiere $fiche, CoherenceTolerance $tolerance): CoherenceCheckResult
+    {
+        if (
+            $tolerance->getEntityType() !== CoherenceAnalyse::TYPE_FICHE_MATIERE
+            || $tolerance->getEntityId() !== (int)$fiche->getId()
+        ) {
+            throw new \InvalidArgumentException('Cette tolérance n\'appartient pas à cette fiche matière.');
+        }
+
+        $this->entityManager->remove($tolerance);
+        $this->entityManager->flush();
+
+        $payload = $this->payloadBuilder->buildFicheMatierePayload($fiche);
+        $currentHash = $this->payloadBuilder->computeHash($payload);
+        $fieldHashes = $this->payloadBuilder->computeFicheFieldHashes($payload);
+
+        return $this->syncFicheAnalysisAfterToleranceChange($fiche, $payload, $currentHash, $fieldHashes);
     }
 
     /**
@@ -576,10 +783,15 @@ final class CoherenceAnalyzerService
 
     /**
      * @param array<string, mixed> $payload
+     * @param list<CoherenceTolerance> $activeTolerances
      */
-    private function runAiParcoursAnalysis(array $payload, CoherenceCheckResult $deterministic): CoherenceCheckResult
+    private function runAiParcoursAnalysis(
+        array                $payload,
+        CoherenceCheckResult $deterministic,
+        array                $activeTolerances = [],
+    ): CoherenceCheckResult
     {
-        $prompt = $this->buildParcoursAiPrompt($payload, $deterministic);
+        $prompt = $this->buildParcoursAiPrompt($payload, $deterministic, $activeTolerances);
 
         $response = $this->llmClient->chatCompletion([
             [
@@ -590,6 +802,7 @@ final class CoherenceAnalyzerService
                     . '1) Les contenus fictifs, de test, placeholders ou remplissages vides de sens ("lorem", "à compléter", phrases génériques creuses). '
                     . '2) Les contradictions ou incohérences (ex. objectifs sans rapport avec la maquette UE/EC ou la mention, niveau inadapté entre prérequis et diplôme, stage mentionné dans un texte mais absent des modalités ou inversement, intitulé déconnecté des débouchés). '
                     . '3) Les champs copiés-collés ou redondants sans valeur ajoutée. '
+                    . 'Respecte les tolérances administratives explicitement listées dans le contexte : ne pénalise pas le score et ne re-signale pas ces points déjà validés. '
                     . 'Réponds UNIQUEMENT par un objet JSON valide sans texte avant ni après, respectant exactement ce schéma : '
                     . '{"score": <int 0..100>, "summary": "<synthèse factuelle en français de 2 à 3 phrases>", "issues": [{"field": "<clé du champ ou maquette/global>", "fieldLabel": "<libellé lisible>", "severity": "alert|warning|info", "category": "fictif|remplissage|incoherence|completude_semantique", "message": "<explication précise et actionnable>", "excerpt": "<court extrait ou null>"}]}',
             ],
@@ -604,10 +817,15 @@ final class CoherenceAnalyzerService
 
     /**
      * @param array<string, mixed> $payload
+     * @param list<CoherenceTolerance> $activeTolerances
      */
-    private function runAiFicheAnalysis(array $payload, CoherenceCheckResult $deterministic): CoherenceCheckResult
+    private function runAiFicheAnalysis(
+        array                $payload,
+        CoherenceCheckResult $deterministic,
+        array                $activeTolerances = [],
+    ): CoherenceCheckResult
     {
-        $prompt = $this->buildFicheAiPrompt($payload, $deterministic);
+        $prompt = $this->buildFicheAiPrompt($payload, $deterministic, $activeTolerances);
 
         $response = $this->llmClient->chatCompletion([
             [
@@ -615,6 +833,7 @@ final class CoherenceAnalyzerService
                 'content' => 'Tu es un auditeur qualité académique pour l\'offre de formation universitaire française (ORéOF). '
                     . 'Analyse la cohérence d\'une fiche matière (EC) : intitulé FR/EN, description/programme, objectifs pédagogiques, compétences, volumes horaires et MCCC. '
                     . 'Repère les contenus fictifs, de remplissage, traductions anglaises absentes/incohérentes, objectifs vagues ou déconnectés de l\'intitulé/programme. '
+                    . 'Respecte les tolérances administratives explicitement listées dans le contexte : ne pénalise pas le score et ne re-signale pas ces points déjà validés. '
                     . 'Réponds UNIQUEMENT par un objet JSON valide sans texte avant ni après, respectant ce schéma : '
                     . '{"score": <int 0..100>, "summary": "<synthèse factuelle en français en 2 phrases>", "issues": [{"field": "<libelle|libelleAnglais|description|objectifs|mccc|global>", "fieldLabel": "<libellé>", "severity": "alert|warning|info", "category": "fictif|remplissage|incoherence|completude_semantique", "message": "<explication précise>", "excerpt": "<extrait ou null>"}]}',
             ],
@@ -629,8 +848,13 @@ final class CoherenceAnalyzerService
 
     /**
      * @param array<string, mixed> $payload
+     * @param list<CoherenceTolerance> $activeTolerances
      */
-    private function buildParcoursAiPrompt(array $payload, CoherenceCheckResult $deterministic): string
+    private function buildParcoursAiPrompt(
+        array                $payload,
+        CoherenceCheckResult $deterministic,
+        array                $activeTolerances = [],
+    ): string
     {
         $id = $payload['identity'];
         $lines = [
@@ -698,13 +922,32 @@ final class CoherenceAnalyzerService
             }
         }
 
+        if ($activeTolerances !== []) {
+            $lines[] = '';
+            $lines[] = '=== POINTS DÉJÀ VÉRIFIÉS ET TOLÉRÉS PAR UN ADMINISTRATEUR (CONTENU INCHANGÉ) ===';
+            foreach ($activeTolerances as $tolerance) {
+                $lines[] = sprintf(
+                    '- [%s%s] %s%s',
+                    $tolerance->getField() ?? 'global',
+                    $tolerance->getCategory() ? ' / ' . $tolerance->getCategory() : '',
+                    $tolerance->getReason() ?: 'Toléré par un administrateur',
+                    $tolerance->getOriginalMessage() ? ' (remarque initiale : ' . $tolerance->getOriginalMessage() . ')' : ''
+                );
+            }
+        }
+
         return implode("\n", $lines);
     }
 
     /**
      * @param array<string, mixed> $payload
+     * @param list<CoherenceTolerance> $activeTolerances
      */
-    private function buildFicheAiPrompt(array $payload, CoherenceCheckResult $deterministic): string
+    private function buildFicheAiPrompt(
+        array                $payload,
+        CoherenceCheckResult $deterministic,
+        array                $activeTolerances = [],
+    ): string
     {
         $id = $payload['identity'];
         $vol = $payload['volumes'];
@@ -742,6 +985,20 @@ final class CoherenceAnalyzerService
             $lines[] = 'Alertes déterministes déjà détectées :';
             foreach ($deterministic->issues as $issue) {
                 $lines[] = sprintf('- [%s] %s : %s', $issue->severity, $issue->fieldLabel, $issue->message);
+            }
+        }
+
+        if ($activeTolerances !== []) {
+            $lines[] = '';
+            $lines[] = '=== POINTS DÉJÀ VÉRIFIÉS ET TOLÉRÉS PAR UN ADMINISTRATEUR (CONTENU INCHANGÉ) ===';
+            foreach ($activeTolerances as $tolerance) {
+                $lines[] = sprintf(
+                    '- [%s%s] %s%s',
+                    $tolerance->getField() ?? 'global',
+                    $tolerance->getCategory() ? ' / ' . $tolerance->getCategory() : '',
+                    $tolerance->getReason() ?: 'Toléré par un administrateur',
+                    $tolerance->getOriginalMessage() ? ' (remarque initiale : ' . $tolerance->getOriginalMessage() . ')' : ''
+                );
             }
         }
 
@@ -924,12 +1181,13 @@ final class CoherenceAnalyzerService
     private function persistParcoursResult(
         Parcours             $parcours,
         ?CoherenceAnalyse    $existing,
-        CoherenceCheckResult $result,
+        CoherenceCheckResult $rawResult,
+        CoherenceCheckResult $effectiveResult,
     ): void
     {
         $entity = $existing ?? new CoherenceAnalyse();
         $entity->setParcours($parcours);
-        $this->fillEntityFromResult($entity, $result);
+        $this->fillEntityFromResult($entity, $rawResult, $effectiveResult);
 
         $parcours->setCoherenceAnalyse($entity);
         $this->entityManager->persist($entity);
@@ -939,33 +1197,318 @@ final class CoherenceAnalyzerService
     private function persistFicheResult(
         FicheMatiere         $fiche,
         ?CoherenceAnalyse    $existing,
-        CoherenceCheckResult $result,
+        CoherenceCheckResult $rawResult,
+        CoherenceCheckResult $effectiveResult,
     ): void
     {
         $entity = $existing ?? new CoherenceAnalyse();
         $entity->setFicheMatiere($fiche);
-        $this->fillEntityFromResult($entity, $result);
+        $this->fillEntityFromResult($entity, $rawResult, $effectiveResult);
 
         $fiche->setCoherenceAnalyse($entity);
         $this->entityManager->persist($entity);
         $this->entityManager->flush();
     }
 
-    private function fillEntityFromResult(CoherenceAnalyse $entity, CoherenceCheckResult $result): void
+    private function fillEntityFromResult(
+        CoherenceAnalyse     $entity,
+        CoherenceCheckResult $rawResult,
+        CoherenceCheckResult $effectiveResult,
+    ): void
     {
         $entity
-            ->setContentHash($result->contentHash)
-            ->setStatus($result->status)
-            ->setScore($result->score)
-            ->setDeterministicScore($result->deterministicScore)
-            ->setSummary($result->summary)
+            ->setContentHash($rawResult->contentHash)
+            ->setStatus($effectiveResult->status)
+            ->setScore($effectiveResult->score)
+            ->setDeterministicScore($rawResult->deterministicScore)
+            ->setSummary($rawResult->summary)
             ->setIssues(array_map(
                 static fn(CoherenceIssue $issue): array => $issue->toArray(),
-                $result->issues
+                $rawResult->issues
             ))
-            ->setIsAiGenerated($result->isAiGenerated)
-            ->setProviderLabel($result->providerLabel)
+            ->setIsAiGenerated($rawResult->isAiGenerated)
+            ->setProviderLabel($rawResult->providerLabel)
             ->setAnalyzedAt(new \DateTimeImmutable());
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     * @param array<string, string> $fieldHashes
+     */
+    private function syncParcoursAnalysisAfterToleranceChange(
+        Parcours $parcours,
+        array    $payload,
+        string   $currentHash,
+        array    $fieldHashes,
+    ): CoherenceCheckResult
+    {
+        $persisted = $parcours->getCoherenceAnalyse() ?? $this->analyseRepository->findForParcours($parcours);
+
+        if ($persisted !== null) {
+            $effective = $this->getIndicatorForParcours($parcours);
+            $persisted
+                ->setStatus($effective->status)
+                ->setScore($effective->score);
+            $this->entityManager->flush();
+
+            return $effective;
+        }
+
+        $tolerances = $this->toleranceRepository?->findForParcours($parcours) ?? [];
+        $deterministicRaw = $this->evaluateDeterministicParcoursFromPayload($parcours, $payload, $currentHash);
+        $effective = $this->applyTolerances($deterministicRaw, $tolerances, $currentHash, $fieldHashes);
+        $this->persistParcoursResult($parcours, null, $deterministicRaw, $effective);
+
+        return $this->getIndicatorForParcours($parcours);
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     * @param array<string, string> $fieldHashes
+     */
+    private function syncFicheAnalysisAfterToleranceChange(
+        FicheMatiere $fiche,
+        array        $payload,
+        string       $currentHash,
+        array        $fieldHashes,
+    ): CoherenceCheckResult
+    {
+        $persisted = $fiche->getCoherenceAnalyse() ?? $this->analyseRepository->findForFicheMatiere($fiche);
+
+        if ($persisted !== null) {
+            $effective = $this->getIndicatorForFicheMatiere($fiche);
+            $persisted
+                ->setStatus($effective->status)
+                ->setScore($effective->score);
+            $this->entityManager->flush();
+
+            return $effective;
+        }
+
+        $tolerances = $this->toleranceRepository?->findForFicheMatiere($fiche) ?? [];
+        $deterministicRaw = $this->evaluateDeterministicFicheFromPayload($fiche, $payload, $currentHash);
+        $effective = $this->applyTolerances($deterministicRaw, $tolerances, $currentHash, $fieldHashes);
+        $this->persistFicheResult($fiche, null, $deterministicRaw, $effective);
+
+        return $this->getIndicatorForFicheMatiere($fiche);
+    }
+
+    /**
+     * Applique les tolérances valides (niveau 1 : par anomalie/champ, niveau 2 : acquittement global)
+     * au résultat d'analyse. Les tolérances dont le hash ne correspond plus sont automatiquement ignorées
+     * et comptabilisées dans outdatedTolerancesCount.
+     *
+     * @param list<CoherenceTolerance> $tolerances
+     * @param array<string, string> $fieldHashes
+     */
+    private function applyTolerances(
+        CoherenceCheckResult $result,
+        array                $tolerances,
+        string               $currentHash,
+        array                $fieldHashes,
+    ): CoherenceCheckResult
+    {
+        if ($tolerances === []) {
+            $computedScore = $this->computeScoreFromIssues($result->issues);
+            $effectiveScore = min($result->score, $computedScore);
+            $effectiveStatus = $this->resolveStatus($effectiveScore, $result->issues);
+
+            if ($effectiveScore === $result->score && $effectiveStatus === $result->status) {
+                return $result;
+            }
+
+            return new CoherenceCheckResult(
+                status: $effectiveStatus,
+                score: $effectiveScore,
+                deterministicScore: $result->deterministicScore,
+                summary: $result->summary,
+                issues: $result->issues,
+                contentHash: $result->contentHash,
+                isAiGenerated: $result->isAiGenerated,
+                providerLabel: $result->providerLabel,
+                isPersisted: $result->isPersisted,
+                isStale: $result->isStale,
+                analyzedAt: $result->analyzedAt,
+                fallbackReason: $result->fallbackReason,
+            );
+        }
+
+        $activeEntityTolerance = null;
+        /** @var list<CoherenceTolerance> $activeIssueTolerances */
+        $activeIssueTolerances = [];
+        $outdatedCount = 0;
+
+        foreach ($tolerances as $tolerance) {
+            if ($tolerance->isEntityScope()) {
+                if ($tolerance->getContentHash() === $currentHash) {
+                    if ($activeEntityTolerance === null) {
+                        $activeEntityTolerance = $tolerance;
+                    }
+                } else {
+                    $outdatedCount++;
+                }
+
+                continue;
+            }
+
+            $expectedFieldHash = $this->payloadBuilder->resolveFieldHash($fieldHashes, $tolerance->getField(), $currentHash);
+            if ($tolerance->getContentHash() === $expectedFieldHash) {
+                $activeIssueTolerances[] = $tolerance;
+            } else {
+                $outdatedCount++;
+            }
+        }
+
+        /** @var list<CoherenceIssue> $activeIssues */
+        $activeIssues = [];
+        /** @var list<CoherenceToleratedIssue> $toleratedIssues */
+        $toleratedIssues = [];
+        /** @var array<int, bool> $matchedToleranceIds */
+        $matchedToleranceIds = [];
+
+        foreach ($result->issues as $issue) {
+            $matched = null;
+            foreach ($activeIssueTolerances as $tolerance) {
+                if ($this->issueMatchesTolerance($issue, $tolerance)) {
+                    $matched = $tolerance;
+                    break;
+                }
+            }
+
+            if ($matched !== null) {
+                $tolId = (int)($matched->getId() ?? 0);
+                $matchedToleranceIds[$tolId] = true;
+                $toleratedIssues[] = new CoherenceToleratedIssue(
+                    toleranceId: $tolId,
+                    issue: $issue,
+                    reason: $matched->getReason(),
+                    createdByLabel: $matched->getCreatedByLabel(),
+                    createdAt: $matched->getCreatedAt(),
+                );
+            } else {
+                $activeIssues[] = $issue;
+            }
+        }
+
+        // Conserver les tolérances actives de niveau 1 même si l'IA n'a plus re-signalé l'anomalie grâce au prompt
+        foreach ($activeIssueTolerances as $tolerance) {
+            $tolId = (int)($tolerance->getId() ?? 0);
+            if (isset($matchedToleranceIds[$tolId])) {
+                continue;
+            }
+
+            $toleratedIssues[] = new CoherenceToleratedIssue(
+                toleranceId: $tolId,
+                issue: new CoherenceIssue(
+                    field: $tolerance->getField() ?? 'global',
+                    fieldLabel: $tolerance->getFieldLabel() ?: ($tolerance->getField() ?? 'Général'),
+                    severity: CoherenceIssue::SEVERITY_INFO,
+                    category: $tolerance->getCategory() ?? CoherenceIssue::CATEGORY_INCOHERENCE,
+                    source: CoherenceIssue::SOURCE_DETERMINISTIC,
+                    message: $tolerance->getOriginalMessage() ?: 'Point toléré sur ce champ (contenu inchangé).',
+                ),
+                reason: $tolerance->getReason(),
+                createdByLabel: $tolerance->getCreatedByLabel(),
+                createdAt: $tolerance->getCreatedAt(),
+            );
+        }
+
+        if ($activeEntityTolerance !== null) {
+            $ackId = (int)($activeEntityTolerance->getId() ?? 0);
+            foreach ($activeIssues as $issue) {
+                $toleratedIssues[] = new CoherenceToleratedIssue(
+                    toleranceId: $ackId,
+                    issue: $issue,
+                    reason: $activeEntityTolerance->getReason() ?: 'Dossier accepté en l\'état',
+                    createdByLabel: $activeEntityTolerance->getCreatedByLabel(),
+                    createdAt: $activeEntityTolerance->getCreatedAt(),
+                );
+            }
+
+            return new CoherenceCheckResult(
+                status: CoherenceAnalyse::STATUS_OK,
+                score: 100,
+                deterministicScore: $result->deterministicScore,
+                summary: $result->summary,
+                issues: [],
+                contentHash: $result->contentHash,
+                isAiGenerated: $result->isAiGenerated,
+                providerLabel: $result->providerLabel,
+                isPersisted: $result->isPersisted,
+                isStale: $result->isStale,
+                analyzedAt: $result->analyzedAt,
+                fallbackReason: $result->fallbackReason,
+                toleratedIssues: $toleratedIssues,
+                isAcknowledged: true,
+                acknowledgementToleranceId: $ackId,
+                acknowledgementReason: $activeEntityTolerance->getReason(),
+                acknowledgementBy: $activeEntityTolerance->getCreatedByLabel(),
+                acknowledgementAt: $activeEntityTolerance->getCreatedAt(),
+                outdatedTolerancesCount: $outdatedCount,
+            );
+        }
+
+        $computedScore = $this->computeScoreFromIssues($activeIssues);
+        $hasFilteredIssues = count($activeIssues) < count($result->issues);
+        $effectiveScore = $hasFilteredIssues ? $computedScore : min($result->score, $computedScore);
+        $effectiveStatus = $this->resolveStatus($effectiveScore, $activeIssues);
+
+        return new CoherenceCheckResult(
+            status: $effectiveStatus,
+            score: $effectiveScore,
+            deterministicScore: $result->deterministicScore,
+            summary: $result->summary,
+            issues: $activeIssues,
+            contentHash: $result->contentHash,
+            isAiGenerated: $result->isAiGenerated,
+            providerLabel: $result->providerLabel,
+            isPersisted: $result->isPersisted,
+            isStale: $result->isStale,
+            analyzedAt: $result->analyzedAt,
+            fallbackReason: $result->fallbackReason,
+            toleratedIssues: $toleratedIssues,
+            isAcknowledged: false,
+            outdatedTolerancesCount: $outdatedCount,
+        );
+    }
+
+    /**
+     * @param list<CoherenceTolerance> $tolerances
+     * @param array<string, string> $fieldHashes
+     * @return list<CoherenceTolerance>
+     */
+    private function extractActiveIssueTolerances(array $tolerances, array $fieldHashes, string $currentHash): array
+    {
+        $active = [];
+        foreach ($tolerances as $tolerance) {
+            if (!$tolerance->isIssueScope()) {
+                continue;
+            }
+            $expectedHash = $this->payloadBuilder->resolveFieldHash($fieldHashes, $tolerance->getField(), $currentHash);
+            if ($tolerance->getContentHash() === $expectedHash) {
+                $active[] = $tolerance;
+            }
+        }
+
+        return $active;
+    }
+
+    private function issueMatchesTolerance(CoherenceIssue $issue, CoherenceTolerance $tolerance): bool
+    {
+        if (!$tolerance->isIssueScope()) {
+            return false;
+        }
+
+        if ($tolerance->getField() !== $issue->field) {
+            return false;
+        }
+
+        $tolCategory = $tolerance->getCategory();
+        if ($tolCategory !== null && $tolCategory !== '' && $tolCategory !== $issue->category) {
+            return false;
+        }
+
+        return true;
     }
 
     private function hydrateFromEntity(CoherenceAnalyse $entity, bool $isStale): CoherenceCheckResult

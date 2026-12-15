@@ -17,7 +17,7 @@
                 value="{{ result.issues|length }}"
                 variant="{{ result.alertsCount > 0 ? 'danger' : (result.warningsCount > 0 ? 'warning' : 'success') }}"
                 icon="{{ result.alertsCount > 0 ? 'icon:danger' : (result.warningsCount > 0 ? 'icon:warning' : 'icon:check-circle') }}"
-                description="{{ result.alertsCount }} alerte(s) · {{ result.warningsCount }} à vérifier"
+                description="{{ result.alertsCount }} alerte(s) · {{ result.warningsCount }} à vérifier{{ result.toleratedCount > 0 ? (' · ' ~ result.toleratedCount ~ ' toléré(s)') : '' }}"
                 help="Anomalies de contenu fictif, remplissage ou incohérence"
         />
 
@@ -43,6 +43,64 @@
             type: 'info',
             message: 'Analyse IA non exécutée (' ~ result.fallbackReason ~ '). Le diagnostic ci-dessous repose sur le pré-filtre déterministe.'
         }) }}
+    {% endif %}
+
+    {% if result.outdatedTolerancesCount > 0 %}
+        {{ component('alerte', {
+            type: 'info',
+            message: result.outdatedTolerancesCount ~ ' tolérance(s) précédente(s) ont été automatiquement invalidées suite à une modification du contenu concerné.'
+        }) }}
+    {% endif %}
+
+    {# ── Bandeau d'acquittement global (niveau 2) ── #}
+    {% if result.isAcknowledged %}
+        <section
+                class="rounded-xl border border-success-300 bg-success-50 p-4 shadow-2xs dark:border-success-700 dark:bg-success-900">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div class="flex items-start gap-2.5 text-success-900 dark:text-success-100">
+                    {{ ux_icon('ph:shield-check-light', {class: 'mt-0.5 h-5 w-5 shrink-0'}) }}
+                    <div class="space-y-1">
+                        <p class="font-semibold">
+                            Dossier accepté en l'état
+                        </p>
+                        {% if result.acknowledgementReason %}
+                            <p class="text-xs">
+                                Motif : {{ result.acknowledgementReason }}
+                            </p>
+                        {% endif %}
+                        <p class="text-xs text-success-800 dark:text-success-200">
+                            {% if result.acknowledgementBy %}
+                                Validé par {{ result.acknowledgementBy }}
+                                {% if result.acknowledgementAt %}le {{ result.acknowledgementAt|date('d/m/Y à H:i') }}{% endif %} ·
+                            {% elseif result.acknowledgementAt %}
+                                Validé le {{ result.acknowledgementAt|date('d/m/Y à H:i') }} ·
+                            {% endif %}
+                            Cet acquittement sera automatiquement levé dès qu'un contenu sera modifié.
+                        </p>
+                    </div>
+                </div>
+
+                {% if result.acknowledgementToleranceId and revokeRouteName|default(null) %}
+                    <form method="post"
+                          action="{{ path(revokeRouteName, {(revokeRouteEntityParam): revokeRouteEntityId, tolerance: result.acknowledgementToleranceId}) }}"
+                          data-turbo="true"
+                          class="shrink-0">
+                        <input type="hidden" name="_token" value="{{ csrf_token(revokeCsrfTokenId) }}">
+                        {% if inlineFrameId|default(null) %}
+                            <input type="hidden" name="frame" value="{{ inlineFrameId }}">
+                        {% endif %}
+                        <twig:Button
+                                type="submit"
+                                variant="secondary"
+                                size="sm"
+                                :outline="true"
+                                icon="ph:arrow-counter-clockwise-light"
+                                label="Retirer l'acceptation"
+                        />
+                    </form>
+                {% endif %}
+            </div>
+        </section>
     {% endif %}
 
     {# ── Synthèse & actions d'analyse ── #}
@@ -92,19 +150,64 @@
             Indicateur purement informatif : il aide à repérer les contenus fictifs, textes de remplissage ou
             incohérences avant validation, sans bloquer le circuit DPE.
         </p>
+
+        {% if not result.isAcknowledged and (result.hasIssues() or result.status != 'ok') and tolerateRoute|default(null) %}
+            <details class="mt-3 rounded-lg border border-primary-200 bg-surface p-3 dark:border-primary-800">
+                <summary
+                        class="flex cursor-pointer select-none items-center gap-1.5 text-xs font-semibold text-primary-800 hover:underline dark:text-primary-200">
+                    {{ ux_icon('ph:shield-check-light', {class: 'h-4 w-4 shrink-0'}) }}
+                    <span>Accepter ce dossier en l'état (sortir d'alerte jusqu'à la prochaine modification)</span>
+                </summary>
+                <form method="post" action="{{ tolerateRoute }}" data-turbo="true" class="mt-3 space-y-2.5">
+                    <input type="hidden" name="_token" value="{{ csrf_token(tolerateCsrfTokenId) }}">
+                    <input type="hidden" name="scope" value="entity">
+                    {% if inlineFrameId|default(null) %}
+                        <input type="hidden" name="frame" value="{{ inlineFrameId }}">
+                    {% endif %}
+
+                    {{ include('coherence/_tolerance_reason_fields.html.twig', {
+                        fieldIdPrefix: 'coherence_ack_' ~ entityType ~ '_' ~ (parcours ? parcours.id : (ficheMatiere ? ficheMatiere.id : 0)),
+                        defaultReasons: defaultReasons|default([])
+                    }) }}
+
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-[11px] text-secondary-500 dark:text-secondary-400">
+                            Le statut passera à « Accepté » tant qu'aucun champ ni élément de maquette n'est modifié.
+                        </span>
+                        <twig:Button
+                                type="submit"
+                                variant="success"
+                                size="sm"
+                                :soft="false"
+                                :outline="false"
+                                icon="ph:shield-check-light"
+                                label="Confirmer l'acceptation"
+                        />
+                    </div>
+                </form>
+            </details>
+        {% endif %}
     </section>
 
     {# ── Détail des points relevés ── #}
     {% if result.issues is empty %}
         <div class="rounded-2xl border border-success-200 bg-success-50 p-6 text-center dark:border-success-800/70 dark:bg-success-900">
             <div class="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-full bg-success-100 text-success-700 dark:bg-success-800 dark:text-success-200">
-                {{ ux_icon('icon:check-circle', {class: 'h-6 w-6'}) }}
+                {{ ux_icon(result.isAcknowledged ? 'ph:shield-check-light' : 'icon:check-circle', {class: 'h-6 w-6'}) }}
             </div>
             <h4 class="text-base font-semibold text-success-900 dark:text-success-100">
-                Aucune anomalie détectée
+                {% if result.isAcknowledged %}
+                    Aucune anomalie active (dossier accepté en l'état)
+                {% elseif result.toleratedCount > 0 %}
+                    Aucune anomalie active ({{ result.toleratedCount }} point(s) toléré(s))
+                {% else %}
+                    Aucune anomalie détectée
+                {% endif %}
             </h4>
             <p class="mt-1 text-xs text-success-800 dark:text-success-200">
-                {% if result.isAiGenerated %}
+                {% if result.isAcknowledged or result.toleratedCount > 0 %}
+                    Les remarques précédentes sont mémorisées ci-dessous et seront automatiquement réévaluées en cas de modification du contenu concerné.
+                {% elseif result.isAiGenerated %}
                     L'analyse combinée (règles + IA) n'a relevé ni contenu fictif, ni remplissage, ni contradiction majeure.
                 {% elseif aiConfigured %}
                     Le pré-filtre n'a pas trouvé d'anomalie évidente. Vous pouvez lancer l'analyse IA ci-dessus pour vérifier la cohérence sémantique avec la maquette.
@@ -166,9 +269,122 @@
                                 « {{ issue.excerpt }} »
                             </blockquote>
                         {% endif %}
+
+                        {% if tolerateRoute|default(null) %}
+                            <details class="mt-2.5 border-t border-secondary-200 pt-2 dark:border-secondary-700">
+                                <summary
+                                        class="inline-flex cursor-pointer select-none items-center gap-1.5 text-xs font-medium {{ textClass }} hover:underline">
+                                    {{ ux_icon('ph:shield-check-light', {class: 'h-3.5 w-3.5 shrink-0'}) }}
+                                    <span>Marquer comme faux positif / tolérer</span>
+                                </summary>
+                                <form method="post" action="{{ tolerateRoute }}" data-turbo="true"
+                                      class="mt-2.5 space-y-2 rounded-lg border border-secondary-200 bg-surface p-2.5 dark:border-secondary-700">
+                                    <input type="hidden" name="_token" value="{{ csrf_token(tolerateCsrfTokenId) }}">
+                                    <input type="hidden" name="scope" value="issue">
+                                    <input type="hidden" name="field" value="{{ issue.field }}">
+                                    <input type="hidden" name="field_label" value="{{ issue.fieldLabel }}">
+                                    <input type="hidden" name="category" value="{{ issue.category }}">
+                                    <input type="hidden" name="original_message" value="{{ issue.message }}">
+                                    {% if inlineFrameId|default(null) %}
+                                        <input type="hidden" name="frame" value="{{ inlineFrameId }}">
+                                    {% endif %}
+
+                                    {{ include('coherence/_tolerance_reason_fields.html.twig', {
+                                        fieldIdPrefix: 'coherence_tol_' ~ loop.index ~ '_' ~ issue.field,
+                                        defaultReasons: defaultReasons|default([])
+                                    }) }}
+
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <span class="text-[11px] text-secondary-500 dark:text-secondary-400">
+                                            Cette tolérance sera automatiquement levée si ce champ est modifié.
+                                        </span>
+                                        <twig:Button
+                                                type="submit"
+                                                variant="secondary"
+                                                size="sm"
+                                                icon="ph:shield-check-light"
+                                                label="Tolérer ce point"
+                                        />
+                                    </div>
+                                </form>
+                            </details>
+                        {% endif %}
                     </li>
                 {% endfor %}
             </ul>
         </div>
+    {% endif %}
+
+    {# ── Points tolérés (niveau 1 & 2) ── #}
+    {% if result.toleratedIssues is not empty %}
+        <details
+                class="rounded-xl border border-secondary-200 bg-secondary-50 p-3.5 dark:border-secondary-700 dark:bg-secondary-800">
+            <summary
+                    class="flex cursor-pointer select-none items-center justify-between gap-2 text-xs font-semibold text-secondary-700 dark:text-secondary-200">
+                <span class="inline-flex items-center gap-1.5">
+                    {{ ux_icon('ph:shield-check-light', {class: 'h-4 w-4 shrink-0 text-success-600 dark:text-success-400'}) }}
+                    <span>Points tolérés ({{ result.toleratedIssues|length }})</span>
+                </span>
+                <span class="font-normal text-secondary-500 dark:text-secondary-400">
+                    Réévalués automatiquement si modifiés
+                </span>
+            </summary>
+
+            <ul class="mt-3 space-y-2" role="list">
+                {% for tolerated in result.toleratedIssues %}
+                    <li class="rounded-lg border border-secondary-200 bg-surface p-3 text-xs dark:border-secondary-700">
+                        <div class="flex flex-wrap items-start justify-between gap-2">
+                            <div class="space-y-1">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="font-semibold text-text">{{ tolerated.issue.fieldLabel }}</span>
+                                    <twig:Badge
+                                            variant="secondary"
+                                            :label="tolerated.issue.categoryLabel"
+                                            size="sm"
+                                    />
+                                </div>
+                                <p class="text-secondary-600 dark:text-secondary-300">
+                                    {{ tolerated.issue.message }}
+                                </p>
+                                {% if tolerated.reason %}
+                                    <p class="font-medium text-secondary-700 dark:text-secondary-200">
+                                        Motif : {{ tolerated.reason }}
+                                    </p>
+                                {% endif %}
+                                {% if tolerated.createdByLabel or tolerated.createdAt %}
+                                    <p class="text-[11px] text-secondary-500 dark:text-secondary-400">
+                                        Toléré
+                                        {% if tolerated.createdByLabel %}par {{ tolerated.createdByLabel }}{% endif %}
+                                        {% if tolerated.createdAt %}le {{ tolerated.createdAt|date('d/m/Y à H:i') }}{% endif %}
+                                    </p>
+                                {% endif %}
+                            </div>
+
+                            {% if tolerated.toleranceId > 0
+                                and tolerated.toleranceId != result.acknowledgementToleranceId
+                                and revokeRouteName|default(null) %}
+                                <form method="post"
+                                      action="{{ path(revokeRouteName, {(revokeRouteEntityParam): revokeRouteEntityId, tolerance: tolerated.toleranceId}) }}"
+                                      data-turbo="true"
+                                      class="shrink-0">
+                                    <input type="hidden" name="_token" value="{{ csrf_token(revokeCsrfTokenId) }}">
+                                    {% if inlineFrameId|default(null) %}
+                                        <input type="hidden" name="frame" value="{{ inlineFrameId }}">
+                                    {% endif %}
+                                    <twig:Button
+                                            type="submit"
+                                            variant="secondary"
+                                            size="sm"
+                                            :outline="true"
+                                            icon="ph:arrow-counter-clockwise-light"
+                                            label="Réactiver"
+                                    />
+                                </form>
+                            {% endif %}
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+        </details>
     {% endif %}
 </div>

@@ -125,11 +125,40 @@ class PilotageParcoursDescriptifDataTableTest extends TestCase
         $dql = $qb->getDQL();
         $this->assertStringContainsString('filter_dp.campagneCollecte = :filterCampagne', $dql);
         $this->assertStringContainsString('filter_dp.id IS NOT NULL OR filter_form.dpe = :filterCampagne', $dql);
-        $this->assertStringContainsString('filter_dp.etatReconduction NOT IN (:etatsFermes)', $dql);
-        $this->assertStringContainsString('filter_form.etatReconduction NOT IN (:etatsFermes)', $dql);
-        $this->assertSame(\App\Enums\TypeModificationDpeEnum::etatsFermes(), $qb->getParameter('etatsFermes')?->getValue());
+        $this->assertStringNotContainsString('etatsFermes', $dql);
         $this->assertStringNotContainsString('descriptifHautPage', $dql);
         $this->assertStringNotContainsString('descriptifHautPageAutomatique', $dql);
+    }
+
+    public function testEtatOuvertureFilterAppliesExpectedDql(): void
+    {
+        $table = $this->createTable();
+        $filters = $table->configureFilters(new Filters());
+        $filter = $filters->get('etatOuverture');
+        $this->assertNotNull($filter);
+
+        $serialized = $filter->jsonSerialize();
+        $this->assertSame([
+            'all' => 'Tous les parcours',
+            'open' => 'Ouverts',
+            'closed' => 'Non ouverts / Fermés',
+        ], $serialized['options']);
+
+        $qbAll = $this->createQueryBuilder();
+        $filter->apply($qbAll, 'all', 'e');
+        $this->assertSame('', (string)$qbAll->getDQLPart('where'));
+
+        $qbOpen = $this->createQueryBuilder();
+        $filter->apply($qbOpen, 'open', 'e');
+        $whereOpen = (string)$qbOpen->getDQLPart('where');
+        $this->assertStringContainsString('filter_dp.etatReconduction NOT IN (:etatsFermes)', $whereOpen);
+        $this->assertStringContainsString('filter_form.etatReconduction NOT IN (:etatsFermes)', $whereOpen);
+
+        $qbClosed = $this->createQueryBuilder();
+        $filter->apply($qbClosed, 'closed', 'e');
+        $whereClosed = (string)$qbClosed->getDQLPart('where');
+        $this->assertStringContainsString('filter_dp.etatReconduction IN (:etatsFermes)', $whereClosed);
+        $this->assertStringContainsString('filter_form.etatReconduction IN (:etatsFermes)', $whereClosed);
     }
 
     private function createQueryBuilder(): QueryBuilder

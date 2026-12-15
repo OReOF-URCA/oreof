@@ -17,6 +17,7 @@ use App\Entity\Parcours;
 use App\Entity\User;
 use App\Enums\TypeModificationDpeEnum;
 use App\Events\HistoriqueParcoursEvent;
+use App\Form\ParcoursStep7Type;
 use App\Form\Type\YesNoType;
 use App\Repository\FormationRepository;
 use App\Service\Parcours\ParcoursMoveService;
@@ -364,6 +365,53 @@ class ParcoursSesController extends BaseController
         }
 
         return $this->redirect($redirectUrl);
+    }
+
+    #[Route('/configuration/{parcours}', name: 'configuration', methods: ['GET', 'POST'])]
+    public function configuration(
+        Request  $request,
+        Parcours $parcours,
+    ): Response
+    {
+        $this->denyAccessUnlessGranted('ROLE_ADMIN');
+
+        $form = $this->createForm(ParcoursStep7Type::class, $parcours, [
+            'action' => $this->generateUrl('parcours_ses_configuration', ['parcours' => $parcours->getId()]),
+            'method' => 'POST',
+            'attr' => ['id' => 'modal_form'],
+        ]);
+
+        $form->handleRequest($request);
+
+        $isTurbo = $request->getPreferredFormat() === 'turbo-stream'
+            || str_contains((string)$request->headers->get('Accept', ''), 'text/vnd.turbo-stream.html')
+            || $request->headers->get('Turbo-Frame') !== null
+            || $request->isXmlHttpRequest();
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $this->entityManager->flush();
+
+            if ($isTurbo) {
+                return $this->turboStream->streamToastSuccess('Configuration du parcours mise à jour avec succès.', true);
+            }
+
+            $this->addFlash('success', 'Configuration du parcours mise à jour avec succès.');
+            return $this->redirectToRoute('parcours_v2_voir', ['parcours' => $parcours->getId()]);
+        }
+
+        return $this->turboStream->streamOpenModalFromTemplates(
+            'Configuration du parcours',
+            $parcours->getDisplay(),
+            'parcours_v2/ses/_configuration.html.twig',
+            [
+                'parcours' => $parcours,
+                'form' => $form->createView(),
+            ],
+            '_ui/_footer_submit_cancel.html.twig',
+            [
+                'submitLabel' => 'Enregistrer',
+            ]
+        );
     }
 }
 

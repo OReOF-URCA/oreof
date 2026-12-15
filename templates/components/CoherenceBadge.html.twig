@@ -40,6 +40,17 @@
                         data-tooltip-placement-value="bottom"
                 />
             {% endif %}
+            {% if not result.isAcknowledged and result.toleratedCount > 0 %}
+            <twig:Badge
+                    variant="secondary"
+                    label="{{ result.toleratedCount }} toléré{{ result.toleratedCount > 1 ? 's' : '' }}"
+                    icon="ph:shield-check-light"
+                    size="sm"
+                    data-controller="tooltip"
+                    data-tooltip-title-value="Points marqués comme faux positifs ou tolérés (réévalués automatiquement si modifiés)."
+                    data-tooltip-placement-value="bottom"
+            />
+            {% endif %}
             {% if result.isStale %}
             <twig:Badge
                     variant="warning"

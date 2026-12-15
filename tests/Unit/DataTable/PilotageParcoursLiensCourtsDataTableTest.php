@@ -14,11 +14,12 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use Pentiminax\UX\DataTables\DataTableRequest\Columns;
 use Pentiminax\UX\DataTables\DataTableRequest\DataTableRequest;
+use Pentiminax\UX\DataTables\Model\Filters;
 use PHPUnit\Framework\TestCase;
 
 final class PilotageParcoursLiensCourtsDataTableTest extends TestCase
 {
-    public function testCustomizeQueryBuilderScopesCampaignAndExcludesClosedParcours(): void
+    public function testCustomizeQueryBuilderScopesCampaignWithoutExcludingClosedParcours(): void
     {
         $campagne = new CampagneCollecte();
         $dataUserSession = $this->createMock(DataUserSession::class);
@@ -39,15 +40,33 @@ final class PilotageParcoursLiensCourtsDataTableTest extends TestCase
         $dql = $qb->getDQL();
         $this->assertStringContainsString('filter_dp.campagneCollecte = :filterCampagne', $dql);
         $this->assertStringContainsString('filter_dp.id IS NOT NULL OR filter_form.dpe = :filterCampagne', $dql);
-        $this->assertStringContainsString('filter_dp.etatReconduction NOT IN (:etatsFermes)', $dql);
-        $this->assertStringContainsString('filter_form.etatReconduction NOT IN (:etatsFermes)', $dql);
-        $this->assertSame(TypeModificationDpeEnum::etatsFermes(), $qb->getParameter('etatsFermes')?->getValue());
-        $this->assertContains(TypeModificationDpeEnum::NON_OUVERTURE, TypeModificationDpeEnum::etatsFermes());
-        $this->assertContains(TypeModificationDpeEnum::NON_OUVERTURE_SES, TypeModificationDpeEnum::etatsFermes());
-        $this->assertContains(TypeModificationDpeEnum::NON_OUVERTURE_CFVU, TypeModificationDpeEnum::etatsFermes());
-        $this->assertContains(TypeModificationDpeEnum::FERMETURE_DEFINITIVE, TypeModificationDpeEnum::etatsFermes());
-        $this->assertNotContains(TypeModificationDpeEnum::OUVERT, TypeModificationDpeEnum::etatsFermes());
-        $this->assertNotContains(TypeModificationDpeEnum::MODIFICATION_TEXTE, TypeModificationDpeEnum::etatsFermes());
-        $this->assertNotContains(TypeModificationDpeEnum::MODIFICATION_MCCC_TEXTE, TypeModificationDpeEnum::etatsFermes());
+        $this->assertStringNotContainsString('etatsFermes', $dql);
+    }
+
+    public function testEtatOuvertureFilterAppliesExpectedDql(): void
+    {
+        $table = new PilotageParcoursLiensCourtsDataTable(
+            $this->createMock(DataUserSession::class),
+            $this->createMock(CampagneCollecteRepository::class),
+        );
+
+        $filters = $table->configureFilters(new Filters());
+        $filter = $filters->get('etatOuverture');
+        $this->assertNotNull($filter);
+
+        $em = $this->createMock(EntityManagerInterface::class);
+
+        $qbOpen = (new QueryBuilder($em))->select('e')->from(Parcours::class, 'e');
+        $filter->apply($qbOpen, 'open', 'e');
+        $whereOpen = (string)$qbOpen->getDQLPart('where');
+        $this->assertStringContainsString('filter_dp.etatReconduction NOT IN (:etatsFermes)', $whereOpen);
+        $this->assertStringContainsString('filter_form.etatReconduction NOT IN (:etatsFermes)', $whereOpen);
+        $this->assertSame(TypeModificationDpeEnum::etatsFermes(), $qbOpen->getParameter('etatsFermes')?->getValue());
+
+        $qbClosed = (new QueryBuilder($em))->select('e')->from(Parcours::class, 'e');
+        $filter->apply($qbClosed, 'closed', 'e');
+        $whereClosed = (string)$qbClosed->getDQLPart('where');
+        $this->assertStringContainsString('filter_dp.etatReconduction IN (:etatsFermes)', $whereClosed);
+        $this->assertStringContainsString('filter_form.etatReconduction IN (:etatsFermes)', $whereClosed);
     }
 }
