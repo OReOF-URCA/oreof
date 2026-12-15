@@ -7,6 +7,7 @@ use App\Entity\CampagneCollecte;
 use App\Entity\DpeParcours;
 use App\Entity\Formation;
 use App\Entity\Parcours;
+use App\Entity\ParcoursVersioning;
 use App\Enums\CampagnePublicationTagEnum;
 use App\Enums\TypeModificationDpeEnum;
 use DateTime;
@@ -100,9 +101,13 @@ class ApiJsonExport
                     $isClassique = $formation->isClassique();
 
                     if ($isV2 === false) {
+                        $lastVersion = $this->entityManager->getRepository(ParcoursVersioning::class)
+                            ->findLastCfvuVersion($parcours);
+                        $hasLastVersion = count($lastVersion) > 0;
                         $checkIsValidCurrentYearParcours = $isClassique
                             && $dpeParcours->isOffrePubliee()
-                            && ($lheoXmlService === null || $lheoXmlService->isValidLHEO($parcours));
+                            && ($lheoXmlService === null || $lheoXmlService->isValidLHEO($parcours))
+                            && $hasLastVersion;
                     } else {
                         $checkIsValidCurrentYearParcours = $dpeParcours->isOffrePubliee()
                             && ($lheoV2 === null || $lheoV2->isValidLHEO($parcours));

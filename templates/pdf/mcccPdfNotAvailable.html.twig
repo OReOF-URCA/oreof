@@ -1,0 +1,18 @@
+{% extends 'base-speciale.html.twig' %}
+
+{% block help_route %}{% endblock %}
+
+{% block content %}
+    {{ include('bundles/TwigBundle/Exception/_error_content.html.twig' , {
+            badge: 'Informations',
+            badgeClass: 'bg-sky-100 text-sky-700',
+            title: "Ce document n'est pas encore disponible",
+            message: "Les informations relatives à la maquette de formation et aux Modalités de contrôle des connaissances et"
+                ~ " des compétences (MCCC) pour l’année universitaire concernée sont en attente de validation par la CFVU."
+                ~ " Dans l’attente, vous pouvez consulter les documents des années universitaires précédentes."
+                ~ " Pour toute question ou demande d’information complémentaire, vous pouvez contacter le service OREOF à l’adresse suivante : "
+        }) 
+    }}
+{% endblock %}
+
+{% block title %}Fichier non disponible{% endblock %}
