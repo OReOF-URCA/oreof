@@ -1,7 +1,7 @@
 import { Controller } from '@hotwired/stimulus'
 
 export default class extends Controller {
-  static targets = ['input', 'counter', 'current', 'limitBadge']
+    static targets = ['input', 'counter', 'current', 'limitBadge', 'aiButton', 'aiWarning']
 
   static values = {
     max: Number
@@ -13,6 +13,9 @@ export default class extends Controller {
     this.boundPaste = this.onPaste.bind(this)
     this.boundTrixChange = this.onTrixChange.bind(this)
     this.boundTrixBeforePaste = this.onTrixBeforePaste.bind(this)
+      this.boundAiUnavailable = this.onAiUnavailable.bind(this)
+
+      window.addEventListener('ai-summarize:unavailable', this.boundAiUnavailable)
 
     const el = this.inputElement
     if (!el) return
@@ -27,6 +30,8 @@ export default class extends Controller {
   }
 
   disconnect () {
+      window.removeEventListener('ai-summarize:unavailable', this.boundAiUnavailable)
+
     const el = this.inputElement
     if (!el) return
 
@@ -239,5 +244,58 @@ export default class extends Controller {
       }
     }
   }
+
+    onAiUnavailable(event) {
+        const message = event?.detail?.message || 'Service IA indisponible'
+        if (this.hasAiButtonTarget) {
+            this.aiButtonTarget.disabled = true
+            this.aiButtonTarget.setAttribute('aria-disabled', 'true')
+            this.aiButtonTarget.title = message
+            this.aiButtonTarget.classList.add('opacity-50', 'cursor-not-allowed')
+            this.aiButtonTarget.classList.remove('hover:bg-primary-100', 'dark:hover:bg-primary-900/50')
+        }
+        if (this.hasAiWarningTarget) {
+            const textEl = this.aiWarningTarget.querySelector('[data-ai-warning-text]')
+            if (textEl) {
+                textEl.textContent = message
+            }
+            this.aiWarningTarget.classList.remove('hidden')
+            this.aiWarningTarget.classList.add('inline-flex')
+        }
+    }
+
+    openAiModal(event) {
+        event?.preventDefault()
+        const el = this.inputElement
+        if (!el || !this.hasMaxValue || this.maxValue <= 0) return
+
+        let fieldLabel = ''
+        if (el.id) {
+            const labelEl = document.querySelector(`label[for="${CSS.escape(el.id)}"]`)
+            if (labelEl) {
+                fieldLabel = labelEl.textContent.trim()
+            }
+        }
+        if (!fieldLabel) {
+            const containerLabel = this.element.closest('.group, .mb-4')?.querySelector('label')
+            if (containerLabel) {
+                fieldLabel = containerLabel.textContent.trim()
+            }
+        }
+
+        const currentContent = this.isTrix
+            ? (el.editor?.getDocument()?.toString()?.trim() || '')
+            : ((el.value || '').trim())
+
+        window.dispatchEvent(new CustomEvent('ai-summarize:open', {
+            detail: {
+                targetElement: el,
+                maxLength: this.maxValue,
+                isHtml: this.isTrix,
+                fieldLabel,
+                currentContent
+            }
+        }))
+    }
 }
 

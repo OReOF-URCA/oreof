@@ -59,13 +59,42 @@
     </div>
 {% endblock form_row %}
 
+{% block ai_summarize_helper %}
+    {% set isReadonlyOrDisabled = (attr.disabled is defined and attr.disabled) or (disabled is defined and disabled) or (attr.readonly is defined and attr.readonly) %}
+    {% set aiConfigured = ai_is_configured() %}
+    {% if app.user and not isReadonlyOrDisabled and maxlength is defined and maxlength is not empty and maxlength >= 200 %}
+        <div class="flex flex-wrap items-center gap-2">
+            <button type="button"
+                    data-char-count-target="aiButton"
+                    {% if aiConfigured %}
+                data-action="click->char-count#openAiModal"
+                class="inline-flex items-center gap-1.5 rounded-md border border-primary-200 bg-primary-50 px-2.5 py-1 text-xs font-medium text-primary-700 transition-colors hover:bg-primary-100 dark:border-primary-700 dark:bg-primary-900/30 dark:text-primary-300 dark:hover:bg-primary-900/50"
+            {% else %}
+                disabled
+                aria-disabled="true"
+                title="L'assistant IA n'est pas configuré sur cette instance."
+                class="inline-flex items-center gap-1.5 rounded-md border border-primary-200 bg-primary-50 px-2.5 py-1 text-xs font-medium text-primary-700 opacity-50 cursor-not-allowed dark:border-primary-700 dark:bg-primary-900/30 dark:text-primary-300"
+                    {% endif %}>
+                <twig:UX:Icon name="mdi:robot-outline" class="h-3.5 w-3.5"/>
+                <span>Résumer un texte long avec l'IA</span>
+            </button>
+            <span data-char-count-target="aiWarning"
+                  class="{{ aiConfigured ? 'hidden' : 'inline-flex' }} items-center gap-1 text-xs font-medium text-warning-700 dark:text-warning-300">
+                <twig:UX:Icon name="icon:warning" class="h-3.5 w-3.5 shrink-0"/>
+                <span data-ai-warning-text>IA non configurée</span>
+            </span>
+        </div>
+    {% endif %}
+{% endblock ai_summarize_helper %}
+
 {% block trix_widget %}
     {% set maxlength = attr.maxlength|default(attr['maxlength']|default(maxLength|default(form.vars.attr.maxlength|default(null)))) %}
     {% if maxlength is defined and maxlength is not empty and maxlength > 0 %}
         <div {{ stimulus_controller('char-count', { max: maxlength }) }} class="w-full">
             <input id="trix-input-{{ trixId }}" value="{{ value }}" type="hidden" name="{{ full_name }}">
             <trix-editor id="{{ id }}" input="trix-input-{{ trixId }}"{% with {attr: attr} %} {{ block('attributes') }}{% endwith %}></trix-editor>
-            <div class="mt-1 flex justify-end">
+            <div class="mt-1 flex flex-wrap items-center justify-between gap-2">
+                <div>{{ block('ai_summarize_helper') }}</div>
                 <span class="text-xs text-secondary-500 dark:text-secondary-400 font-mono transition-colors" data-char-count-target="counter">
                     <span data-char-count-target="current">{{ value|default('')|length }}</span> / {{ maxlength }} caractères
                     <span data-char-count-target="limitBadge" class="hidden text-danger-600 dark:text-danger-400 font-semibold ml-1">(limite atteinte)</span>
@@ -204,7 +233,8 @@
     {% if maxlength is defined and maxlength is not empty and maxlength > 0 %}
         <div {{ stimulus_controller('char-count', { max: maxlength }) }} class="w-full">
             {{ parent() }}
-            <div class="mt-1 flex justify-end">
+            <div class="mt-1 flex flex-wrap items-center justify-between gap-2">
+                <div>{{ block('ai_summarize_helper') }}</div>
                 <span class="text-xs text-secondary-500 dark:text-secondary-400 font-mono transition-colors" data-char-count-target="counter">
                     <span data-char-count-target="current">{{ value|default('')|length }}</span> / {{ maxlength }} caractères
                     <span data-char-count-target="limitBadge" class="hidden text-danger-600 dark:text-danger-400 font-semibold ml-1">(limite atteinte)</span>

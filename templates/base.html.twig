@@ -323,6 +323,10 @@
 {# Inclusion du panneau d'inspection des traductions de la page #}
 {% include '_layout/_translations_drawer.html.twig' %}
 
+{% if app.user and ai_is_configured() %}
+    {% include '_layout/_ai_summarize_modal.html.twig' %}
+{% endif %}
+
 <template id="global-spinner-template">
     <div class="turbo-spinner-overlay absolute top-0 left-0 w-full h-full flex justify-center items-center z-40 pointer-events-none">
         <twig:Spinner variant="primary" size="lg"/>

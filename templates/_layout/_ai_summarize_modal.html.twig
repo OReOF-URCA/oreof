@@ -1,0 +1,174 @@
+<div
+        id="ai-summarize-modal"
+        class="fixed inset-0 z-[60] hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ai-summarize-modal-title"
+        tabindex="-1"
+        {{ stimulus_controller('ai-summarize-modal', {
+            endpoint: path('app_ai_summarize_text'),
+            csrfToken: csrf_token('ai_summarize_text')
+        }) }}
+        data-action="ai-summarize:open@window->ai-summarize-modal#open keydown.esc@window->ai-summarize-modal#close"
+>
+    <div
+            class="absolute inset-0 bg-black/50 backdrop-blur-[1px]"
+            data-ai-summarize-modal-target="backdrop"
+            data-action="click->ai-summarize-modal#close"
+    ></div>
+
+    <div class="absolute inset-0 flex items-center justify-center p-4 pointer-events-none">
+        <div class="pointer-events-auto flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-secondary-200 bg-surface shadow-2xl dark:border-secondary-700">
+            {# En-tête #}
+            <div class="flex items-start justify-between gap-4 border-b border-secondary-200 bg-secondary-50/90 px-5 py-4 dark:border-secondary-700 dark:bg-secondary-800/85">
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-2">
+                        <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-100 text-primary-700 dark:bg-primary-900/40 dark:text-primary-300">
+                            <twig:UX:Icon name="mdi:robot-outline" class="h-5 w-5"/>
+                        </span>
+                        <h3 id="ai-summarize-modal-title"
+                            data-ai-summarize-modal-target="fieldTitle"
+                            class="truncate text-base font-bold text-secondary-900 dark:text-secondary-100">
+                            Assistant de résumé IA
+                        </h3>
+                    </div>
+                    <p data-ai-summarize-modal-target="limitInfo"
+                       class="mt-1 text-xs font-medium text-secondary-500 dark:text-secondary-400">
+                        Limite du champ : 3000 caractères
+                    </p>
+                </div>
+
+                <button type="button"
+                        class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-secondary-200 bg-white text-secondary-500 transition hover:bg-secondary-100 hover:text-secondary-700 dark:border-secondary-600 dark:bg-secondary-900 dark:text-secondary-300 dark:hover:bg-secondary-800"
+                        data-action="click->ai-summarize-modal#close"
+                        aria-label="Fermer">
+                    <twig:UX:Icon name="icon:close" class="h-4 w-4"/>
+                </button>
+            </div>
+
+            {# Corps #}
+            <div class="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+                <div data-ai-summarize-modal-target="htmlWarning"
+                     class="hidden rounded-lg border border-info-300 bg-info-50 px-3 py-2 text-xs text-info-800 dark:border-info-700 dark:bg-info-900/30 dark:text-info-200">
+                    <div class="flex items-start gap-2">
+                        <twig:UX:Icon name="icon:info-circle" class="mt-0.5 h-4 w-4 shrink-0"/>
+                        <span>
+                            Cet éditeur enregistre du texte enrichi (HTML) : les balises de mise en forme
+                            (paragraphes, listes, gras…) sont comptabilisées dans la limite maximale de caractères.
+                            L'IA ajuste automatiquement la longueur du résumé en tenant compte de ces balises.
+                        </span>
+                    </div>
+                </div>
+
+                <div data-ai-summarize-modal-target="errorBox"
+                     role="alert"
+                     class="hidden rounded-lg border border-danger-300 bg-danger-50 px-3 py-2 text-xs font-medium text-danger-800 dark:border-danger-700 dark:bg-danger-900/30 dark:text-danger-200">
+                </div>
+
+                {# Texte source #}
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <label for="ai-summarize-source"
+                               class="text-xs font-bold uppercase tracking-wide text-secondary-600 dark:text-secondary-300">
+                            Texte long à résumer
+                        </label>
+                        <div class="flex items-center gap-2">
+                            <button type="button"
+                                    data-ai-summarize-modal-target="importBtn"
+                                    data-action="click->ai-summarize-modal#importCurrent"
+                                    class="hidden text-xs font-medium text-primary-600 hover:underline dark:text-primary-400">
+                                Importer le contenu actuel du champ
+                            </button>
+                            <span data-ai-summarize-modal-target="sourceCount"
+                                  class="font-mono text-xs text-secondary-500 dark:text-secondary-400">
+                                0 caractère
+                            </span>
+                        </div>
+                    </div>
+                    <textarea id="ai-summarize-source"
+                              rows="6"
+                              data-ai-summarize-modal-target="sourceInput"
+                              data-action="input->ai-summarize-modal#updateSourceCount"
+                              placeholder="Collez ici votre texte complet (issu d'un document Word, PDF, syllabus…), même s'il dépasse largement la limite autorisée."
+                              class="w-full rounded-lg border border-secondary-200 bg-white px-3 py-2 text-sm text-secondary-800 placeholder:text-secondary-400 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-100 dark:border-secondary-700 dark:bg-secondary-900 dark:text-secondary-100 dark:placeholder:text-secondary-500"></textarea>
+                </div>
+
+                {# Consigne optionnelle #}
+                <div class="space-y-1.5">
+                    <label for="ai-summarize-instructions"
+                           class="text-xs font-bold uppercase tracking-wide text-secondary-600 dark:text-secondary-300">
+                        Consigne complémentaire <span
+                                class="font-normal normal-case text-secondary-400">(facultatif)</span>
+                    </label>
+                    <input id="ai-summarize-instructions"
+                           type="text"
+                           maxlength="500"
+                           data-ai-summarize-modal-target="instructionsInput"
+                           placeholder="Ex. : structurer en liste à puces, mettre l'accent sur les compétences visées…"
+                           class="w-full rounded-lg border border-secondary-200 bg-white px-3 py-2 text-sm text-secondary-800 placeholder:text-secondary-400 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-100 dark:border-secondary-700 dark:bg-secondary-900 dark:text-secondary-100 dark:placeholder:text-secondary-500">
+                </div>
+
+                <div class="flex justify-end">
+                    <button type="button"
+                            data-ai-summarize-modal-target="generateBtn"
+                            data-action="click->ai-summarize-modal#generate"
+                            class="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-60">
+                        <span data-ai-summarize-modal-target="spinner" class="hidden">
+                            <twig:Spinner size="sm" variant="secondary"/>
+                        </span>
+                        <twig:UX:Icon name="mdi:robot-outline" class="h-4 w-4"/>
+                        <span data-ai-summarize-modal-target="generateLabel">Générer un résumé adapté</span>
+                    </button>
+                </div>
+
+                {# Résultat généré #}
+                <div data-ai-summarize-modal-target="resultSection"
+                     class="hidden space-y-2 border-t border-secondary-200 pt-4 dark:border-secondary-700">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold uppercase tracking-wide text-secondary-600 dark:text-secondary-300">
+                            Proposition de l'IA
+                        </span>
+                        <div class="flex items-center gap-3">
+                            <button type="button"
+                                    data-ai-summarize-modal-target="toggleEditBtn"
+                                    data-action="click->ai-summarize-modal#toggleEditHtml"
+                                    class="hidden text-xs font-medium text-primary-600 hover:underline dark:text-primary-400">
+                                Modifier le HTML
+                            </button>
+                            <span data-ai-summarize-modal-target="resultCount"
+                                  class="font-mono text-xs text-secondary-500 dark:text-secondary-400">
+                                0 / 3000 caractères
+                            </span>
+                        </div>
+                    </div>
+
+                    <div data-ai-summarize-modal-target="previewBox"
+                         class="texte-riche max-h-60 overflow-y-auto rounded-lg border border-secondary-200 bg-secondary-50 p-3 text-sm text-secondary-800 dark:border-secondary-700 dark:bg-secondary-900 dark:text-secondary-100">
+                    </div>
+
+                    <textarea rows="6"
+                              data-ai-summarize-modal-target="resultTextarea"
+                              data-action="input->ai-summarize-modal#updateResultCount"
+                              class="hidden w-full rounded-lg border border-secondary-200 bg-white px-3 py-2 text-sm text-secondary-800 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-100 dark:border-secondary-700 dark:bg-secondary-900 dark:text-secondary-100"></textarea>
+                </div>
+            </div>
+
+            {# Pied de modale #}
+            <div class="flex items-center justify-end gap-2 border-t border-secondary-200 bg-secondary-50/80 px-5 py-3 dark:border-secondary-700 dark:bg-secondary-800/85">
+                <button type="button"
+                        data-action="click->ai-summarize-modal#close"
+                        class="rounded-lg border border-secondary-300 bg-white px-4 py-2 text-sm font-medium text-secondary-700 transition hover:bg-secondary-50 dark:border-secondary-600 dark:bg-secondary-800 dark:text-secondary-200 dark:hover:bg-secondary-700">
+                    Annuler
+                </button>
+                <button type="button"
+                        disabled
+                        data-ai-summarize-modal-target="applyBtn"
+                        data-action="click->ai-summarize-modal#apply"
+                        class="inline-flex items-center gap-1.5 rounded-lg bg-success-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-success-700 disabled:cursor-not-allowed disabled:opacity-50">
+                    <twig:UX:Icon name="icon:check" class="h-4 w-4"/>
+                    Appliquer au champ
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
