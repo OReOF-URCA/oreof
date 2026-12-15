@@ -1,0 +1,6 @@
+{% set composante = item.formation ? item.formation.composantePorteuse : null %}
+{% if composante %}
+    <span class="font-medium text-secondary-800 dark:text-secondary-100">{{ composante.libelle }}</span>
+{% else %}
+    <twig:Badge label="Pas de composante" variant="warning" size="sm"/>
+{% endif %}

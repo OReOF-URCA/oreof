@@ -8,6 +8,14 @@
     </div>
 
     <div class="flex flex-wrap items-center gap-2 text-xs text-secondary-500 dark:text-secondary-400">
+        {% if showTypeFormationBadge|default(true) and item.formation %}
+            {% if item.formation.isClassique %}
+                <twig:Badge label="Diplôme national" variant="success" size="sm"/>
+            {% else %}
+                <twig:Badge label="Établissement" variant="warning" size="sm"/>
+            {% endif %}
+        {% endif %}
+
         <span class="inline-flex rounded-full border border-cyan-300 bg-cyan-50 px-2.5 py-0.5 font-semibold text-cyan-700 dark:border-cyan-700 dark:bg-cyan-950/30 dark:text-cyan-300">
             {{ item.formation.typeDiplome|typeDiplome }}
         </span>

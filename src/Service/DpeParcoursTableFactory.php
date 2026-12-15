@@ -69,6 +69,7 @@ class DpeParcoursTableFactory
                 'filterable' => true,
                 'sort_expression' => 'composantePorteuse_1.libelle',
                 'filter_expression' => 'composantePorteuse_1.libelle',
+                'template' => 'validation/datatable/_composante.html.twig',
                 'class' => 'min-w-[12rem]',
             ])
             ->addColumn('parcours.libelle', [
