@@ -13,6 +13,7 @@ use App\Classes\Excel\ExcelWriter;
 use App\Classes\ValidationProcess;
 use App\Classes\ValidationProcessChangeRf;
 use App\Classes\ValidationProcessFicheMatiere;
+use App\DataTable\ValidationDpeParcoursDataTable;
 use App\Navigation\Breadcrumb\Attribute\Breadcrumb;
 use App\Repository\ChangeRfRepository;
 use App\Repository\ComposanteRepository;
@@ -165,11 +166,12 @@ class ValidationAdminController extends BaseController
 
     #[Route('dpe/liste', name: 'dpe_liste')]
     public function dpeListe(
-        ComposanteRepository    $composanteRepository,
-        ValidationProcess       $validationProcess,
-        DpeParcoursRepository   $dpeParcoursRepository,
-        DpeParcoursTableFactory $tableFactory,
-        Request                 $request
+        ComposanteRepository           $composanteRepository,
+        ValidationProcess              $validationProcess,
+        DpeParcoursRepository          $dpeParcoursRepository,
+        DpeParcoursTableFactory        $tableFactory,
+        ValidationDpeParcoursDataTable $validationDataTable,
+        Request                        $request
     ): Response
     {
         $typeValidation = $request->query->get('typeValidation', $request->query->get('value'));
@@ -208,17 +210,10 @@ class ValidationAdminController extends BaseController
         // valeurs uniques dans tFormations
         $nbFormations = count(array_unique($tFormations));
 
-        $table = $tableFactory->create(
-            $campagneCollecte,
-            $typeValidation,
-            $composante,
-            $this->isGranted('ROLE_ADMIN'),
-            true,
-        );
         $bulkTransitions = $tableFactory->collectBulkTransitions($allparcours, $campagneCollecte);
 
         return $this->render('validation/_liste_datatable.html.twig', [
-            'table' => $table,
+            'table' => $validationDataTable,
             'nbFormations' => $nbFormations,
             'nbParcours' => $nbParcours,
             'process' => $process,

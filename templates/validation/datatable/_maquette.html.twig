@@ -1,2 +1,3 @@
+{% set item = item|default(row) %}
 {{ component('Badge', { dto: item.parcours.etatStep(4)|badgeStepDto }) }}
 

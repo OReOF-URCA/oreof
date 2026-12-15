@@ -13,6 +13,7 @@ use App\Classes\Excel\ExcelWriter;
 use App\Classes\ValidationProcess;
 use App\Classes\ValidationProcessChangeRf;
 use App\Classes\ValidationProcessFicheMatiere;
+use App\DataTable\ValidationDpeParcoursDataTable;
 use App\Entity\Composante;
 use App\Entity\CampagneCollecte;
 use App\Navigation\Breadcrumb\Attribute\Breadcrumb;
@@ -256,11 +257,12 @@ class ValidationComposanteController extends BaseController
 
     #[Route('{composante}/dpe/liste', name: 'dpe_liste')]
     public function dpeListe(
-        ValidationProcess       $validationProcess,
-        DpeParcoursRepository   $dpeParcoursRepository,
-        DpeParcoursTableFactory $tableFactory,
-        Composante              $composante,
-        Request                 $request
+        ValidationProcess              $validationProcess,
+        DpeParcoursRepository          $dpeParcoursRepository,
+        DpeParcoursTableFactory        $tableFactory,
+        ValidationDpeParcoursDataTable $validationDataTable,
+        Composante                     $composante,
+        Request                        $request
     ): Response
     {
         $typeValidation = $request->query->get('typeValidation', $request->query->get('value'));
@@ -295,19 +297,13 @@ class ValidationComposanteController extends BaseController
         // valeurs uniques dans tFormations
         $nbFormations = count(array_unique($tFormations));
 
-        $table = $tableFactory->create(
-            $campagneCollecte,
-            $typeValidation,
-            $composante,
-            $this->isGranted('ROLE_ADMIN'),
-            !$hideLotButtons,
-        );
+        $request->query->set('composante', (string)$composante->getId());
         $bulkTransitions = $hideLotButtons
             ? []
             : $tableFactory->collectBulkTransitions($allparcours, $campagneCollecte);
 
         return $this->render('validation/_liste_datatable.html.twig', [
-            'table' => $table,
+            'table' => $validationDataTable,
             'nbFormations' => $nbFormations,
             'nbParcours' => $nbParcours,
             'process' => $process,

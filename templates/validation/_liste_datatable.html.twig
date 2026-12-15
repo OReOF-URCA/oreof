@@ -3,7 +3,7 @@
         {{ stimulus_controller('validation--bulk-actions', {
             selectionClass: '.validation-dpe-item'
         }) }}
-        data-action="change->validation--bulk-actions#refresh check-all:changed@window->validation--bulk-actions#refresh validation:bulk-success@window->validation--bulk-actions#onBulkSuccess submit@document->validation--bulk-actions#submit"
+        data-action="change->validation--bulk-actions#refresh check-all:changed@window->validation--bulk-actions#refresh datatables:connect->validation--bulk-actions#onDataTableConnect datatables:reconnect->validation--bulk-actions#onDataTableConnect validation:bulk-success@window->validation--bulk-actions#onBulkSuccess submit@document->validation--bulk-actions#submit"
 >
     {% if table is not null %}
         {% set hideLotButtons = hideLotButtons|default(false) %}
@@ -28,12 +28,23 @@
         {% if not hideLotButtons and visibleBulkTransitions|length > 0 %}
             <div class="sticky top-2 z-10 rounded-xl border border-indigo-200 bg-indigo-50/95 p-3 backdrop-blur dark:border-indigo-800 dark:bg-indigo-950/40">
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <p class="text-xs font-semibold uppercase tracking-wide text-indigo-700 dark:text-indigo-200">
-                        Actions en lot
-                        <span class="ml-2 text-[11px] font-normal normal-case" {{ stimulus_target('validation--bulk-actions', 'counter') }}>
-                            0 élément sélectionné
-                        </span>
-                    </p>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-indigo-200 bg-white/80 px-2.5 py-1 text-xs font-medium text-indigo-800 hover:bg-white dark:border-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-200">
+                            <input
+                                    type="checkbox"
+                                    class="h-4 w-4 rounded border-secondary-300 text-indigo-600 focus:ring-indigo-500 dark:border-secondary-600 dark:bg-secondary-800"
+                                    data-validation--bulk-actions-target="selectAll"
+                                    data-action="change->validation--bulk-actions#toggleAll"
+                            />
+                            <span>Tout sélectionner</span>
+                        </label>
+                        <p class="text-xs font-semibold uppercase tracking-wide text-indigo-700 dark:text-indigo-200">
+                            Actions en lot
+                            <span class="ml-2 text-[11px] font-normal normal-case" {{ stimulus_target('validation--bulk-actions', 'counter') }}>
+                                0 élément sélectionné
+                            </span>
+                        </p>
+                    </div>
                     <div class="flex flex-wrap gap-2" {{ stimulus_target('validation--bulk-actions', 'actions') }}>
                         {% set prefix = 'parcours' %}
                         {% for keyTrans, transition in visibleBulkTransitions %}
@@ -73,7 +84,7 @@
             </div>
         {% endif %}
 
-        {{ component('DataTable', { config: table }) }}
+        {{ render_datatable(table, { id: 'validation-dpe-' ~ etape }) }}
 
         <div class="mt-3 hidden rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200" {{ stimulus_target('validation--bulk-actions', 'recap') }}></div>
     {% else %}
