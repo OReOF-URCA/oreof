@@ -14,6 +14,7 @@ use App\Entity\TypeDiplome;
 use App\Repository\CampagneCollecteRepository;
 use Doctrine\ORM\QueryBuilder;
 use Pentiminax\UX\DataTables\Attribute\AsDataTable;
+use Pentiminax\UX\DataTables\Column\TemplateColumn;
 use Pentiminax\UX\DataTables\Column\TextColumn;
 use Pentiminax\UX\DataTables\DataTableRequest\DataTableRequest;
 use Pentiminax\UX\DataTables\Enum\ActionsAlignment;
@@ -122,6 +123,8 @@ final class PilotageParcoursLiensCourtsDataTable extends AbstractAppDataTable
                 ->searchField('formation.sigle')
                 ->searchPredicate(static fn(QueryBuilder $qb, string $alias, string $value, string $paramName): ?string => \App\DataTable\Helper\FormationSearchHelper::buildSearchPredicate($qb, $alias, 'formation', $value, $paramName, avecTypeDiplome: true))
                 ->template('admin/pilotage/liens_courts/column/_formation.html.twig'),
+            TemplateColumn::new('etatOuverture', 'Ouverture')
+                ->template('admin/pilotage/_column_etat_ouverture.html.twig'),
             SearchableTemplateColumn::new('lienCourt', 'Lien court (permalien)')
                 ->field('lienCourt')
                 ->searchField('lienCourt')

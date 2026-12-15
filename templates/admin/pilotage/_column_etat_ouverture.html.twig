@@ -1,0 +1,15 @@
+{% set dpeParcours = row.dpeParcours|first %}
+{% set etatParcours = dpeParcours ? dpeParcours.etatReconduction : null %}
+{% set etatFormation = row.formation ? row.formation.etatReconduction : null %}
+
+{% if etatParcours is not null and etatParcours.isFerme %}
+    <twig:Badge :dto="etatParcours|badgeTypeModificationDto" size="sm"/>
+{% elseif etatFormation is not null and etatFormation.isFerme %}
+    <div class="inline-flex flex-col items-start gap-0.5" title="Statut porté par la formation">
+        <twig:Badge :dto="etatFormation|badgeTypeModificationDto" size="sm"/>
+        <span class="text-[11px] text-secondary-500">Formation</span>
+    </div>
+{% else %}
+    <twig:Badge variant="success" size="sm" label="Ouvert"
+                :title="etatParcours ? etatParcours.libelle : 'Ouvert'"/>
+{% endif %}
