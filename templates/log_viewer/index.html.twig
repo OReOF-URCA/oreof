@@ -136,7 +136,8 @@
                                     {% if entry.timestamp %}
                                         <span class="inline-flex items-center text-xs text-secondary-500 dark:text-secondary-400">
                                             <i class="fas fa-clock mr-1"></i>
-                                            {{ entry.timestamp|slice(0, 19)|replace({'T': ' '}) }}
+                                            {{ entry.timestamp|slice(0, 10) }}
+                                            <strong class="ml-1 font-bold text-secondary-700 dark:text-secondary-200">{{ entry.timestamp|slice(11, 8) }}</strong>
                                         </span>
                                     {% endif %}
 
