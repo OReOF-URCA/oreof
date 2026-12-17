@@ -85,6 +85,14 @@ readonly class GetFormations
                 $campagneCollecte,
                 []
             );
+
+            if ($this->authorizationChecker->isGranted('ROLE_SAISIE_FORM_GENERIQUE_DIRECTION')) {
+                $formations[] = $this->formationRepository->findBySearch(
+                    null,
+                    $campagneCollecte,
+                    ['classique' => '0']
+                );
+            }
         }
 
         $merged = array_merge(...$formations);

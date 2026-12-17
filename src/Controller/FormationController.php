@@ -375,7 +375,7 @@ class FormationController extends BaseController
                 if ($this->isGranted('ROLE_SAISIE_FORM_GENERIQUE_DIRECTION')) {
                     $profilFormations = array_merge(
                         $profilFormations,
-                        $formationRepository->findByCampagneWithRelations($campagne, null, false)
+                        $formationRepository->findBySearch(null, $campagne, ['classique' => '0'])
                     );
                 }
             }

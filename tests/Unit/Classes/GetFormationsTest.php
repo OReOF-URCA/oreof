@@ -181,6 +181,35 @@ class GetFormationsTest extends TestCase
         $this->assertSame([2, 1], array_keys($sorted));
     }
 
+    public function testGetBaseFormationsIncludesNonClassiqueForSaisieGeneriqueDirection(): void
+    {
+        $campagne = new \App\Entity\CampagneCollecte();
+        $user = new \App\Entity\User();
+
+        $nonClassiqueFormation = new Formation($campagne);
+        $nonClassiqueFormation->setClassique(false);
+        $this->setId($nonClassiqueFormation, 42);
+
+        $formationRepository = $this->createMock(FormationRepository::class);
+        $formationRepository->method('findByComposanteDpe')->willReturn([]);
+        $formationRepository->method('findByResponsableOuCoResponsable')->willReturn([]);
+        $formationRepository->method('findByResponsableOuCoResponsableParcours')->willReturn([]);
+        $formationRepository->expects($this->once())
+            ->method('findBySearch')
+            ->with(null, $campagne, ['classique' => '0'])
+            ->willReturn([$nonClassiqueFormation]);
+
+        $authorizationChecker = $this->createMock(AuthorizationCheckerInterface::class);
+        $authorizationChecker->method('isGranted')
+            ->willReturnCallback(fn(string $attribute) => $attribute === 'ROLE_SAISIE_FORM_GENERIQUE_DIRECTION');
+
+        $getFormations = new GetFormations($formationRepository, $authorizationChecker);
+        $result = $getFormations->getBaseFormations($user, $campagne);
+
+        $this->assertArrayHasKey(42, $result);
+        $this->assertSame($nonClassiqueFormation, $result[42]);
+    }
+
     private function setId(Formation $formation, int $id): void
     {
         $this->setEntityId($formation, $id);
