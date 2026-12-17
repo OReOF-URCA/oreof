@@ -371,6 +371,13 @@ class FormationController extends BaseController
                         $profilFormations[] = $profil->getFormation();
                     }
                 }
+
+                if ($this->isGranted('ROLE_SAISIE_FORM_GENERIQUE_DIRECTION')) {
+                    $profilFormations = array_merge(
+                        $profilFormations,
+                        $formationRepository->findByCampagneWithRelations($campagne, null, false)
+                    );
+                }
             }
 
             $teacherFormations = ($user instanceof User)
