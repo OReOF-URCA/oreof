@@ -43,14 +43,12 @@ use App\Utils\TurboStreamResponseFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Jfcherng\Diff\DiffHelper;
 use Psr\Log\LoggerInterface;
-use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Throwable;
 
 #[Route('/parcours/v2', name: 'parcours_v2_')]
@@ -903,7 +901,6 @@ class ParcoursController extends BaseController
         return $this->redirect($redirectUrl);
     }
 
-    #[IsGranted(new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_SAISIE_FORM_GENERIQUE_DIRECTION')"))]
     #[Route('/{parcours}/maquette_pdf', name: 'maquette_pdf')]
     public function uploadMaquettePdf(
         Parcours $parcours, 
@@ -913,6 +910,10 @@ class ParcoursController extends BaseController
         TurboStreamResponseFactory $turboStream,
         Filesystem $fs,
     ) {
+        if (!$this->isGranted('ROLE_ADMIN') && !$this->isGranted('EDIT', $parcours)) {
+            throw $this->createAccessDeniedException('Vous n\'avez pas accès à la modification de ce parcours.');
+        }
+
         if($r->headers->has('Turbo-Frame')) {
             if($parcours->getMaquettePdf() !== null) {
                 $filePath = __DIR__ . "/../../../public/uploads/maquettes/" . $parcours->getMaquettePdf(); 
@@ -932,7 +933,6 @@ class ParcoursController extends BaseController
         }
     }
 
-    #[IsGranted(new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_SAISIE_FORM_GENERIQUE_DIRECTION')"))]
     #[Route('/{parcours}/maquette_pdf/delete', name: 'delete_maquette_pdf')]
     public function deleteMaquettePdf(
         Parcours $parcours, 
@@ -941,6 +941,10 @@ class ParcoursController extends BaseController
         TurboStreamResponseFactory $turbo,
         EntityManagerInterface $em,
     ) {
+        if (!$this->isGranted('ROLE_ADMIN') && !$this->isGranted('EDIT', $parcours)) {
+            throw $this->createAccessDeniedException('Vous n\'avez pas accès à la modification de ce parcours.');
+        }
+
         if($r->headers->has('Turbo-Frame')) {
             if($parcours->getMaquettePdf() !== null) {
                 $file = __DIR__ . "/../../../public/uploads/maquettes/" . $parcours->getMaquettePdf();
@@ -956,9 +960,12 @@ class ParcoursController extends BaseController
         }
     }
 
-    #[IsGranted(new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_SAISIE_FORM_GENERIQUE_DIRECTION')"))]
     #[Route('/{parcours}/maquette_pdf/show', name: 'show_maquette_pdf')]
     public function showMaquettePdf(Parcours $parcours, Filesystem $fs) {
+        if (!$this->isGranted('ROLE_ADMIN') && !$this->isGranted('SHOW', $parcours)) {
+            throw $this->createAccessDeniedException('Vous n\'avez pas accès à ce parcours.');
+        }
+
         $filePath = __DIR__ . "/../../../public/uploads/maquettes/" . $parcours->getMaquettePdf();
         if($fs->exists($filePath)) {
             return new BinaryFileResponse(

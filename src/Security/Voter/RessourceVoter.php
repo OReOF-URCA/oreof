@@ -181,6 +181,9 @@ class RessourceVoter extends Voter
         $attributesToCheck = $this->getAttributesIncludingStronger($attribute);
         foreach ($userProfils as $userProfil) {
             $profile = $userProfil->getProfil();
+            if ($this->canAccessNonClassiqueAsSaisieGenerique($userProfil, $object, $attribute)) {
+                return true;
+            }
             foreach ($attributesToCheck as $attr) {
                 foreach ($routesToCheck as $r) {
                     if ($this->profilDroitsRepository->hasDroit($profile, $attr, $r) && $this->checkScope($userProfil, $object, $attribute)) {
@@ -191,6 +194,35 @@ class RessourceVoter extends Voter
         }
 
         return false;
+    }
+
+    private function canAccessNonClassiqueAsSaisieGenerique(UserProfil $userProfil, mixed $object, string $attribute): bool
+    {
+        if (!in_array($attribute, [PermissionEnum::SHOW->value, PermissionEnum::EDIT->value], true)) {
+            return false;
+        }
+
+        $profile = $userProfil->getProfil();
+        if (
+            $profile?->getCode() !== ParcoursAccessVoter::ROLE_SAISIE_FORM_GENERIQUE_DIRECTION
+            || $profile->getCentre() !== CentreGestionEnum::CENTRE_GESTION_ETABLISSEMENT
+        ) {
+            return false;
+        }
+
+        $formation = match (true) {
+            $object instanceof Formation => $object,
+            $object instanceof Parcours => $object->getFormation(),
+            $object instanceof DpeParcours => $object->getFormation() ?? $object->getParcours()?->getFormation(),
+            $object instanceof FicheMatiere => $object->getParcours()?->getFormation(),
+            default => null,
+        };
+
+        if (!$formation instanceof Formation || $formation->isClassique()) {
+            return false;
+        }
+
+        return $this->checkScope($userProfil, $object, $attribute);
     }
 
     private function checkScope(UserProfil $userProfil, mixed $object, string $attribute): bool
@@ -452,7 +484,7 @@ class RessourceVoter extends Voter
             }
         }
 
-        if ($isEtablissement) {
+        if ($isEtablissement && $userProfil->getProfil()?->getCode() !== ParcoursAccessVoter::ROLE_SAISIE_FORM_GENERIQUE_DIRECTION) {
             return $this->checkParcoursWorkflowAdmin($dpeParcours);
         }
 

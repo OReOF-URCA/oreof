@@ -328,5 +328,122 @@ class RessourceVoterTest extends TestCase
 
         $this->assertSame(VoterInterface::ACCESS_GRANTED, $this->voter->vote($token, $formation, ['EDIT']));
     }
+
+    public function testSaisieGeneriqueEtablissementCanShowAndEditNonClassiqueFormationAndParcours(): void
+    {
+        $user = $this->createMock(User::class);
+        $user->method('getId')->willReturn(99);
+
+        $token = $this->createMock(TokenInterface::class);
+        $token->method('getUser')->willReturn($user);
+        $this->security->method('isGranted')->with('ROLE_ADMIN')->willReturn(false);
+
+        $profil = new Profil();
+        $profil->setCode('ROLE_SAISIE_FORM_GENERIQUE_DIRECTION');
+        $profil->setCentre(CentreGestionEnum::CENTRE_GESTION_ETABLISSEMENT);
+
+        $userProfil = new UserProfil();
+        $userProfil->setUser($user);
+        $userProfil->setProfil($profil);
+
+        $this->userProfilRepository->method('findBy')->with(['user' => $user])->willReturn([$userProfil]);
+        $this->profilDroitsRepository->method('hasDroit')->willReturn(false);
+
+        $formation = new Formation(null);
+        $formation->setClassique(false);
+        $formation->setHasParcours(true);
+        $formation->setEtatReconduction(TypeModificationDpeEnum::OUVERT);
+
+        $parcoursEditable = new Parcours($formation);
+        $dpeEditable = new DpeParcours();
+        $dpeEditable->setParcours($parcoursEditable);
+        $dpeEditable->setFormation($formation);
+        $dpeEditable->setEtatReconduction(TypeModificationDpeEnum::OUVERT);
+        $dpeEditable->setEtatValidation(['en_cours_redaction' => 1]);
+        $parcoursEditable->addDpeParcour($dpeEditable);
+
+        $parcoursLocked = new Parcours($formation);
+        $dpeLocked = new DpeParcours();
+        $dpeLocked->setParcours($parcoursLocked);
+        $dpeLocked->setFormation($formation);
+        $dpeLocked->setEtatReconduction(TypeModificationDpeEnum::OUVERT);
+        $dpeLocked->setEtatValidation(['soumis_central' => 1]);
+        $parcoursLocked->addDpeParcour($dpeLocked);
+
+        $this->dpeParcoursWorkflow->method('can')->willReturn(true);
+
+        $this->assertSame(VoterInterface::ACCESS_GRANTED, $this->voter->vote($token, $formation, ['SHOW']));
+        $this->assertSame(VoterInterface::ACCESS_GRANTED, $this->voter->vote($token, $formation, ['EDIT']));
+        $this->assertSame(VoterInterface::ACCESS_DENIED, $this->voter->vote($token, $formation, ['MANAGE']));
+
+        $this->assertSame(VoterInterface::ACCESS_GRANTED, $this->voter->vote($token, $parcoursEditable, ['SHOW']));
+        $this->assertSame(VoterInterface::ACCESS_GRANTED, $this->voter->vote($token, $parcoursEditable, ['EDIT']));
+        $this->assertSame(VoterInterface::ACCESS_GRANTED, $this->voter->vote($token, $dpeEditable, ['EDIT']));
+        $this->assertSame(VoterInterface::ACCESS_DENIED, $this->voter->vote($token, $parcoursEditable, ['MANAGE']));
+
+        // Locked parcours: SHOW is allowed, EDIT is denied
+        $this->assertSame(VoterInterface::ACCESS_GRANTED, $this->voter->vote($token, $parcoursLocked, ['SHOW']));
+        $this->assertSame(VoterInterface::ACCESS_DENIED, $this->voter->vote($token, $parcoursLocked, ['EDIT']));
+    }
+
+    public function testSaisieGeneriqueEtablissementCannotAccessClassiqueFormation(): void
+    {
+        $user = $this->createMock(User::class);
+        $user->method('getId')->willReturn(99);
+
+        $token = $this->createMock(TokenInterface::class);
+        $token->method('getUser')->willReturn($user);
+        $this->security->method('isGranted')->with('ROLE_ADMIN')->willReturn(false);
+
+        $profil = new Profil();
+        $profil->setCode('ROLE_SAISIE_FORM_GENERIQUE_DIRECTION');
+        $profil->setCentre(CentreGestionEnum::CENTRE_GESTION_ETABLISSEMENT);
+
+        $userProfil = new UserProfil();
+        $userProfil->setUser($user);
+        $userProfil->setProfil($profil);
+
+        $this->userProfilRepository->method('findBy')->with(['user' => $user])->willReturn([$userProfil]);
+        $this->profilDroitsRepository->method('hasDroit')->willReturn(false);
+
+        $formation = new Formation(null);
+        $formation->setClassique(true);
+        $formation->setEtatReconduction(TypeModificationDpeEnum::OUVERT);
+
+        $parcours = new Parcours($formation);
+
+        $this->assertSame(VoterInterface::ACCESS_DENIED, $this->voter->vote($token, $formation, ['SHOW']));
+        $this->assertSame(VoterInterface::ACCESS_DENIED, $this->voter->vote($token, $formation, ['EDIT']));
+        $this->assertSame(VoterInterface::ACCESS_DENIED, $this->voter->vote($token, $parcours, ['SHOW']));
+        $this->assertSame(VoterInterface::ACCESS_DENIED, $this->voter->vote($token, $parcours, ['EDIT']));
+    }
+
+    public function testSaisieGeneriqueNonEtablissementCannotAccessNonClassiqueFormation(): void
+    {
+        $user = $this->createMock(User::class);
+        $user->method('getId')->willReturn(99);
+
+        $token = $this->createMock(TokenInterface::class);
+        $token->method('getUser')->willReturn($user);
+        $this->security->method('isGranted')->with('ROLE_ADMIN')->willReturn(false);
+
+        $profil = new Profil();
+        $profil->setCode('ROLE_SAISIE_FORM_GENERIQUE_DIRECTION');
+        $profil->setCentre(CentreGestionEnum::CENTRE_GESTION_COMPOSANTE);
+
+        $userProfil = new UserProfil();
+        $userProfil->setUser($user);
+        $userProfil->setProfil($profil);
+
+        $this->userProfilRepository->method('findBy')->with(['user' => $user])->willReturn([$userProfil]);
+        $this->profilDroitsRepository->method('hasDroit')->willReturn(false);
+
+        $formation = new Formation(null);
+        $formation->setClassique(false);
+        $formation->setEtatReconduction(TypeModificationDpeEnum::OUVERT);
+
+        $this->assertSame(VoterInterface::ACCESS_DENIED, $this->voter->vote($token, $formation, ['SHOW']));
+        $this->assertSame(VoterInterface::ACCESS_DENIED, $this->voter->vote($token, $formation, ['EDIT']));
+    }
 }
 

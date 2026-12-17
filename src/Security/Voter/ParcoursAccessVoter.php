@@ -5,6 +5,7 @@ namespace App\Security\Voter;
 use App\Entity\Formation;
 use App\Entity\Parcours;
 use App\Entity\User;
+use App\Enums\CentreGestionEnum;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
@@ -70,14 +71,18 @@ final class ParcoursAccessVoter extends Voter
         return in_array($userId, $responsablesId, true);
     }
 
-    private function canUseGenericForm(User $user) : bool {
-        $result = false;
-        foreach($user->getUserProfils() as $p) {
-            if($p->getProfil()->getCode() === self::ROLE_SAISIE_FORM_GENERIQUE_DIRECTION) {
-                $result = true;
+    private function canUseGenericForm(User $user): bool
+    {
+        foreach ($user->getUserProfils() as $p) {
+            $profil = $p->getProfil();
+            if (
+                $profil?->getCode() === self::ROLE_SAISIE_FORM_GENERIQUE_DIRECTION
+                && $profil->getCentre() === CentreGestionEnum::CENTRE_GESTION_ETABLISSEMENT
+            ) {
+                return true;
             }
         }
 
-        return $result;
+        return false;
     }
 }
