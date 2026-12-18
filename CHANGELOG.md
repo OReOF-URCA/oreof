@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [2.13.0](https://github.com/OReOF-URCA/oreof/compare/v2.12.0...v2.13.0) (2026-12-18)
+
+
+### Features
+
+* **access:** refine parcours access control for non-admin users based on roles and permissions ([db46da5](https://github.com/OReOF-URCA/oreof/commit/db46da5b2c14f8e9d7fd9c70eb954a9c3903b94d))
+* **access:** refine parcours access control for non-admin users based on roles and permissions ([7d050ed](https://github.com/OReOF-URCA/oreof/commit/7d050ed163d8a7760a6be2b4d6f0565734f256db))
+* **access:** refine parcours access control for non-admin users based on roles and permissions ([049ec26](https://github.com/OReOF-URCA/oreof/commit/049ec2657521acaf634a74cb19be51993fe1294a))
+* **ai:** implement AI text summarization feature with modal integration and error handling ([1d325e4](https://github.com/OReOF-URCA/oreof/commit/1d325e44cf455b1306833db51eabf0081fbfa541))
+* **coherence:** add CoherenceToleratedIssue entity and related functionality for managing tolerance records ([efdd556](https://github.com/OReOF-URCA/oreof/commit/efdd55690f8c0f6eaed2320b42906bed868fa55c))
+* **data-table:** add 'Ouverture' column with status badges to PilotageParcours tables ([d466256](https://github.com/OReOF-URCA/oreof/commit/d46625630c82eaad5dcbd7e3196759dbe89b35cd))
+* **datatable:** enhance formation display with composante information and badge visibility control ([5c4509c](https://github.com/OReOF-URCA/oreof/commit/5c4509c4420121d7c25cb5dca3e5d697cd170654))
+* **datatable:** implement ValidationDpeParcoursDataTable for enhanced DPE parcours management ([f9a1225](https://github.com/OReOF-URCA/oreof/commit/f9a12255f5e3105d017f8e0aa0e4acb35ec15f81))
+* **parcours:** update DPE state management to handle 'en_cours_redaction_ss_cfvu' for non-CFVU diplomas ([6ee3603](https://github.com/OReOF-URCA/oreof/commit/6ee360326f8d70f2a3a6eef248b089ddebc76cdf))
+* **statistiques:** add CSV and XLSX export functionality for statistics ([660bc7c](https://github.com/OReOF-URCA/oreof/commit/660bc7ccafcdd1932380f3aed13125a867b9720a))
+* **timestamp:** format entry timestamp for improved readability ([af94882](https://github.com/OReOF-URCA/oreof/commit/af94882f4165f0e419b2e4cb9cd7926a17f99cc0))
+* **validation:** enhance fiche management with new components and KPI displays ([496af25](https://github.com/OReOF-URCA/oreof/commit/496af2549e0d8a7dde1c5f0b91a65cd97b2afa0e))
+
 ## [2.12.0](https://github.com/OReOF-URCA/oreof/compare/v2.11.0...v2.12.0) (2026-12-14)
 
 
