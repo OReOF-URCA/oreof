@@ -1,0 +1,96 @@
+{% extends 'base.html.twig' %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <meta name="turbo-cache-control" content="no-cache">
+{% endblock %}
+
+{% block content %}
+<div class="space-y-5" data-turbo="false">
+    <section class="space-y-3 rounded-2xl border border-secondary-300 bg-white p-5 dark:bg-secondary-900">
+        <h2 class="text-lg font-bold">Vérification de connexion · {{ enabled ? 'activée' : 'désactivée' }}</h2>
+        <p>Ces clés permettent uniquement de tester la connexion à ORéOF. Elles ne donnent accès à aucune donnée pédagogique.</p>
+        {% if admin %}
+            <form method="post">
+                {% set action = enabled ? 'disable' : 'enable' %}
+                <input type="hidden" name="action" value="{{ action }}">
+                <input type="hidden" name="_token" value="{{ csrf_token(route ~ '-' ~ action ~ '-0') }}">
+                <button class="rounded-lg bg-secondary-800 px-4 py-2 text-white">{{ enabled ? 'Suspendre toutes les clés de l’établissement' : 'Activer les clés de l’établissement' }}</button>
+            </form>
+            <p class="text-sm">La réactivation rétablit les clés encore valides. Une révocation est définitive.</p>
+        {% elseif secret %}
+            <div role="status" data-turbo-temporary class="space-y-2 rounded-xl border p-4">
+                <strong>Copiez votre clé maintenant. Elle ne sera plus affichée.</strong>
+                <code class="block select-all break-all">{{ secret }}</code>
+                <a class="underline" href="{{ path(route) }}">Masquer et revenir à mes clés</a>
+            </div>
+        {% elseif enabled %}
+            {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+            <form method="post" class="flex flex-wrap items-end gap-4">
+                <input type="hidden" name="action" value="issue">
+                <input type="hidden" name="_token" value="{{ csrf_token(route ~ '-issue-0') }}">
+                <label>Nom de la clé
+                    <input class="block rounded-lg border p-2 dark:bg-secondary-800" name="label" required maxlength="60" placeholder="Poste de travail">
+                </label>
+                <label>Validité
+                    <select class="block rounded-lg border p-2 dark:bg-secondary-800" name="days">
+                        {% for days in durations %}<option value="{{ days }}">{{ days }} jours</option>{% endfor %}
+                    </select>
+                </label>
+                <button class="rounded-lg bg-secondary-800 px-4 py-2 text-white">Générer une clé</button>
+            </form>
+            <p class="text-sm">Cinq clés actives au maximum. Utilisez un nom distinct par appareil. Ne partagez jamais votre clé.</p>
+        {% endif %}
+    </section>
+    {% if admin %}
+        <section class="rounded-2xl border p-5">
+            <h2 class="font-bold">Signaux à examiner sur 24 h</h2>
+            <p>Les clés limitées apparaissent en premier. Cinq refus ou plus peuvent indiquer un ancien paramétrage. Vérifiez avec le propriétaire avant de révoquer.</p>
+            <p>Identifiants absents ou inconnus sur toute l’instance, sans attribution à un compte · <strong>{{ anonymous }}</strong></p>
+        </section>
+    {% endif %}
+    <div class="overflow-x-auto rounded-2xl border p-4">
+        <table class="w-full text-left text-sm">
+            <caption class="pb-4 text-left font-semibold">Activité des dernières 24 h · limite de 30 appels par minute et par clé</caption>
+            <thead><tr>
+                {% for title in ['Clé', 'État', 'Expiration', 'Dernier succès', 'Appels', 'Refus', 'Limités', 'Pic/min', 'Action'] %}
+                    <th scope="col" class="p-2">{{ title }}</th>
+                {% endfor %}
+            </tr></thead>
+            <tbody>
+            {% for row in rows|slice(0, 50) %}
+                {% set active = not row.revoked and row.expires > 'now'|date('U') %}
+                <tr class="border-t">
+                    <th scope="row" class="p-2">{{ row.label }} #{{ row.id }}{% if admin %}<br>{{ row.username }}{% endif %}</th>
+                    <td class="p-2">{{ row.revoked ? 'Révoquée' : (not active ? 'Expirée' : (enabled ? 'Active' : 'Suspendue')) }}
+                        {% if row.throttled or row.refus >= 5 %}<strong class="block text-amber-700 dark:text-amber-300">À vérifier</strong>{% endif %}
+                    </td>
+                    <td class="p-2">{{ row.expires|date('d/m/Y H:i') }}</td>
+                    <td class="p-2">{{ row.last_used ? row.last_used|date('d/m/Y H:i') : 'Jamais' }}</td>
+                    {% for n in [row.calls, row.refus, row.throttled, row.peak] %}<td class="p-2 tabular-nums">{{ n }}</td>{% endfor %}
+                    <td class="p-2">
+                        {% if active %}
+                            <details>
+                                <summary class="cursor-pointer underline">Révoquer</summary>
+                                <form method="post">
+                                    <input type="hidden" name="action" value="revoke">
+                                    <input type="hidden" name="id" value="{{ row.id }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token(route ~ '-revoke-' ~ row.id) }}">
+                                    <button class="font-bold text-red-700 dark:text-red-300">Confirmer la révocation de #{{ row.id }}</button>
+                                </form>
+                            </details>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td class="p-4" colspan="9">Aucune clé à afficher.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <nav class="flex gap-4" aria-label="Pagination des clés">
+        {% if page > 1 %}<a class="underline" href="{{ path(route, {page: page - 1}) }}">Précédent</a>{% endif %}
+        {% if rows|length > 50 %}<a class="underline" href="{{ path(route, {page: page + 1}) }}">Suivant</a>{% endif %}
+    </nav>
+</div>
+{% endblock %}

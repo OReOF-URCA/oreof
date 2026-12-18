@@ -243,3 +243,7 @@ php bin/console app:transfer-mentions --apply
 php bin/console doctrine:schema:validate
 ```
 
+
+## Clés personnelles
+
+Migration Doctrine `Version20261218101500` à appliquer sur chaque base v2, y compris après reprise. Tables DBAL dédiées `pat_policy`, `pat_key`, `pat_usage`, sans données v1 à reprendre. Voir [mise en service](../composants/cles-api.md).

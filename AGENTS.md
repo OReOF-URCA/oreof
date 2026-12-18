@@ -48,6 +48,7 @@ Icons, Chart.js). Métier universitaire : offre de formation, maquettes, parcour
 | API Apprentissage / RNCP & composant RncpField                                                  | `docs/composants/rncp-api.md`                                                       |
 | Synthèse IA des modifications (`FicheMatiere`, configuration `AI_*`)                            | `docs/composants/synthese-ia.md`                                                    |
 | Indicateur de cohérence des contenus (`Parcours` / `FicheMatiere`, pré-filtre + IA, Pilotage)   | `docs/composants/coherence-ia.md`                                                   |
+| Clés API personnelles, suivi et révocation | `docs/composants/cles-api.md` |
 | Notifications, destinataires et templates d'emails des workflows                                | `docs/composants/notifications-workflows.md`                                        |
 | Champs JSON configurables (`JsonConfigType`, `DynamicFieldsType`)                               | `docs/formulaires/README.md`                                                        |
 | Entité, colonne, migration, bascule V2                                                          | `docs/architecture/migration-v2.md`, `docs/architecture/modifications-bdd-v1-v2.md` |
