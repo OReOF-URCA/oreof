@@ -399,12 +399,14 @@ final class OffreStatistiquesService
                         $totalCapaciteAlternance += $pCapAlt;
                     }
 
-                    // Ligne pour la table détaillée et export CSV
+                    // Ligne pour la table détaillée et exports CSV / XLSX
                     $detailLignes[] = [
                         'composante' => $fComp?->getLibelle() ?? 'Sans composante',
                         'typeDiplome' => $fType?->getLibelle() ?? 'Autre',
                         'formation' => $formation->getDisplayLong() ?? $formation->getDisplay(),
                         'parcours' => $parcours->getLibelle(),
+                        'typeParcours' => $parcours->getTypeParcours()?->libelle() ?? '',
+                        'lieu' => $this->resolveLieu($parcours),
                         'isOuvert' => $isParcoursOuvert,
                         'isTc' => $isTc || $tc !== null,
                         'mutualisation' => $mutualisationNom ?? '',
@@ -749,5 +751,23 @@ final class OffreStatistiquesService
             'chartTypesDiplome' => $chartTypesDiplome,
             'chartComposantes' => $chartComposantes,
         ];
+    }
+
+    private function resolveLieu(Parcours $parcours): string
+    {
+        $ville = $parcours->getLocalisation() ?? $parcours->getVille();
+        if ($ville !== null) {
+            return trim((string)($ville->getLibelle() ?? ''));
+        }
+
+        $villes = [];
+        foreach ($parcours->getFormation()?->getLocalisationMention() ?? [] as $loc) {
+            $libelle = trim((string)($loc->getLibelle() ?? ''));
+            if ($libelle !== '') {
+                $villes[] = $libelle;
+            }
+        }
+
+        return implode(', ', array_values(array_unique($villes)));
     }
 }

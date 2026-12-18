@@ -1,7 +1,5 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Statistiques et synthèse des places — Offre de formation{% endblock %}
-
 {% block bouton_header %}
     <twig:Button href="{{ composante ? path('app_offre_composante_index', { composante: composante.id }) : path('app_offre_index') }}"
                  variant="secondary"
@@ -11,9 +9,17 @@
     </twig:Button>
 
     <twig:Button href="{{ composante ? path('offre_v2_statistiques_composante_export', filters|merge({ composante: composante.id })) : path('offre_v2_statistiques_export', filters) }}"
+                 variant="secondary"
+                 icon="icon:download"
+                 class="mr-2">
+        Exporter en CSV
+    </twig:Button>
+
+    <twig:Button
+            href="{{ composante ? path('offre_v2_statistiques_composante_export_xlsx', filters|merge({ composante: composante.id })) : path('offre_v2_statistiques_export_xlsx', filters) }}"
                  variant="primary"
                  icon="icon:download">
-        Exporter en CSV
+        Exporter en XLSX
     </twig:Button>
 {% endblock %}
 

@@ -208,6 +208,10 @@ formation_v2_supprimer.description: 'Supprimer définitivement une formation cr�
 formation_v2_supprimer.title: 'Suppression définitive : %display%'
 offre_v2_configurer.description: "Paramètrer les plateformes d'admissions, les capacités et les ouvertures."
 offre_v2_configurer.title: 'Configurer la formation : %formation%'
+offre_v2_statistiques.description: "Indicateurs clés, capacités d'accueil et répartition par niveau, plateforme et composante."
+offre_v2_statistiques.title: "Statistiques et synthèse de l'offre"
+offre_v2_statistiques_composante.description: "Indicateurs clés, capacités d'accueil et répartition par niveau et plateforme pour la composante."
+offre_v2_statistiques_composante.title: "Statistiques et synthèse de l'offre"
 parcours_v2_supprimer.description: 'Supprimer définitivement un parcours créé par erreur (Action réservée aux administrateurs).'
 parcours_v2_supprimer.title: 'Suppression définitive : %display%'
 app_parcours_comparer_n1.title: 'Comparaison N-1 => N : %display%'
