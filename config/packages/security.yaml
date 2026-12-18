@@ -13,6 +13,12 @@ security:
         dev:
             pattern: ^/(_(profiler|wdt)|css|images|js)/
             security: false
+        personal_key:
+            pattern: ^/private/v1/key/?$
+            stateless: true
+            access_token:
+                token_handler: App\Security\PersonalKeyHandler
+                token_extractors: [App\Security\PersonalKeyHandler]
         main:
             lazy: true
             provider: app_user_provider
@@ -30,6 +36,7 @@ security:
 
 
     access_control:
+        - { path: '^/private/v1/key/?$', roles: ROLE_KEY_CHECK }
         - { path: ^/synthese/modification/pdf, roles: PUBLIC_ACCESS }
         # Documentation de l'API : réservée aux admins (doit précéder la règle publique ^/api)
         - { path: ^/api/site/web/doc, roles: ROLE_ADMIN }

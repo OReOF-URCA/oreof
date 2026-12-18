@@ -69,3 +69,7 @@ puis prod via WS) : `--dummy-insertion`, `--dummy-lse-insertion`, `--parcours-in
 `--check-duplicates`, `--check-duplicates-with-apogee`, `--check-duplicates-from-json-export`, `--check-lse-test-json`,
 `--check-nested-children`, `--full-verify-data`, `--report-invalid-data`, `--report-invalid-apogee-code`,
 `--check-diff`.
+
+## Compteurs des clés API
+
+Planifier chaque heure `php bin/console app:cles:purger` pour supprimer les compteurs de plus de 24 h. Voir [Clés API](../composants/cles-api.md).

@@ -231,3 +231,7 @@ page.structure_fiche_matiere_index_hd.description: 'Liste des fiches EC/matière
 page.structure_fiche_matiere_index_hd.title: 'Détails des fiches EC/matières "hors diplômes"'
 page.translations_index.description: "Gérer les traductions et textes de l'application."
 page.translations_index.title: Traductions
+
+menu.config.cles: 'Clés API et suivi des usages'
+page.app_pat_admin.title: 'Clés API et suivi des usages'
+page.app_pat_profile.title: 'Mes clés d’accès API'

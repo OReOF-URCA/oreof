@@ -17,6 +17,13 @@ final readonly class AdministrationMenuProvider implements MenuProviderInterface
                 icon: 'mdi:cog-outline',
                 children: [
                     MenuItem::link(
+                        key: 'administration.cles',
+                        label: 'menu.config.cles',
+                        route: 'app_pat_admin',
+                        icon: 'mdi:key-outline',
+                    )->inColumn('menu.config.menu_etablissement'),
+
+                    MenuItem::link(
                         key: 'administration.etablissement',
                         label: 'menu.config.etablissement',
                         route: 'app_etablissement_index',
